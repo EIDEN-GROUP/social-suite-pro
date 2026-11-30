@@ -169,9 +169,9 @@ export function SplitCta({
   children: string;
   tone?: PillTone;
   size?: PillSize;
-  icon?: LucideIcon;
-  onClick?: () => void;
-  className?: string;
+  icon?: LucideIcon | undefined;
+  onClick?: (() => void) | undefined;
+  className?: string | undefined;
 }) {
   const pull = usePull<HTMLAnchorElement>();
   return (
