@@ -202,7 +202,7 @@ function FeedbackDemo() {
               <span className="font-semibold">Nadia</span>{" "}
               <span className="text-slate">client · on pin 1</span>
             </p>
-            <p className="mt-1 text-[13px] leading-snug">Can we warm up the jacket?</p>
+            <p className="mt-1 text-[13px] leading-snug">Can the sunset be a little warmer?</p>
           </div>
         )}
         {i >= 4 && (

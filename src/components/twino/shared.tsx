@@ -27,7 +27,7 @@ export type Shot =
   | "surf-wave";
 
 export const SHOT_ALT: Record<Shot, string> = {
-  "atelier-portrait": "Designer in a rust linen suit in her Casablanca studio",
+  "atelier-portrait": "Silhouette of a woman against a sunset, in double exposure",
   "atelier-rail": "Rail of linen garments in warm neutrals",
   "atelier-window": "Studio window over white rooftops and a minaret",
   "atlas-table": "Croissant, mint tea and coffee on a marble café table",
