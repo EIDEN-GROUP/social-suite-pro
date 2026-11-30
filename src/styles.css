@@ -63,48 +63,49 @@
 }
 
 :root {
-  /* Paper & Ink editorial palette */
-  --radius: 0.25rem;
-  --paper: oklch(0.965 0.005 85); /* #f5f3ee */
-  --paper-2: oklch(0.93 0.006 85); /* #e8e4dd */
-  --ink: oklch(0.16 0 0); /* #0d0d0d */
-  --ink-soft: oklch(0.32 0 0); /* #2d2d2d */
-  --rule: oklch(0.82 0.008 85);
+  /* Twino (Design System v2.1): the SaaS is white, charcoal acts, coral signals.
+     The old Paper & Ink names are kept as aliases so existing screens follow. */
+  --radius: 0.75rem; /* 12px: buttons and inputs */
+  --paper: #ffffff;
+  --paper-2: #f6f5f2;
+  --ink: #222222;
+  --ink-soft: #4a4945;
+  --rule: #e5e3dd;
 
-  --background: var(--paper);
-  --foreground: var(--ink);
-  --card: oklch(0.985 0.003 85);
-  --card-foreground: var(--ink);
-  --popover: oklch(0.985 0.003 85);
-  --popover-foreground: var(--ink);
-  --primary: var(--ink);
-  --primary-foreground: var(--paper);
-  --secondary: var(--paper-2);
-  --secondary-foreground: var(--ink);
-  --muted: var(--paper-2);
-  --muted-foreground: oklch(0.45 0.005 85);
-  --accent: var(--paper-2);
-  --accent-foreground: var(--ink);
-  --destructive: oklch(0.5 0.18 28);
-  --destructive-foreground: var(--paper);
-  --border: var(--rule);
-  --input: var(--rule);
-  --ring: var(--ink-soft);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: var(--paper);
-  --sidebar-foreground: var(--ink);
-  --sidebar-primary: var(--ink);
-  --sidebar-primary-foreground: var(--paper);
-  --sidebar-accent: var(--paper-2);
-  --sidebar-accent-foreground: var(--ink);
-  --sidebar-border: var(--rule);
-  --sidebar-ring: var(--ink-soft);
+  --background: #ffffff;
+  --foreground: #222222;
+  --card: #ffffff;
+  --card-foreground: #222222;
+  --popover: #ffffff;
+  --popover-foreground: #222222;
+  --primary: #222222;
+  --primary-foreground: #ffffff;
+  --secondary: #f6f5f2;
+  --secondary-foreground: #222222;
+  --muted: #f6f5f2;
+  --muted-foreground: #686763;
+  --accent: #f6f5f2;
+  --accent-foreground: #222222;
+  --destructive: #d12e4b;
+  --destructive-foreground: #ffffff;
+  --border: #e5e3dd;
+  --input: #e5e3dd;
+  --ring: #ff5a36;
+  --chart-1: #ff5a36;
+  --chart-2: #222222;
+  --chart-3: #1f9d6b;
+  --chart-4: #e3a008;
+  --chart-5: #686763;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #222222;
+  --sidebar-primary: #222222;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f6f5f2;
+  --sidebar-accent-foreground: #222222;
+  --sidebar-border: #e5e3dd;
+  --sidebar-ring: #ff5a36;
 
-  --font-display: "Barlow Condensed", "Bebas Neue", sans-serif;
+  --font-display: "Space Grotesk", "Inter", sans-serif;
   --font-body: "Inter", -apple-system, sans-serif;
 }
 
@@ -152,13 +153,12 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-body);
-    font-feature-settings: "ss01", "cv11";
   }
 
   .font-display {
     font-family: var(--font-display);
-    font-weight: 900;
-    letter-spacing: -0.01em;
+    font-weight: 700;
+    letter-spacing: -0.03em;
   }
   .editorial-rule {
     border-color: var(--rule);
@@ -1052,4 +1052,13 @@ div:has(> .tw-compare:focus-visible) {
   width: 22px;
   height: 22px;
   background: radial-gradient(circle at 100% 0, transparent 21.5px, var(--tab) 22px);
+}
+
+/* Doodles draw in with their section; above the fold they are drawn at once. */
+[data-reveal="draw"].rv .tw-draw {
+  stroke-dashoffset: var(--len, 100);
+}
+[data-reveal="draw"].in .tw-draw,
+[data-reveal="draw"]:not(.rv) .tw-draw {
+  stroke-dashoffset: 0;
 }

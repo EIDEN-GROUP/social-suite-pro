@@ -1,6 +1,7 @@
 import { CalendarClock, Check, ImagePlus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Container, Photo, PlatformIcon } from "./shared";
+import { Doodle } from "./doodle";
 
 /* Card with a raised tab and curved inside corners (the "folder tab" shape). */
 function TabCard({
@@ -47,7 +48,16 @@ export function How() {
   return (
     <section id="how" aria-labelledby="how-title" className="py-20 sm:py-28">
       <Container>
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div className="relative flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <Doodle
+            kind="sparks"
+            className="left-[300px] top-[-18px] hidden h-14 w-14 sm:block lg:left-[440px]"
+          />
+          <Doodle
+            kind="arrow-down"
+            className="right-[330px] top-[-10px] hidden h-20 w-12 lg:block"
+            delay={500}
+          />
           <h2
             id="how-title"
             data-reveal="lines"

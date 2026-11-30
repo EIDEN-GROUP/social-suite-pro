@@ -2,6 +2,7 @@ import { ArrowRight, Play } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ArtSlot } from "./art";
 import { Container, Photo, PlatformIcon, type Platform, type Shot } from "./shared";
+import { Doodle } from "./doodle";
 
 type P = Platform | "x";
 
@@ -85,7 +86,13 @@ function IconCluster() {
 export function Platforms() {
   return (
     <section id="platforms" aria-labelledby="platforms-title" className="pb-24 pt-8">
-      <Container>
+      <Container className="relative">
+        <Doodle kind="sparks" className="right-[14%] top-[-10px] hidden h-16 w-16 lg:block" />
+        <Doodle
+          kind="squiggle"
+          className="left-[16%] top-[118px] hidden h-8 w-40 lg:block"
+          delay={500}
+        />
         <h2
           id="platforms-title"
           data-reveal="lines"

@@ -23,6 +23,7 @@ import { cn } from "@/lib/utils";
 import { TwinoLogo } from "./logo";
 import { Container, Photo, PlatformIcon, type Platform, type Shot } from "./shared";
 import { Toast, type ToastData } from "./toast";
+import { Doodle } from "./doodle";
 
 type Tab = Platform | "x";
 type Format = "carousel" | "reel" | "story";
@@ -173,6 +174,8 @@ export function Workspace() {
           data-reveal="up"
           className="relative mt-8 rounded-[28px] bg-coral-soft px-3 pb-3 pt-3 sm:px-8 sm:pb-8 sm:pt-10 xl:px-14 xl:pr-28"
         >
+          <Doodle kind="sparks" className="-left-3 -top-6 hidden h-14 w-14 lg:block" />
+          <Doodle kind="loop" className="bottom-3 left-10 hidden h-10 w-36 xl:block" delay={500} />
           {/* App window */}
           <div className="relative rounded-[20px] border border-mist bg-white shadow-[var(--shadow-floating)]">
             <div className="grid grid-cols-1 md:grid-cols-[170px_minmax(0,1fr)]">

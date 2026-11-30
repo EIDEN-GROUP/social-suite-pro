@@ -5,7 +5,6 @@ import { toast } from "sonner";
 import { CalendarDays, ExternalLink, LayoutGrid, List, Search, BarChart3 } from "lucide-react";
 import type { Company, ApprovalStatus } from "@/lib/types";
 import { postedAgo } from "@/lib/posted";
-import { NotificationBell } from "@/components/NotificationBell";
 
 export const Route = createFileRoute("/_authenticated/admin/")({
   component: AdminHome,
@@ -128,55 +127,8 @@ function AdminHome() {
     return !q || c.name.toLowerCase().includes(q) || c.slug.toLowerCase().includes(q);
   });
 
-  async function signOut() {
-    await supabase.auth.signOut();
-    navigate({ to: "/auth" });
-  }
-
   return (
     <main className="min-h-screen bg-background">
-      <header className="flex items-center justify-between border-b editorial-rule px-6 py-4">
-        <Link to="/admin" className="font-display text-xl">
-          Simulator · Studio
-        </Link>
-        <div className="flex items-center gap-4 text-xs">
-          <NotificationBell />
-          <Link
-            to="/admin/social-accounts"
-            className="uppercase tracking-widest text-muted-foreground hover:text-foreground"
-          >
-            Social accounts
-          </Link>
-          <Link
-            to="/admin/connect"
-            className="uppercase tracking-widest text-muted-foreground hover:text-foreground"
-          >
-            Connect
-          </Link>
-          <Link
-            to="/admin/publishing"
-            className="uppercase tracking-widest text-muted-foreground hover:text-foreground"
-          >
-            Publishing
-          </Link>
-          <Link
-            to="/admin/calendar"
-            className="uppercase tracking-widest text-muted-foreground hover:text-foreground"
-          >
-            Posted calendar
-          </Link>
-          <Link
-            to="/admin/superadmins"
-            className="uppercase tracking-widest text-muted-foreground hover:text-foreground"
-          >
-            Manage admins
-          </Link>
-          <button onClick={signOut} className="rounded-sm border editorial-rule px-3 py-1.5">
-            Sign out
-          </button>
-        </div>
-      </header>
-
       <div className="mx-auto max-w-6xl px-6 py-10">
         <div className="flex items-end justify-between">
           <div>
