@@ -16,6 +16,7 @@ import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/
 import { Route as CSlugRouteImport } from './routes/c.$slug'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
 import { Route as AuthenticatedAdminCalendarRouteImport } from './routes/_authenticated/admin.calendar'
+import { Route as AuthenticatedAdminClientsRouteImport } from './routes/_authenticated/admin.clients'
 import { Route as AuthenticatedAdminConnectRouteImport } from './routes/_authenticated/admin.connect'
 import { Route as AuthenticatedAdminSocialAccountsRouteImport } from './routes/_authenticated/admin.social-accounts'
 import { Route as AuthenticatedAdminSuperadminsRouteImport } from './routes/_authenticated/admin.superadmins'
@@ -58,6 +59,12 @@ const AuthenticatedAdminCalendarRoute =
   AuthenticatedAdminCalendarRouteImport.update({
     id: '/calendar',
     path: '/calendar',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminClientsRoute =
+  AuthenticatedAdminClientsRouteImport.update({
+    id: '/clients',
+    path: '/clients',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedAdminConnectRoute =
@@ -113,6 +120,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/c/$slug': typeof CSlugRoute
   '/admin/calendar': typeof AuthenticatedAdminCalendarRoute
+  '/admin/clients': typeof AuthenticatedAdminClientsRoute
   '/admin/connect': typeof AuthenticatedAdminConnectRoute
   '/admin/social-accounts': typeof AuthenticatedAdminSocialAccountsRoute
   '/admin/superadmins': typeof AuthenticatedAdminSuperadminsRoute
@@ -128,6 +136,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/c/$slug': typeof CSlugRoute
   '/admin/calendar': typeof AuthenticatedAdminCalendarRoute
+  '/admin/clients': typeof AuthenticatedAdminClientsRoute
   '/admin/connect': typeof AuthenticatedAdminConnectRoute
   '/admin/social-accounts': typeof AuthenticatedAdminSocialAccountsRoute
   '/admin/superadmins': typeof AuthenticatedAdminSuperadminsRoute
@@ -146,6 +155,7 @@ export interface FileRoutesById {
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/c/$slug': typeof CSlugRoute
   '/_authenticated/admin/calendar': typeof AuthenticatedAdminCalendarRoute
+  '/_authenticated/admin/clients': typeof AuthenticatedAdminClientsRoute
   '/_authenticated/admin/connect': typeof AuthenticatedAdminConnectRoute
   '/_authenticated/admin/social-accounts': typeof AuthenticatedAdminSocialAccountsRoute
   '/_authenticated/admin/superadmins': typeof AuthenticatedAdminSuperadminsRoute
@@ -164,6 +174,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/c/$slug'
     | '/admin/calendar'
+    | '/admin/clients'
     | '/admin/connect'
     | '/admin/social-accounts'
     | '/admin/superadmins'
@@ -179,6 +190,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/c/$slug'
     | '/admin/calendar'
+    | '/admin/clients'
     | '/admin/connect'
     | '/admin/social-accounts'
     | '/admin/superadmins'
@@ -196,6 +208,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin'
     | '/c/$slug'
     | '/_authenticated/admin/calendar'
+    | '/_authenticated/admin/clients'
     | '/_authenticated/admin/connect'
     | '/_authenticated/admin/social-accounts'
     | '/_authenticated/admin/superadmins'
@@ -267,6 +280,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminCalendarRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/clients': {
+      id: '/_authenticated/admin/clients'
+      path: '/clients'
+      fullPath: '/admin/clients'
+      preLoaderRoute: typeof AuthenticatedAdminClientsRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/connect': {
       id: '/_authenticated/admin/connect'
       path: '/connect'
@@ -328,6 +348,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminCalendarRoute: typeof AuthenticatedAdminCalendarRoute
+  AuthenticatedAdminClientsRoute: typeof AuthenticatedAdminClientsRoute
   AuthenticatedAdminConnectRoute: typeof AuthenticatedAdminConnectRoute
   AuthenticatedAdminSocialAccountsRoute: typeof AuthenticatedAdminSocialAccountsRoute
   AuthenticatedAdminSuperadminsRoute: typeof AuthenticatedAdminSuperadminsRoute
@@ -339,6 +360,7 @@ interface AuthenticatedAdminRouteChildren {
 
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminCalendarRoute: AuthenticatedAdminCalendarRoute,
+  AuthenticatedAdminClientsRoute: AuthenticatedAdminClientsRoute,
   AuthenticatedAdminConnectRoute: AuthenticatedAdminConnectRoute,
   AuthenticatedAdminSocialAccountsRoute: AuthenticatedAdminSocialAccountsRoute,
   AuthenticatedAdminSuperadminsRoute: AuthenticatedAdminSuperadminsRoute,

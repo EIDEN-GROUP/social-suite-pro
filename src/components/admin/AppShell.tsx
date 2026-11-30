@@ -9,6 +9,7 @@ import {
   Plug,
   Send,
   ShieldCheck,
+  LayoutDashboard,
   X,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -19,7 +20,8 @@ import { pillClass, PillKnob } from "@/components/twino/split-cta";
 import { cn } from "@/lib/utils";
 
 const NAV = [
-  { to: "/admin", label: "Clients", icon: Building2, exact: true },
+  { to: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
+  { to: "/admin/clients", label: "Clients", icon: Building2 },
   { to: "/admin/publishing", label: "Publishing", icon: Send },
   { to: "/admin/calendar", label: "Calendar", icon: CalendarDays },
   { to: "/admin/connect", label: "Connect", icon: Plug },
@@ -36,8 +38,10 @@ function useActive() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   return (to: string, exact?: boolean) =>
     exact
-      ? path === to || path === `${to}/` || path.startsWith("/admin/companies")
-      : path === to || path.startsWith(`${to}/`);
+      ? path === to || path === `${to}/`
+      : path === to ||
+        path.startsWith(`${to}/`) ||
+        (to === "/admin/clients" && path.startsWith("/admin/companies"));
 }
 
 /**
@@ -115,7 +119,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <br />
             No accounts, no passwords.
           </p>
-          <Link to="/admin" className={pillClass("coral", "sm", "mt-3 w-full")}>
+          <Link to="/admin/clients" className={pillClass("coral", "sm", "mt-3 w-full")}>
             <span className="tw-pill-label relative whitespace-nowrap">Share a review</span>
             <PillKnob tone="coral" size="sm" />
           </Link>

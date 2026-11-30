@@ -336,10 +336,10 @@ function ConnectPage() {
   const availFor = (p: Platform) => platforms.find((x) => x.platform === p);
 
   return (
-    <main className="min-h-screen bg-background">
-      <header className="flex flex-wrap items-center gap-4 border-b editorial-rule px-6 py-4">
+    <main className="studio-page min-h-screen">
+      <header className="studio-head flex flex-wrap items-center gap-4 border-b editorial-rule px-6 py-4">
         <Link
-          to="/admin"
+          to="/admin/clients"
           className="text-xs uppercase tracking-widest text-muted-foreground hover:text-foreground"
         >
           ← Studio
@@ -348,7 +348,7 @@ function ConnectPage() {
         <h1 className="font-display text-xl">Connect social accounts</h1>
       </header>
 
-      <div className="mx-auto max-w-6xl px-6 py-10">
+      <div className="studio-body mx-auto max-w-6xl px-6 py-10">
         {!configured && (
           <p className="mb-6 rounded border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800">
             Connections aren't configured yet. Add the integration API key to the server environment
@@ -381,7 +381,7 @@ function ConnectPage() {
             icon={Users}
             title="No clients yet."
             action={
-              <Link to="/admin" className={pillClass("ink", "md", "")}>
+              <Link to="/admin/clients" className={pillClass("ink", "md", "")}>
                 <span className="tw-pill-label relative whitespace-nowrap">Go to Clients</span>
                 <PillKnob tone="ink" size="md" icon={Plus} />
               </Link>

@@ -152,8 +152,8 @@ function SocialAccountsPage() {
   }
 
   return (
-    <main className="min-h-screen bg-background">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b editorial-rule px-6 py-4">
+    <main className="studio-page min-h-screen">
+      <header className="studio-head flex flex-wrap items-center justify-between gap-3 border-b editorial-rule px-6 py-4">
         <div className="flex items-center gap-4">
           <Link
             to="/admin"
@@ -170,7 +170,7 @@ function SocialAccountsPage() {
         </Link>
       </header>
 
-      <div className="mx-auto max-w-6xl px-6 py-8">
+      <div className="studio-body mx-auto max-w-6xl px-6 py-8">
         {!configured && (
           <p className="mb-6 rounded border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800">
             Connections aren't configured yet. Add the integration API key to the server environment

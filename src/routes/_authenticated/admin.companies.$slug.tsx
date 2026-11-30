@@ -290,11 +290,11 @@ function CompanyAdmin() {
   };
 
   return (
-    <main className="min-h-screen bg-background">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b editorial-rule px-6 py-4">
+    <main className="studio-page min-h-screen">
+      <header className="studio-head flex flex-wrap items-center justify-between gap-3 border-b editorial-rule px-6 py-4">
         <div className="flex items-center gap-4">
           <Link
-            to="/admin"
+            to="/admin/clients"
             className="text-xs uppercase tracking-widest text-muted-foreground hover:text-foreground"
           >
             ← Studio

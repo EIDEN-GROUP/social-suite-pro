@@ -85,7 +85,7 @@ export function StudioOverview({
       {/* header */}
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="font-display text-[2rem] leading-tight">Studio</h1>
+          <h1 className="font-display text-[2rem] leading-tight">Dashboard</h1>
           <p className="mt-1 text-[15px] text-ink-2">Hello {name}, welcome back!</p>
         </div>
         <div className="flex gap-2">

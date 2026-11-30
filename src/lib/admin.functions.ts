@@ -109,8 +109,7 @@ export const createSuperadmin = createServerFn({ method: "POST" })
       password: data.password,
       email_confirm: true,
     });
-    if (createErr || !created?.user)
-      throw new Error(createErr?.message ?? "Failed to create user");
+    if (createErr || !created?.user) throw new Error(createErr?.message ?? "Failed to create user");
 
     const { error: roleErr } = await supabaseAdmin
       .from("user_roles")

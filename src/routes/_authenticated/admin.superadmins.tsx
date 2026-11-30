@@ -63,8 +63,8 @@ function SuperadminsPage() {
   }
 
   return (
-    <main className="min-h-screen bg-background">
-      <header className="flex items-center justify-between border-b editorial-rule px-6 py-4">
+    <main className="studio-page min-h-screen">
+      <header className="studio-head flex items-center justify-between border-b editorial-rule px-6 py-4">
         <div className="flex items-center gap-4">
           <Link
             to="/admin"
@@ -77,7 +77,7 @@ function SuperadminsPage() {
         </div>
       </header>
 
-      <div className="mx-auto max-w-6xl px-6 py-10">
+      <div className="studio-body mx-auto max-w-6xl px-6 py-10">
         <form onSubmit={handleSubmit} className="rounded border editorial-rule p-6">
           <p className="text-xs uppercase tracking-widest text-muted-foreground">
             Create superadmin

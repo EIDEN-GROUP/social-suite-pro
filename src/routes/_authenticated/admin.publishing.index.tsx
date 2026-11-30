@@ -196,8 +196,8 @@ function PublishingCenter() {
   }
 
   return (
-    <main className="min-h-screen bg-background">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b editorial-rule px-6 py-4">
+    <main className="studio-page min-h-screen">
+      <header className="studio-head flex flex-wrap items-center justify-between gap-3 border-b editorial-rule px-6 py-4">
         <div className="flex items-center gap-4">
           <Link
             to="/admin"
@@ -241,7 +241,7 @@ function PublishingCenter() {
         </div>
       </header>
 
-      <div className="mx-auto max-w-6xl px-6 py-8">
+      <div className="studio-body mx-auto max-w-6xl px-6 py-8">
         <div className="flex flex-wrap gap-1 border editorial-rule">
           {TABS.map((t) => (
             <button

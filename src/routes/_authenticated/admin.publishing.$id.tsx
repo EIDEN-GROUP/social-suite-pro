@@ -126,8 +126,8 @@ function PublishingDetail() {
   const { job, post, company, account, attempts, published } = detail;
 
   return (
-    <main className="min-h-screen bg-background">
-      <header className="flex items-center gap-4 border-b editorial-rule px-6 py-4">
+    <main className="studio-page min-h-screen">
+      <header className="studio-head flex items-center gap-4 border-b editorial-rule px-6 py-4">
         <Link
           to="/admin/publishing"
           className="text-xs uppercase tracking-widest text-muted-foreground hover:text-foreground"

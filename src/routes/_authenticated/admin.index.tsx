@@ -12,10 +12,11 @@ import type { Company, ApprovalStatus } from "@/lib/types";
 import { postedAgo } from "@/lib/posted";
 
 export const Route = createFileRoute("/_authenticated/admin/")({
-  component: AdminHome,
+  component: () => <AdminHome view="dashboard" />,
 });
 
-function AdminHome() {
+/** Dashboard (/admin) and Clients (/admin/clients) share data and the New company dialog. */
+export function AdminHome({ view }: { view: "dashboard" | "clients" }) {
   const navigate = useNavigate();
   const [companies, setCompanies] = useState<Company[]>([]);
   const [loading, setLoading] = useState(true);
@@ -137,91 +138,104 @@ function AdminHome() {
 
   return (
     <main className="min-h-screen bg-[#F7F6F3]">
-      <div className="mx-auto grid max-w-[1400px] grid-cols-1 gap-6 px-4 py-6 sm:px-6 lg:py-8 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div
+        className={`mx-auto grid max-w-[1400px] grid-cols-1 gap-6 px-4 py-6 sm:px-6 lg:py-8 ${view === "dashboard" ? "xl:grid-cols-[minmax(0,1fr)_340px]" : ""}`}
+      >
         <div className="min-w-0">
-          <StudioOverview
-            name={me}
-            companies={companies}
-            stats={stats}
-            onNew={() => setShowNew(true)}
-          />
-          <div className="mt-10 flex items-end justify-between gap-3">
-            <div>
-              <h2 className="font-display text-2xl sm:text-3xl">Clients</h2>
-              <p className="mt-1 text-sm text-slate">
-                {companies.length} {companies.length === 1 ? "workspace" : "workspaces"}
-              </p>
-            </div>
-            <button onClick={() => setShowNew(true)} className={pillClass("ink", "md", "shrink-0")}>
-              <span className="tw-pill-label relative whitespace-nowrap">New company</span>
-              <PillKnob tone="ink" size="md" icon={Plus} />
-            </button>
-          </div>
-
-          {loading ? (
-            <p className="mt-10 text-sm text-muted-foreground">Loading…</p>
-          ) : companies.length === 0 ? (
-            <EmptyState icon={Building2} title="No companies yet." className="mt-12">
-              Create your first client workspace to start uploading content.
-            </EmptyState>
-          ) : (
+          {view === "dashboard" && (
+            <StudioOverview
+              name={me}
+              companies={companies}
+              stats={stats}
+              onNew={() => setShowNew(true)}
+            />
+          )}
+          {view === "clients" && (
             <>
-              <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
-                <label className="relative w-full max-w-xs">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <input
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Search companies…"
-                    className="w-full rounded-sm border editorial-rule bg-transparent py-2 pl-9 pr-3 text-sm outline-none focus:border-foreground"
-                  />
-                </label>
-                <div className="flex items-center gap-3">
-                  <span className="text-xs text-muted-foreground">
-                    {visible.length} of {companies.length}
-                  </span>
-                  <div className="flex border editorial-rule">
-                    {(
-                      [
-                        ["grid", LayoutGrid, "Card view"],
-                        ["list", List, "List view"],
-                      ] as const
-                    ).map(([id, Icon, label]) => (
-                      <button
-                        key={id}
-                        aria-label={label}
-                        title={label}
-                        onClick={() => changeLayout(id)}
-                        className={`p-2 ${layout === id ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"}`}
-                      >
-                        <Icon className="h-4 w-4" />
-                      </button>
-                    ))}
-                  </div>
+              <div className="flex items-end justify-between gap-3">
+                <div>
+                  <h1 className="font-display text-[2rem] leading-tight">Clients</h1>
+                  <p className="mt-1 text-sm text-slate">
+                    {companies.length} {companies.length === 1 ? "workspace" : "workspaces"}
+                  </p>
                 </div>
+                <button
+                  onClick={() => setShowNew(true)}
+                  className={pillClass("ink", "md", "shrink-0")}
+                >
+                  <span className="tw-pill-label relative whitespace-nowrap">New company</span>
+                  <PillKnob tone="ink" size="md" icon={Plus} />
+                </button>
               </div>
 
-              {visible.length === 0 ? (
-                <p className="mt-10 py-10 text-center text-sm text-muted-foreground">
-                  No company matches "{query}".
-                </p>
+              {loading ? (
+                <p className="mt-10 text-sm text-muted-foreground">Loading…</p>
+              ) : companies.length === 0 ? (
+                <EmptyState icon={Building2} title="No companies yet." className="mt-12">
+                  Create your first client workspace to start uploading content.
+                </EmptyState>
               ) : (
-                <ul
-                  className={
-                    layout === "grid"
-                      ? "mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
-                      : "mt-6 divide-y editorial-rule border-y editorial-rule"
-                  }
-                >
-                  {visible.map((c) => (
-                    <CompanyCard key={c.id} company={c} stats={stats[c.id]} layout={layout} />
-                  ))}
-                </ul>
+                <>
+                  <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+                    <label className="relative w-full max-w-xs">
+                      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                      <input
+                        value={query}
+                        onChange={(e) => setQuery(e.target.value)}
+                        placeholder="Search companies…"
+                        className="w-full rounded-sm border editorial-rule bg-transparent py-2 pl-9 pr-3 text-sm outline-none focus:border-foreground"
+                      />
+                    </label>
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs text-muted-foreground">
+                        {visible.length} of {companies.length}
+                      </span>
+                      <div className="flex border editorial-rule">
+                        {(
+                          [
+                            ["grid", LayoutGrid, "Card view"],
+                            ["list", List, "List view"],
+                          ] as const
+                        ).map(([id, Icon, label]) => (
+                          <button
+                            key={id}
+                            aria-label={label}
+                            title={label}
+                            onClick={() => changeLayout(id)}
+                            className={`p-2 ${layout === id ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"}`}
+                          >
+                            <Icon className="h-4 w-4" />
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {visible.length === 0 ? (
+                    <p className="mt-10 py-10 text-center text-sm text-muted-foreground">
+                      No company matches "{query}".
+                    </p>
+                  ) : (
+                    <ul
+                      className={
+                        layout === "grid"
+                          ? "mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+                          : "mt-6 divide-y editorial-rule border-y editorial-rule"
+                      }
+                    >
+                      {visible.map((c) => (
+                        <CompanyCard key={c.id} company={c} stats={stats[c.id]} layout={layout} />
+                      ))}
+                    </ul>
+                  )}
+                </>
               )}
             </>
           )}
         </div>
-        <StudioRail companies={companies} stats={stats} query={query} setQuery={setQuery} />
+        {view === "dashboard" ? (
+          <StudioRail companies={companies} stats={stats} query={query} setQuery={setQuery} />
+        ) : null}
       </div>
 
       {showNew && (
