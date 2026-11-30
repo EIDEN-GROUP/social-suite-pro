@@ -425,9 +425,10 @@ function FeatureCard({
               </li>
             ))}
           </ul>
+          <div className="mt-auto pt-8" />
           <a
             href="#product"
-            className="tw-nudge mt-auto inline-flex h-11 w-fit items-center gap-1.5 border-b-2 border-ink pt-8 text-[16px] font-medium text-ink"
+            className="tw-nudge inline-flex h-10 w-fit items-center gap-1.5 text-[16px] font-medium text-ink underline decoration-ink decoration-2 underline-offset-[7px] transition-colors hover:text-coral-text hover:decoration-coral"
           >
             Try Twino <ArrowRight className="h-4 w-4" aria-hidden />
           </a>

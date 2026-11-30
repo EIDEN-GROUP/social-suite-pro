@@ -33,10 +33,10 @@ function Go({ p, light = false, short = false }: { p: P; light?: boolean; short?
       href="#product"
       onClick={() => open(p)}
       className={cn(
-        "tw-nudge mt-4 inline-flex h-10 items-center gap-1.5 border-b-2 text-[15px] font-medium transition-colors",
+        "tw-nudge mt-3 inline-flex h-10 w-fit items-center gap-1.5 text-[15px] font-medium underline decoration-2 underline-offset-[7px] transition-colors",
         light
-          ? "border-white/40 text-white hover:border-white"
-          : "border-mist text-ink hover:border-ink",
+          ? "text-white decoration-white/40 hover:decoration-white"
+          : "text-ink decoration-mist hover:decoration-ink",
       )}
     >
       {short ? "Preview" : "Preview in Twino"} <ArrowRight className="h-4 w-4" aria-hidden />
@@ -145,7 +145,7 @@ export function Platforms() {
               </p>
               <a
                 href="#product"
-                className="tw-nudge mt-auto inline-flex h-10 w-fit items-center gap-1.5 border-b-2 border-mist pt-4 text-[15px] font-medium text-ink transition-colors hover:border-ink"
+                className="tw-nudge mt-auto inline-flex h-10 w-fit items-center gap-1.5 text-[15px] font-medium text-ink underline decoration-mist decoration-2 underline-offset-[7px] transition-colors hover:decoration-ink"
               >
                 Open the review workspace <ArrowRight className="h-4 w-4" aria-hidden />
               </a>
