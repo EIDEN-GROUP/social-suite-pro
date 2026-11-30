@@ -51,6 +51,12 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-rule: var(--rule);
+  --color-marker: var(--marker);
+  --color-approve: var(--approve);
+  --color-proof: var(--proof);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -102,6 +108,11 @@
   --sidebar-accent-foreground: var(--ink);
   --sidebar-border: var(--rule);
   --sidebar-ring: var(--ink-soft);
+
+  /* Proof-room accents: each one has a single job on the landing page. */
+  --marker: oklch(0.9 0.16 98); /* highlighter on key words */
+  --approve: oklch(0.48 0.12 152); /* approved state only */
+  --proof: oklch(0.52 0.19 28); /* "changes requested" only */
 
   --font-display: "Barlow Condensed", "Bebas Neue", sans-serif;
   --font-body: "Inter", -apple-system, sans-serif;
@@ -673,5 +684,48 @@
   /* Stickers fade in via animation — keep them visible when motion is off. */
   .studio-pop {
     opacity: 1 !important;
+  }
+}
+
+/* ---- Landing: proof marks settle into the margin once, then stay still ---- */
+@keyframes markIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.proof-mark {
+  animation: markIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes stampIn {
+  0% {
+    opacity: 0;
+    transform: rotate(-8deg) scale(1.4);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(-8deg) scale(1);
+  }
+}
+.proof-stamp {
+  animation: stampIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.marker {
+  background: linear-gradient(
+    transparent 58%,
+    var(--marker) 58%,
+    var(--marker) 92%,
+    transparent 92%
+  );
+  padding: 0 0.08em;
+}
+@media (prefers-reduced-motion: reduce) {
+  .proof-mark,
+  .proof-stamp {
+    animation: none;
   }
 }

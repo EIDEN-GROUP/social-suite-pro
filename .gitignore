@@ -38,3 +38,4 @@ dist-ssr
 .playwright-images
 .playwright-mcp
 .twino
+.human-craft/

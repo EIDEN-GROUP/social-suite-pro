@@ -3,22 +3,7 @@ import { useState, useEffect } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { QRCodeSVG } from "qrcode.react";
-import {
-  Heart,
-  MessageCircle,
-  Check,
-  Sparkles,
-  Zap,
-  Clock,
-  ArrowRight,
-  Star,
-  MousePointerClick,
-  ShieldCheck,
-  X,
-  Phone,
-  MapPin,
-  Send,
-} from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, MapPin, Phone, Send, X } from "lucide-react";
 import { PhonePreview } from "@/components/PhonePreview";
 import { Media } from "@/components/Media";
 import logoUrl from "@/assets/logo.jpg";
@@ -35,7 +20,7 @@ import {
 // ---- Studio contact details ------------------------------------------------
 const WHATSAPP_NUMBER = "212777777428"; // Morocco line - WhatsApp
 const WHATSAPP_PREFILL =
-  "Hi Simulator 👋 I'd like to see how the approval studio works for my agency.";
+  "Hi Simulator, I'd like to see how the approval studio works for my agency.";
 const waLink = (text: string) =>
   `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
 const CONTACT = {
@@ -49,30 +34,22 @@ const CONTACT = {
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Simulator - Where social campaigns get the green light" },
+      { title: "Simulator - Show the post before it's posted" },
       {
         name: "description",
         content:
-          "An editorial proofing room where agencies present Instagram, TikTok, Facebook, X & LinkedIn campaigns in true-to-life mockups - and clients approve them in one tap.",
+          "Agencies present Instagram, TikTok, Facebook, X and LinkedIn campaigns exactly as they will appear. Clients approve each post, or leave a note, from one link.",
       },
-      { property: "og:title", content: "Simulator - Social Media Approval Studio" },
+      { property: "og:title", content: "Simulator - Social media approval studio" },
       {
         property: "og:description",
         content:
-          "Present feed posts, reels, stories & timelines in real device mockups. Clients tap, react, approve. You ship faster.",
+          "Your client sees the real feed, taps a post, approves it or asks for a change. You see the answer the moment they decide.",
       },
     ],
   }),
   component: Index,
 });
-
-const PLATFORM_CHIPS = [
-  { label: "Instagram", className: "ig-gradient text-white" },
-  { label: "TikTok", className: "bg-black text-white" },
-  { label: "Facebook", className: "bg-[#1877F2] text-white" },
-  { label: "X", className: "bg-neutral-900 text-white" },
-  { label: "LinkedIn", className: "bg-[#0A66C2] text-white" },
-];
 
 // ---- Demo content so visitors can play with every platform on the homepage ----
 const demoCompany: Company = {
@@ -81,7 +58,7 @@ const demoCompany: Company = {
   name: "Simulator Studio",
   accent_color: "#dc2743",
   logo_url: null,
-  bio: "Where social campaigns get the green light ✨",
+  bio: "Where social campaigns get the green light",
   username: "simulator.studio",
   profile_pic_url: "https://picsum.photos/seed/atelieravatar/200/200",
   followers: "64.4k",
@@ -113,10 +90,10 @@ const demoPosts: Post[] = [
   ...Array.from({ length: 6 }).map((_, i) =>
     mk("instagram", "post", `igp${i}`, `Campaign frame ${i + 1} - autumn drop.`),
   ),
-  mk("instagram", "reel", "igr1", "Behind the scenes 🎬"),
+  mk("instagram", "reel", "igr1", "Behind the scenes"),
   mk("instagram", "reel", "igr2", "Launch teaser"),
   mk("instagram", "story", "igs1", "Weekend teaser"),
-  ...["t1", "t2", "t3"].map((s) => mk("tiktok", "reel", s, "New drop just landed 🔥")),
+  ...["t1", "t2", "t3"].map((s) => mk("tiktok", "reel", s, "New drop just landed")),
   ...["f1", "f2"].map((s) => mk("facebook", "post", s, "Big news for our community today.")),
   ...["x1", "x2", "x3"].map((s) => mk("twitter", "post", s, "Shipping something special today.")),
   ...["l1", "l2"].map((s) =>
@@ -153,353 +130,495 @@ const demoHighlights: Highlight[] = [
   },
 ];
 
+const inkButton =
+  "inline-flex h-12 items-center justify-center gap-2 rounded-[var(--radius)] bg-ink px-6 text-sm font-semibold text-paper transition-colors hover:bg-ink/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-50";
+const lineButton =
+  "inline-flex h-12 items-center justify-center gap-2 rounded-[var(--radius)] border border-ink/25 px-6 text-sm font-semibold text-ink transition-colors hover:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
+const navLink =
+  "inline-flex h-10 items-center text-sm text-muted-foreground transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
+
 function Index() {
   return (
-    <main className="relative min-h-screen overflow-x-clip bg-background text-foreground">
-      {/* animated background blobs */}
-      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        <div
-          className="animate-blob absolute -left-24 -top-24 h-[36vw] w-[36vw] rounded-full opacity-30 blur-[120px]"
-          style={{ background: "linear-gradient(135deg,#f09433,#dc2743,#bc1888)" }}
-        />
-        <div
-          className="animate-blob absolute right-[-10%] top-[10%] h-[30vw] w-[30vw] rounded-full opacity-25 blur-[120px] [animation-delay:-6s]"
-          style={{ background: "linear-gradient(135deg,#405de6,#1877f2)" }}
-        />
-        <div
-          className="animate-blob absolute bottom-[-10%] left-[30%] h-[28vw] w-[28vw] rounded-full opacity-20 blur-[120px] [animation-delay:-12s]"
-          style={{ background: "linear-gradient(135deg,#22c55e,#06b6d4)" }}
-        />
-      </div>
-
-      {/* Nav */}
-      <header className="glass sticky top-0 z-50 border-b editorial-rule">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <div className="flex items-center gap-2 font-display text-2xl tracking-tight">
-            <img src={logoUrl} alt="Simulator" className="h-8 w-8 rounded-lg object-cover" />
+    <main className="min-h-screen overflow-x-clip bg-background text-foreground">
+      <header className="sticky top-0 z-50 border-b border-rule bg-paper">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+          <a
+            href="/"
+            className="flex h-10 items-center gap-2.5 font-display text-2xl tracking-tight"
+          >
+            <img src={logoUrl} alt="" className="h-8 w-8 rounded-[var(--radius)] object-cover" />
             Simulator
-          </div>
-          <nav className="hidden items-center gap-8 text-sm text-muted-foreground md:flex">
-            <a href="#how" className="hover:text-foreground">
+          </a>
+          <nav aria-label="Main" className="hidden items-center gap-8 md:flex">
+            <a href="#how" className={navLink}>
               How it works
             </a>
-            <a href="#features" className="hover:text-foreground">
-              Features
+            <a href="#client" className={navLink}>
+              What clients see
             </a>
-            <a href="#platforms" className="hover:text-foreground">
-              Platforms
+            <a href="#contact" className={navLink}>
+              Contact
             </a>
           </nav>
-          <div className="flex items-center gap-3 text-sm">
-            <a
-              href="#contact"
-              className="rounded-full bg-foreground px-5 py-2 font-medium text-background transition hover:opacity-90"
-            >
-              Get a demo
-            </a>
-          </div>
+          <a href="#contact" className={`${inkButton} h-10 px-4`}>
+            Book a demo
+          </a>
         </div>
       </header>
 
-      {/* Hero - copy on the left, the live phone preview on the right */}
-      <section className="relative mx-auto grid max-w-6xl items-center gap-12 px-6 pt-16 md:pt-24 lg:grid-cols-2 lg:gap-8">
-        {/* Left: headline + copy + CTAs */}
-        <div className="text-center lg:text-left">
-          <span className="animate-rise inline-flex items-center gap-2 rounded-full border editorial-rule bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
-            <Sparkles className="h-3.5 w-3.5" /> The approval room agencies actually enjoy
-          </span>
-          <h1 className="animate-rise mt-6 font-display text-5xl leading-[0.95] sm:text-6xl md:text-7xl">
-            Get campaigns{" "}
-            <span className="inline-block -rotate-2 bg-yellow-300 px-3 py-0.5 font-display text-black shadow-lg">
-              approved
-            </span>{" "}
-            without the chaos.
-          </h1>
-          <p className="animate-rise mx-auto mt-7 max-w-xl text-lg text-muted-foreground lg:mx-0">
-            Present feed posts, reels, stories &amp; timelines in true-to-life mockups. Clients tap,
-            react, approve - no logins, no endless email threads.
-          </p>
-          <div className="animate-rise mt-8 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
-            <a
-              href="#contact"
-              className="group inline-flex items-center gap-2 rounded-full bg-foreground px-7 py-3.5 text-sm font-bold text-background transition hover:scale-105"
-            >
-              Book a demo
-              <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
-            </a>
-            <a
-              href="#how"
-              className="inline-flex items-center gap-2 rounded-full border editorial-rule px-7 py-3.5 text-sm font-semibold transition hover:bg-foreground/[0.03]"
-            >
-              See how it works
-            </a>
-          </div>
-        </div>
-
-        {/* Right: live phone with floating cards */}
-        <div className="relative flex justify-center pb-4">
-          <div className="animate-float-slow absolute left-0 top-16 z-10 hidden rounded-2xl border editorial-rule bg-card p-3 text-left shadow-xl sm:block">
-            <div className="flex items-center gap-2">
-              <span className="grid h-8 w-8 place-items-center rounded-full bg-emerald-500 text-white">
-                <Check className="h-4 w-4" />
-              </span>
-              <div className="text-xs">
-                <div className="font-semibold">Approved</div>
-                <div className="text-muted-foreground">Reel · 12s ago</div>
-              </div>
-            </div>
-          </div>
-          <div className="animate-float absolute right-0 top-36 z-10 hidden rounded-2xl border editorial-rule bg-card p-3 text-left shadow-xl sm:block [animation-delay:-3s]">
-            <div className="flex items-center gap-2">
-              <span className="grid h-8 w-8 place-items-center rounded-full bg-rose-500 text-white">
-                <MessageCircle className="h-4 w-4" />
-              </span>
-              <div className="text-xs">
-                <div className="font-semibold">“Brighten the logo?”</div>
-                <div className="text-muted-foreground">Client comment</div>
-              </div>
-            </div>
-          </div>
-          <LivePhone />
-        </div>
-      </section>
-
-      {/* Marquee */}
-      <div className="relative overflow-hidden border-y editorial-rule bg-foreground py-3 text-background">
-        <div className="animate-marquee flex w-max gap-10 whitespace-nowrap text-sm uppercase tracking-[0.3em]">
-          {Array.from({ length: 2 }).map((_, k) => (
-            <span key={k} className="flex gap-10">
-              {[
-                "Instagram",
-                "·",
-                "TikTok",
-                "·",
-                "Facebook",
-                "·",
-                "X",
-                "·",
-                "LinkedIn",
-                "·",
-                "Stories",
-                "·",
-                "Reels",
-                "·",
-                "Carousels",
-                "·",
-                "One-tap approve",
-                "·",
-              ].map((t, i) => (
-                <span key={i} className="opacity-80">
-                  {t}
-                </span>
-              ))}
-            </span>
-          ))}
-        </div>
-      </div>
-
-      {/* How it works */}
-      <section id="how" className="mx-auto max-w-6xl px-6 py-24">
-        <div className="text-center">
-          <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">In three taps</p>
-          <h2 className="mt-3 font-display text-4xl md:text-5xl">
-            From draft to <span className="text-social-gradient">green light</span>
-          </h2>
-        </div>
-        <div className="mt-14 grid gap-6 md:grid-cols-3">
-          {[
-            {
-              n: "01",
-              t: "Upload",
-              d: "Drop media, write captions, pick the post type for each platform.",
-              icon: Zap,
-              grad: "from-amber-400 to-orange-500",
-            },
-            {
-              n: "02",
-              t: "Preview",
-              d: "Clients see exactly what they'll see - pixel-true device frames.",
-              icon: MousePointerClick,
-              grad: "from-fuchsia-500 to-purple-600",
-            },
-            {
-              n: "03",
-              t: "Approve",
-              d: "One tap to approve, or reject with a comment. You see it live.",
-              icon: Check,
-              grad: "from-emerald-400 to-teal-500",
-            },
-          ].map((s) => (
-            <article
-              key={s.n}
-              className="group rounded-3xl border editorial-rule bg-card p-7 transition hover:-translate-y-1 hover:shadow-xl"
-            >
-              <div
-                className={`inline-grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br ${s.grad} text-white`}
-              >
-                <s.icon className="h-6 w-6" />
-              </div>
-              <div className="mt-5 font-display text-3xl text-muted-foreground">{s.n}</div>
-              <h3 className="mt-1 font-display text-2xl">{s.t}</h3>
-              <p className="mt-2 text-sm text-muted-foreground">{s.d}</p>
-            </article>
-          ))}
-        </div>
-        <div className="mt-12 text-center">
-          <a
-            href="#contact"
-            className="group inline-flex items-center gap-2 rounded-full bg-foreground px-7 py-3.5 text-sm font-bold text-background transition hover:scale-105"
-          >
-            Set up my approval room
-            <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
-          </a>
-        </div>
-      </section>
-
-      {/* Platforms */}
-      <section id="platforms" className="mx-auto max-w-6xl px-6 pb-8 text-center">
-        <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
-          Every channel, true to life
-        </p>
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-          {PLATFORM_CHIPS.map((p) => (
-            <span
-              key={p.label}
-              className={`rounded-full px-5 py-2 text-sm font-semibold shadow-sm transition hover:scale-105 ${p.className}`}
-            >
-              {p.label}
-            </span>
-          ))}
-        </div>
-        <div className="mt-8">
-          <a
-            href="#contact"
-            className="group inline-flex items-center gap-2 text-sm font-semibold text-foreground underline-offset-4 hover:underline"
-          >
-            See it with your branding
-            <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
-          </a>
-        </div>
-      </section>
-
-      {/* Features bento */}
-      <section id="features" className="mx-auto max-w-6xl px-6 py-20">
-        <div className="grid gap-5 md:grid-cols-3">
-          <Feature
-            className="md:col-span-2 ig-gradient text-white"
-            icon={Sparkles}
-            title="True-to-life mockups"
-            desc="Instagram grids, reels, stories, TikTok, Facebook & LinkedIn pages - your client sees the real thing, branded to them."
-            light
-          />
-          <Feature
-            icon={Clock}
-            title="Real-time decisions"
-            desc="Approvals and comments land in your studio the instant a client taps."
-          />
-          <Feature
-            icon={ShieldCheck}
-            title="No client login"
-            desc="Share a link + password. Clients review in seconds - zero friction."
-          />
-          <Feature
-            icon={Check}
-            title="One-tap approve"
-            desc="Or reject with a comment. Every status tracked at a glance."
-          />
-          <Feature
-            icon={Heart}
-            title="Made to feel good"
-            desc="A playful, native-feeling space that clients actually want to open."
-          />
-        </div>
-        <div className="mt-12 flex flex-wrap items-center justify-center gap-3">
-          <a
-            href="#contact"
-            className="group inline-flex items-center gap-2 rounded-full bg-foreground px-7 py-3.5 text-sm font-bold text-background transition hover:scale-105"
-          >
-            Start getting approvals
-            <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
-          </a>
-          <a
-            href="#how"
-            className="text-sm font-medium text-muted-foreground hover:text-foreground"
-          >
-            See how it works again
-          </a>
-        </div>
-      </section>
-
-      {/* CTA - emotional peak that hands off to the contact step */}
-      <section className="mx-auto max-w-6xl px-6 pb-16">
-        <div className="ig-gradient relative overflow-hidden rounded-[2rem] px-8 py-16 text-center text-white shadow-2xl">
-          <div
-            aria-hidden
-            className="animate-spin-slow absolute -right-20 -top-20 h-64 w-64 rounded-full border border-white/20"
-          />
-          <div
-            aria-hidden
-            className="animate-spin-slow absolute -bottom-24 -left-16 h-72 w-72 rounded-full border border-white/20"
-          />
-          <h2 className="relative font-display text-4xl md:text-6xl">Make approvals fun.</h2>
-          <p className="relative mx-auto mt-4 max-w-xl text-white/90">
-            Ship campaigns faster with a proofing room your clients love to open.
-          </p>
-          <a
-            href="#contact"
-            className="relative mt-8 inline-flex items-center gap-2 rounded-full bg-white px-8 py-3 text-sm font-semibold text-neutral-900 transition hover:scale-105"
-          >
-            Talk to us <ArrowRight className="h-4 w-4" />
-          </a>
-        </div>
-      </section>
-
-      {/* Action - the conversion step: form + one-scan WhatsApp */}
+      <Hero />
+      <Problem />
+      <HowItWorks />
+      <ClientRoom />
       <ContactSection />
 
-      <footer className="border-t editorial-rule">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-6 py-8 text-xs text-muted-foreground sm:flex-row">
-          <div className="flex items-center gap-2">
-            <img src={logoUrl} alt="Simulator" className="h-7 w-7 rounded-lg object-cover" />
-            <span>
-              © {new Date().getFullYear()} Simulator Studio - Approval workflow for modern agencies.
-            </span>
-          </div>
+      <footer className="border-t border-rule">
+        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <span className="font-display text-xl text-ink">Simulator</span>
+          <span>Approval workflow for social media agencies. Agadir, Morocco.</span>
         </div>
       </footer>
     </main>
   );
 }
 
-function Feature({
-  icon: Icon,
-  title,
-  desc,
-  className = "",
-  light = false,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  title: string;
-  desc: string;
-  className?: string;
-  light?: boolean;
-}) {
+/* ---------------------------------------------------------------- Hero */
+
+function Hero() {
   return (
-    <div
-      className={`rounded-3xl border p-7 transition hover:-translate-y-1 hover:shadow-xl ${className || "editorial-rule bg-card"}`}
-    >
-      <span
-        className={`inline-grid h-11 w-11 place-items-center rounded-2xl ${light ? "bg-white/20 text-white" : "bg-foreground/5"}`}
+    <section className="mx-auto grid max-w-6xl gap-14 px-4 pb-20 pt-14 sm:px-6 md:pt-20 lg:grid-cols-[1fr_auto] lg:items-center lg:gap-10 lg:pb-28">
+      <div className="max-w-xl">
+        <p className="text-sm font-medium text-muted-foreground">
+          Social media approval studio for agencies
+        </p>
+        <h1 className="mt-5 font-display text-[3.4rem] leading-[0.92] sm:text-7xl lg:text-[5.5rem]">
+          Show the post <span className="marker">before</span> it&apos;s posted.
+        </h1>
+        <p className="mt-7 max-w-md text-lg leading-relaxed text-foreground/75">
+          Your client opens one link and sees the campaign as it will look on Instagram, TikTok,
+          Facebook, X and LinkedIn. They tap a post, approve it or leave a note. You see the answer
+          the moment they decide.
+        </p>
+        <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+          <a href="#contact" className={inkButton}>
+            Book a demo <ArrowRight className="h-4 w-4" aria-hidden />
+          </a>
+          <a href="#client" className={lineButton}>
+            Try the approval card
+          </a>
+        </div>
+      </div>
+
+      <div className="relative mx-auto w-full max-w-[340px] lg:mx-0 lg:mr-36">
+        <LivePhone />
+        <MarginNotes />
+      </div>
+    </section>
+  );
+}
+
+/** Client decisions written in the margin of the proof, like a proofreader's marks. */
+function MarginNotes() {
+  const notes = [
+    {
+      tone: "approve" as const,
+      title: "Approved",
+      meta: "Reel, autumn drop",
+      className: "lg:-left-44 lg:top-40",
+      delay: "0.4s",
+    },
+    {
+      tone: "proof" as const,
+      title: "“Can the logo be brighter?”",
+      meta: "Post 3, client note",
+      className: "lg:-right-40 lg:top-[19rem]",
+      delay: "0.9s",
+    },
+  ];
+  return (
+    <ul className="mt-6 grid gap-2 lg:mt-0" aria-label="Example client decisions">
+      {notes.map((n) => (
+        <li
+          key={n.title}
+          style={{ animationDelay: n.delay }}
+          className={`proof-mark flex items-start gap-3 border border-rule bg-card px-3.5 py-3 text-sm lg:absolute lg:w-48 ${n.className}`}
+        >
+          <span
+            aria-hidden
+            className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${n.tone === "approve" ? "bg-approve" : "bg-proof"}`}
+          />
+          <span>
+            <span className="block font-medium text-ink">{n.title}</span>
+            <span className="block text-muted-foreground">{n.meta}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Live phone - cycles platforms slowly until the visitor picks one. */
+function LivePhone() {
+  const [platform, setPlatform] = useState<Platform>("instagram");
+  const [interacted, setInteracted] = useState(false);
+  const [open, setOpen] = useState<Post | null>(null);
+
+  useEffect(() => {
+    if (interacted) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = setInterval(() => {
+      setPlatform((prev) => {
+        const i = PLATFORMS.findIndex((p) => p.id === prev);
+        return PLATFORMS[(i + 1) % PLATFORMS.length].id;
+      });
+    }, 4000);
+    return () => clearInterval(id);
+  }, [interacted]);
+
+  const posts = demoPosts.filter((p) => p.platform === platform);
+
+  return (
+    <div className="flex flex-col items-center gap-4">
+      <div
+        role="tablist"
+        aria-label="Platform"
+        className="grid w-full grid-cols-5 border border-rule bg-card p-1"
       >
-        <Icon className="h-5 w-5" />
-      </span>
-      <h3 className="mt-4 font-display text-2xl">{title}</h3>
-      <p className={`mt-2 text-sm ${light ? "text-white/90" : "text-muted-foreground"}`}>{desc}</p>
+        {PLATFORMS.map((p) => (
+          <button
+            key={p.id}
+            role="tab"
+            aria-selected={platform === p.id}
+            onClick={() => {
+              setInteracted(true);
+              setPlatform(p.id);
+            }}
+            className={`h-10 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink ${platform === p.id ? "bg-ink text-paper" : "text-muted-foreground hover:text-ink"}`}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="w-full drop-shadow-[0_30px_40px_rgba(13,13,13,0.18)]">
+        <PhonePreview
+          platform={platform}
+          company={demoCompany}
+          posts={posts}
+          highlights={demoHighlights}
+          onTap={(p) => {
+            setInteracted(true);
+            setOpen(p);
+          }}
+        />
+      </div>
+
+      <p className="text-sm text-muted-foreground">Tap any post to review it.</p>
+
+      {open && <DemoViewer post={open} onClose={() => setOpen(null)} />}
     </div>
   );
 }
 
-/** Action stage - capture the lead AND open a WhatsApp chat in one move. */
+/** Lets homepage visitors open any demo post and try the approve / change flow. */
+function DemoViewer({ post, onClose }: { post: Post; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  function act(kind: "approved" | "changes") {
+    toast.success(kind === "approved" ? "Approved" : "Changes requested", {
+      description: "That's the whole flow. Your clients do exactly this on real campaigns.",
+    });
+    onClose();
+  }
+  return (
+    <div
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/70 p-4"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Review this post"
+        className="flex max-h-[90vh] w-full max-w-sm flex-col overflow-hidden bg-ink text-paper"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between px-4 py-2">
+          <span className="text-sm capitalize text-paper/70">
+            {post.platform === "twitter" ? "X" : post.platform} {post.post_type}
+          </span>
+          <button
+            onClick={onClose}
+            aria-label="Close"
+            className="grid h-10 w-10 place-items-center focus-visible:outline-2 focus-visible:outline-paper"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+        <Media
+          post={post}
+          className="max-h-[55vh] w-full object-contain"
+          controls={post.media_type === "video"}
+          autoPlay={post.media_type === "video"}
+          loop
+          muted={false}
+        />
+        {post.caption && <p className="px-4 py-3 text-sm text-paper/85">{post.caption}</p>}
+        <div className="grid grid-cols-2 gap-2 border-t border-paper/10 p-3">
+          <button
+            onClick={() => act("approved")}
+            className="h-11 bg-approve text-sm font-semibold text-paper focus-visible:outline-2 focus-visible:outline-paper"
+          >
+            Approve
+          </button>
+          <button
+            onClick={() => act("changes")}
+            className="h-11 border border-paper/30 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-paper"
+          >
+            Request changes
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------- Problem */
+
+function Problem() {
+  return (
+    <section className="border-y border-rule bg-card">
+      <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 md:py-28">
+        <p className="max-w-4xl font-display text-4xl leading-[1.02] text-ink/50 sm:text-5xl md:text-6xl">
+          Screenshots pasted into a PDF. A message thread forty replies long. &ldquo;Wait, which
+          version did we approve?&rdquo;
+        </p>
+        <p className="mt-8 max-w-4xl font-display text-4xl leading-[1.02] sm:text-5xl md:text-6xl">
+          Simulator replaces all of it with one link per client.
+        </p>
+      </div>
+    </section>
+  );
+}
+
+/* --------------------------------------------------------- How it works */
+
+function HowItWorks() {
+  const steps = [
+    {
+      verb: "Upload",
+      text: "Add images, videos and captions to the client's workspace. Choose the platform and the format: feed post, carousel, reel, story or timeline post.",
+      artefact: <Chip>Instagram, reel</Chip>,
+    },
+    {
+      verb: "Share",
+      text: "Send the client their link and password. They see their own name, logo and profile, laid out like the real app, on their phone or their laptop.",
+      artefact: <Chip>Link and password</Chip>,
+    },
+    {
+      verb: "Decide",
+      text: "The client taps a post and approves it, or asks for a change with a note. The decision lands in your studio straight away, with the time it was made.",
+      artefact: (
+        <span className="flex flex-wrap gap-2">
+          <Chip tone="approve">Approved</Chip>
+          <Chip tone="proof">Changes requested</Chip>
+        </span>
+      ),
+    },
+  ];
+  return (
+    <section id="how" className="scroll-mt-20">
+      <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 md:py-28">
+        <div className="grid gap-4 md:grid-cols-[1fr_2fr] md:gap-10">
+          <h2 className="font-display text-5xl leading-none md:text-6xl">How it works</h2>
+          <p className="max-w-lg text-lg text-foreground/75 md:pt-2">
+            Three steps, and the client only ever does the last one.
+          </p>
+        </div>
+        <ol className="mt-14 border-t border-ink">
+          {steps.map((s) => (
+            <li
+              key={s.verb}
+              className="grid gap-4 border-b border-rule py-8 md:grid-cols-[1fr_2fr] md:gap-10 md:py-10"
+            >
+              <h3 className="font-display text-4xl leading-none md:text-5xl">{s.verb}</h3>
+              <div className="grid gap-5 lg:grid-cols-[1fr_auto] lg:items-start lg:gap-10">
+                <p className="max-w-lg leading-relaxed text-foreground/75">{s.text}</p>
+                <div>{s.artefact}</div>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+function Chip({ children, tone }: { children: React.ReactNode; tone?: "approve" | "proof" }) {
+  const dot = tone === "approve" ? "bg-approve" : tone === "proof" ? "bg-proof" : "bg-ink/30";
+  return (
+    <span className="inline-flex h-9 items-center gap-2 whitespace-nowrap border border-rule bg-card px-3 text-sm">
+      <span aria-hidden className={`h-2 w-2 rounded-full ${dot}`} />
+      {children}
+    </span>
+  );
+}
+
+/* ------------------------------------------------- What the client sees */
+
+function ClientRoom() {
+  const points = [
+    "Instagram grids, reels and stories, TikTok, Facebook pages, X and LinkedIn timelines, each in its real layout.",
+    "Branded to the client: their name, logo, profile picture and bio.",
+    "A link and a password. No account for the client to create.",
+    "Every decision and note is saved with its date, so nobody has to ask which version was final.",
+  ];
+  return (
+    <section id="client" className="scroll-mt-20 bg-ink text-paper">
+      <div className="mx-auto grid max-w-6xl gap-14 px-4 py-20 sm:px-6 md:py-28 lg:grid-cols-[1fr_380px] lg:items-center lg:gap-20">
+        <div>
+          <h2 className="font-display text-5xl leading-none md:text-6xl">What your client sees</h2>
+          <p className="mt-6 max-w-md text-lg text-paper/70">
+            One post at a time, and two choices. Try the card: it works the way it does for your
+            clients.
+          </p>
+          <ul className="mt-10 max-w-lg border-t border-paper/15">
+            {points.map((p) => (
+              <li key={p} className="flex gap-4 border-b border-paper/15 py-4 text-paper/85">
+                <Check className="mt-1 h-4 w-4 shrink-0 text-marker" aria-hidden />
+                {p}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <ApprovalCard />
+      </div>
+    </section>
+  );
+}
+
+/** A working copy of the client's decision card. */
+function ApprovalCard() {
+  const [state, setState] = useState<"pending" | "approved" | "writing" | "changes">("pending");
+  const [note, setNote] = useState("");
+  const post = demoPosts[2];
+
+  const status =
+    state === "approved"
+      ? { label: "Approved", dot: "bg-approve" }
+      : state === "changes"
+        ? { label: "Changes requested", dot: "bg-proof" }
+        : { label: "Waiting for you", dot: "bg-marker" };
+
+  return (
+    <div className="mx-auto w-full max-w-[380px] bg-paper text-ink">
+      <div className="flex items-center justify-between border-b border-rule px-4 py-3">
+        <div className="flex items-center gap-2.5">
+          <img
+            src={demoCompany.profile_pic_url ?? ""}
+            alt=""
+            className="h-8 w-8 rounded-full object-cover"
+          />
+          <div className="text-sm leading-tight">
+            <div className="font-semibold">{demoCompany.username}</div>
+            <div className="text-muted-foreground">Instagram post, Thu 10:00</div>
+          </div>
+        </div>
+      </div>
+
+      <div className="relative">
+        <img
+          src={post.media_url ?? undefined}
+          alt="Campaign image awaiting approval"
+          className="aspect-[4/5] w-full object-cover"
+        />
+        {state === "approved" && (
+          <span className="proof-stamp absolute right-4 top-4 border-2 border-approve bg-paper/90 px-3 py-1 font-display text-2xl uppercase tracking-wide text-approve">
+            Approved
+          </span>
+        )}
+      </div>
+
+      <div className="px-4 py-4">
+        <p className="text-sm">
+          <span className="font-semibold">{demoCompany.username}</span> {post.caption}
+        </p>
+        <p className="mt-3 flex items-center gap-2 text-sm" aria-live="polite">
+          <span aria-hidden className={`h-2 w-2 rounded-full ${status.dot}`} />
+          {status.label}
+        </p>
+        {state === "changes" && note && (
+          <p className="mt-3 border-l-2 border-proof pl-3 text-sm text-foreground/80">{note}</p>
+        )}
+
+        {state === "writing" ? (
+          <form
+            className="mt-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!note.trim()) return;
+              setState("changes");
+            }}
+          >
+            <label className="block text-sm font-medium" htmlFor="demo-note">
+              What should change?
+            </label>
+            <textarea
+              id="demo-note"
+              autoFocus
+              rows={2}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Can the logo be brighter?"
+              className="mt-1.5 w-full resize-none border border-rule bg-card px-3 py-2 text-sm focus-visible:border-ink focus-visible:outline-none"
+            />
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <button type="submit" disabled={!note.trim()} className={`${inkButton} h-11`}>
+                Send note
+              </button>
+              <button
+                type="button"
+                onClick={() => setState("pending")}
+                className={`${lineButton} h-11`}
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        ) : state === "pending" ? (
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <button
+              onClick={() => setState("approved")}
+              className="h-11 bg-approve text-sm font-semibold text-paper transition-colors hover:bg-approve/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-approve"
+            >
+              Approve
+            </button>
+            <button onClick={() => setState("writing")} className={`${lineButton} h-11 px-2`}>
+              Request changes
+            </button>
+          </div>
+        ) : (
+          <button
+            onClick={() => {
+              setState("pending");
+              setNote("");
+            }}
+            className="mt-4 inline-flex h-10 items-center text-sm text-muted-foreground underline underline-offset-4 hover:text-ink"
+          >
+            Reset the demo
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------- Contact */
+
+/** Capture the lead, then open a WhatsApp chat with the message already written. */
 function ContactSection() {
   const send = useServerFn(submitContact);
   const [form, setForm] = useState({ name: "", email: "", phone: "", message: "" });
@@ -516,302 +635,145 @@ function ContactSection() {
     }
     setBusy(true);
     try {
-      // 1) Save the lead so nothing is ever lost…
       await send({ data: form });
-      // 2) …then hand off to WhatsApp with the message pre-written.
       const text = `Hi Simulator, I'm ${form.name.trim()}.${form.email.trim() ? ` (${form.email.trim()})` : ""}\n\n${form.message.trim()}`;
       window.open(waLink(text), "_blank", "noopener,noreferrer");
-      toast.success("Thanks! Opening WhatsApp to finish the conversation ✨");
+      toast.success("Thanks. Opening WhatsApp so we can reply.");
       setForm({ name: "", email: "", phone: "", message: "" });
     } catch (err) {
-      toast.error((err as Error).message || "Couldn't send - please try again.");
+      toast.error((err as Error).message || "Couldn't send. Please try again.");
     } finally {
       setBusy(false);
     }
   }
 
+  const field =
+    "mt-1.5 w-full border border-rule bg-card px-3.5 py-3 text-base focus-visible:border-ink focus-visible:outline-none sm:text-sm";
+  const label = "text-sm font-medium";
+
   return (
-    <section id="contact" className="scroll-mt-24 border-t editorial-rule">
-      <div className="mx-auto max-w-6xl px-6 py-24">
-        <div className="text-center">
-          <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">The last step</p>
-          <h2 className="mt-3 font-display text-4xl md:text-5xl">
-            Let&apos;s get your campaigns <span className="text-social-gradient">approved</span>
+    <section id="contact" className="scroll-mt-20">
+      <div className="mx-auto grid max-w-6xl gap-14 px-4 py-20 sm:px-6 md:py-28 lg:grid-cols-[1fr_1.2fr] lg:gap-20">
+        <div>
+          <h2 className="font-display text-5xl leading-none md:text-6xl">
+            See it with your own clients
           </h2>
-          <p className="mx-auto mt-4 max-w-xl text-muted-foreground">
-            Tell us about your studio and we&apos;ll set you up. Prefer to chat? Scan the code and
-            message us on WhatsApp in one tap.
+          <p className="mt-6 max-w-md text-lg text-foreground/75">
+            Tell us about your studio and we&apos;ll set up a workspace with your branding. We reply
+            on WhatsApp, usually the same day.
           </p>
-        </div>
 
-        <div className="mt-14 grid gap-6 md:grid-cols-5">
-          {/* Form */}
-          <form
-            onSubmit={onSubmit}
-            className="rounded-3xl border editorial-rule bg-card p-7 md:col-span-3"
-          >
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block">
-                <span className="text-xs uppercase tracking-widest text-muted-foreground">
-                  Name *
-                </span>
-                <input
-                  value={form.name}
-                  onChange={set("name")}
-                  required
-                  placeholder="Your name"
-                  className="mt-1.5 w-full rounded-xl border editorial-rule bg-background px-3.5 py-2.5 text-sm outline-none focus:border-foreground"
-                />
-              </label>
-              <label className="block">
-                <span className="text-xs uppercase tracking-widest text-muted-foreground">
-                  Email
-                </span>
-                <input
-                  value={form.email}
-                  onChange={set("email")}
-                  type="email"
-                  placeholder="you@studio.com"
-                  className="mt-1.5 w-full rounded-xl border editorial-rule bg-background px-3.5 py-2.5 text-sm outline-none focus:border-foreground"
-                />
-              </label>
-            </div>
-            <label className="mt-4 block">
-              <span className="text-xs uppercase tracking-widest text-muted-foreground">Phone</span>
-              <input
-                value={form.phone}
-                onChange={set("phone")}
-                placeholder="+1 …"
-                className="mt-1.5 w-full rounded-xl border editorial-rule bg-background px-3.5 py-2.5 text-sm outline-none focus:border-foreground"
-              />
-            </label>
-            <label className="mt-4 block">
-              <span className="text-xs uppercase tracking-widest text-muted-foreground">
-                Message *
-              </span>
-              <textarea
-                value={form.message}
-                onChange={set("message")}
-                required
-                rows={4}
-                placeholder="What would you like to present to your clients?"
-                className="mt-1.5 w-full resize-none rounded-xl border editorial-rule bg-background px-3.5 py-2.5 text-sm outline-none focus:border-foreground"
-              />
-            </label>
-            <button
-              disabled={busy}
-              className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-foreground py-3.5 text-sm font-bold text-background transition hover:opacity-90 disabled:opacity-50"
-            >
-              {busy ? (
-                "Sending…"
-              ) : (
-                <>
-                  Send &amp; open WhatsApp <Send className="h-4 w-4" />
-                </>
-              )}
-            </button>
-            <p className="mt-3 text-center text-xs text-muted-foreground">
-              We save your note and open WhatsApp so we can reply fast.
-            </p>
-          </form>
-
-          {/* WhatsApp QR + details */}
-          <div className="flex flex-col gap-6 md:col-span-2">
+          <div className="mt-10 flex items-center gap-5 border-t border-rule pt-8">
             <a
               href={waLink(WHATSAPP_PREFILL)}
               target="_blank"
               rel="noopener noreferrer"
-              className="group flex flex-col items-center rounded-3xl border editorial-rule bg-card p-7 text-center transition hover:-translate-y-1 hover:shadow-xl"
+              aria-label="Open a WhatsApp chat with Simulator"
+              className="shrink-0 border border-rule bg-white p-2 transition-colors hover:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
             >
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-600">
-                <MessageCircle className="h-3.5 w-3.5" /> WhatsApp us
-              </span>
-              <div className="mt-4 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-foreground/5">
-                <QRCodeSVG
-                  value={waLink(WHATSAPP_PREFILL)}
-                  size={148}
-                  bgColor="#ffffff"
-                  fgColor="#0d0d0d"
-                  level="M"
-                />
-              </div>
-              <p className="mt-4 font-display text-lg">Scan to chat instantly</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Point your camera here - or tap on mobile.
-              </p>
+              <QRCodeSVG
+                value={waLink(WHATSAPP_PREFILL)}
+                size={104}
+                bgColor="#ffffff"
+                fgColor="#0d0d0d"
+                level="M"
+              />
             </a>
-
-            <div className="rounded-3xl border editorial-rule bg-card p-6 text-sm">
-              <div className="flex items-start gap-3">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-                <span>{CONTACT.address}</span>
-              </div>
-              <div className="mt-3 space-y-2">
-                {CONTACT.phones.map((p) => (
-                  <a
-                    key={p.tel}
-                    href={`tel:${p.tel}`}
-                    className="flex items-center gap-3 hover:text-foreground"
-                  >
-                    <Phone className="h-4 w-4 shrink-0 text-muted-foreground" />
-                    <span className="text-muted-foreground">
-                      <span className="text-foreground">{p.display}</span> · {p.label}
-                    </span>
-                  </a>
-                ))}
-              </div>
+            <div className="text-sm">
+              <p className="font-medium">Prefer to just message us?</p>
+              <p className="mt-1 text-muted-foreground">Scan the code with your phone camera.</p>
+              <a
+                href={waLink(WHATSAPP_PREFILL)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-2 inline-flex h-10 items-center gap-1 font-medium underline underline-offset-4"
+              >
+                Open WhatsApp <ArrowUpRight className="h-4 w-4" aria-hidden />
+              </a>
             </div>
           </div>
+
+          <address className="mt-8 space-y-1 text-sm not-italic">
+            <p className="flex items-start gap-3 py-1.5">
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+              {CONTACT.address}
+            </p>
+            {CONTACT.phones.map((p) => (
+              <a
+                key={p.tel}
+                href={`tel:${p.tel}`}
+                className="flex min-h-10 items-center gap-3 hover:underline"
+              >
+                <Phone className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                <span className="tabular-nums">{p.display}</span>
+                <span className="text-muted-foreground">{p.label}</span>
+              </a>
+            ))}
+          </address>
         </div>
+
+        <form onSubmit={onSubmit} className="border border-rule bg-card/60 p-5 sm:p-8">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <label className="block">
+              <span className={label}>Name</span>
+              <input
+                value={form.name}
+                onChange={set("name")}
+                required
+                autoComplete="name"
+                className={field}
+              />
+            </label>
+            <label className="block">
+              <span className={label}>
+                Email <span className="font-normal text-muted-foreground">(optional)</span>
+              </span>
+              <input
+                value={form.email}
+                onChange={set("email")}
+                type="email"
+                autoComplete="email"
+                className={field}
+              />
+            </label>
+          </div>
+          <label className="mt-5 block">
+            <span className={label}>
+              Phone <span className="font-normal text-muted-foreground">(optional)</span>
+            </span>
+            <input
+              value={form.phone}
+              onChange={set("phone")}
+              type="tel"
+              autoComplete="tel"
+              className={field}
+            />
+          </label>
+          <label className="mt-5 block">
+            <span className={label}>What would you like to show your clients?</span>
+            <textarea
+              value={form.message}
+              onChange={set("message")}
+              required
+              rows={5}
+              placeholder="We run Instagram and TikTok for six restaurants and approvals take a week."
+              className={`${field} resize-none`}
+            />
+          </label>
+          <button disabled={busy} className={`${inkButton} mt-6 w-full`}>
+            {busy ? (
+              "Sending..."
+            ) : (
+              <>
+                Send and open WhatsApp <Send className="h-4 w-4" aria-hidden />
+              </>
+            )}
+          </button>
+          <p className="mt-3 text-sm text-muted-foreground">
+            We keep your message, then open WhatsApp so the conversation can continue there.
+          </p>
+        </form>
       </div>
     </section>
-  );
-}
-
-/** Interactive 3D phone - auto-rotates platforms until the visitor interacts. */
-function LivePhone() {
-  const [platform, setPlatform] = useState<Platform>("instagram");
-  const [tilt, setTilt] = useState({ rx: 5, ry: -12 });
-  const [interacted, setInteracted] = useState(false);
-  const [open, setOpen] = useState<Post | null>(null);
-
-  // Auto-cycle platforms until the visitor touches it.
-  useEffect(() => {
-    if (interacted) return;
-    const id = setInterval(() => {
-      setPlatform((prev) => {
-        const i = PLATFORMS.findIndex((p) => p.id === prev);
-        return PLATFORMS[(i + 1) % PLATFORMS.length].id;
-      });
-    }, 2800);
-    return () => clearInterval(id);
-  }, [interacted]);
-
-  function onMove(e: React.MouseEvent<HTMLDivElement>) {
-    setInteracted(true);
-    const r = e.currentTarget.getBoundingClientRect();
-    const px = (e.clientX - r.left) / r.width - 0.5;
-    const py = (e.clientY - r.top) / r.height - 0.5;
-    setTilt({ rx: -py * 14, ry: px * 20 });
-  }
-  const reset = () => setTilt({ rx: 5, ry: -12 });
-  const pick = (p: Platform) => {
-    setInteracted(true);
-    setPlatform(p);
-  };
-  const tap = (p: Post) => {
-    setInteracted(true);
-    setOpen(p);
-  };
-
-  const posts = demoPosts.filter((p) => p.platform === platform);
-
-  return (
-    <div className="flex flex-col items-center gap-5">
-      <div className="flex flex-wrap justify-center gap-1.5">
-        {PLATFORMS.map((p) => (
-          <button
-            key={p.id}
-            onClick={() => pick(p.id)}
-            className={`rounded-full px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-wide transition ${platform === p.id ? "bg-foreground text-background" : "border editorial-rule text-muted-foreground hover:text-foreground"}`}
-          >
-            {p.label}
-          </button>
-        ))}
-      </div>
-
-      <div
-        style={{ perspective: "1400px" }}
-        onMouseMove={onMove}
-        onMouseLeave={reset}
-        className="w-[300px] sm:w-[340px]"
-      >
-        <div
-          style={{
-            transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
-            transformStyle: "preserve-3d",
-            transition: "transform .3s ease-out",
-          }}
-          className="drop-shadow-[0_40px_70px_rgba(0,0,0,0.4)]"
-        >
-          <PhonePreview
-            platform={platform}
-            company={demoCompany}
-            posts={posts}
-            highlights={demoHighlights}
-            onTap={tap}
-          />
-        </div>
-      </div>
-
-      <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        <MousePointerClick className="h-3.5 w-3.5" />{" "}
-        {interacted
-          ? "Tap any post, reel or video to review it"
-          : "Auto-playing - tap a post to try the review flow"}
-      </p>
-
-      {open && <DemoViewer post={open} onClose={() => setOpen(null)} />}
-    </div>
-  );
-}
-
-/** Lets homepage visitors open any campaign and try the approve/reject flow. */
-function DemoViewer({ post, onClose }: { post: Post; onClose: () => void }) {
-  function act(kind: "approved" | "changes") {
-    toast.success(kind === "approved" ? "Approved! ✨" : "Changes requested 📝", {
-      description: "That's the whole flow - sign in to use it on your real campaigns.",
-    });
-    onClose();
-  }
-  return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4"
-      onClick={onClose}
-    >
-      <div
-        className="flex max-h-[90vh] w-full max-w-sm flex-col overflow-hidden rounded-3xl bg-black text-white shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between px-4 py-3">
-          <span className="text-xs uppercase tracking-widest text-white/60">
-            {post.platform} · {post.post_type}
-          </span>
-          <button onClick={onClose}>
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-        <div className="flex items-center justify-center bg-black">
-          <Media
-            post={post}
-            className="max-h-[55vh] w-full object-contain"
-            controls={post.media_type === "video"}
-            autoPlay={post.media_type === "video"}
-            loop
-            muted={false}
-          />
-        </div>
-        {post.caption && <p className="px-4 py-3 text-sm text-white/85">{post.caption}</p>}
-        <div className="border-t border-white/10 p-3">
-          <div className="mb-2 rounded-lg bg-white/5 px-3 py-2 text-xs text-white/60">
-            ✨ Demo - try it: approve or request changes.
-          </div>
-          <div className="flex gap-2">
-            <button
-              onClick={() => act("approved")}
-              className="flex-1 rounded-md bg-emerald-500 py-2.5 text-sm font-semibold"
-            >
-              Approve
-            </button>
-            <button
-              onClick={() => act("changes")}
-              className="flex-1 rounded-md border border-white/25 py-2.5 text-sm font-semibold"
-            >
-              Request changes
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
   );
 }
