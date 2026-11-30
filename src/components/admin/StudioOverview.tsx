@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { CountUp } from "./CountUp";
 import { Link } from "@tanstack/react-router";
 import {
   CalendarDays,
@@ -81,7 +82,7 @@ export function StudioOverview({
   const maxBar = Math.max(1, ...ranked.map((r) => r.s!.approved + r.s!.pending + r.s!.rejected));
 
   return (
-    <div className="space-y-5">
+    <div className="tw-stagger-kids space-y-5">
       {/* header */}
       <div className="flex items-start justify-between gap-4">
         <div>
@@ -138,7 +139,9 @@ export function StudioOverview({
             <MessageSquareText className="h-6 w-6" strokeWidth={2} />
             <span className="absolute -bottom-1.5 left-4 h-3 w-3 rotate-45 bg-white" />
           </span>
-          <p className="mt-5 font-display text-[2.4rem] leading-none tabular-nums">{t.pending}</p>
+          <p className="mt-5 font-display text-[2.4rem] leading-none tabular-nums">
+            <CountUp value={t.pending} />
+          </p>
           <p className="mt-2 text-sm text-white/90">Waiting for approval</p>
         </div>
       </div>
@@ -193,9 +196,17 @@ export function StudioOverview({
             <p className="font-semibold text-ink">Approval rate</p>
             <p className="mt-0.5 text-xs text-slate">All posts clients have seen</p>
             <dl className="mt-6 space-y-3 text-sm">
-              <Row dot="bg-success" label="Approved" value={`${rate}%`} />
-              <Row dot="bg-pending" label="Waiting" value={`${pct(t.pending, decided)}%`} />
-              <Row dot="bg-coral" label="Changes" value={`${pct(t.rejected, decided)}%`} />
+              <Row dot="bg-success" label="Approved" value={<CountUp value={rate} suffix="%" />} />
+              <Row
+                dot="bg-pending"
+                label="Waiting"
+                value={<CountUp value={pct(t.pending, decided)} suffix="%" />}
+              />
+              <Row
+                dot="bg-coral"
+                label="Changes"
+                value={<CountUp value={pct(t.rejected, decided)} suffix="%" />}
+              />
             </dl>
           </div>
           <Ring value={rate} />
@@ -229,7 +240,7 @@ function Legend({ c, l }: { c: string; l: string }) {
   );
 }
 
-function Row({ dot, label, value }: { dot: string; label: string; value: string }) {
+function Row({ dot, label, value }: { dot: string; label: string; value: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between">
       <dt className="inline-flex items-center gap-2 text-ink-2">
@@ -286,7 +297,9 @@ function Mini({
       </span>
       <div className="min-w-0">
         <p className="text-xs text-slate">{label}</p>
-        <p className="font-display text-2xl tabular-nums text-ink">{value}</p>
+        <p className="font-display text-2xl tabular-nums text-ink">
+          <CountUp value={value} />
+        </p>
         <p className="truncate text-xs text-slate">{sub}</p>
       </div>
     </div>
@@ -313,7 +326,7 @@ export function StudioRail({
   const t = useMemo(() => sum(stats), [stats]);
 
   return (
-    <aside className="space-y-5 xl:sticky xl:top-6">
+    <aside className="tw-stagger-kids space-y-5 xl:sticky xl:top-6">
       <label className="relative block">
         <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate" />
         <input
@@ -400,7 +413,7 @@ export function StudioRail({
 
       <div className="relative overflow-hidden rounded-[24px] bg-ink p-6 text-white">
         <p className="font-display text-[2.4rem] leading-none tabular-nums">
-          {t.approved + t.pending + t.rejected + t.posted}
+          <CountUp value={t.approved + t.pending + t.rejected + t.posted} />
         </p>
         <p className="mt-2 text-sm text-white/80">
           Posts across {companies.length} {companies.length === 1 ? "client" : "clients"}
@@ -445,7 +458,9 @@ function Metric({
   return (
     <div className="flex items-center gap-4">
       <div className="w-14">
-        <p className="font-display text-2xl leading-none tabular-nums text-ink">{value}</p>
+        <p className="font-display text-2xl leading-none tabular-nums text-ink">
+          <CountUp value={value} />
+        </p>
         <p className="mt-1 text-[11px] text-slate">{label}</p>
       </div>
       <div className="flex-1">

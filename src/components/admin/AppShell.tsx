@@ -158,7 +158,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <NotificationBell />
       </header>
 
-      <div className="pb-20 lg:pb-0">{children}</div>
+      <div key={path} className="tw-page-in pb-20 lg:pb-0">
+        {children}
+      </div>
 
       {/* Phone/tablet bottom bar */}
       <nav

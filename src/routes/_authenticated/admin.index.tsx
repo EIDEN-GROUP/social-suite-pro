@@ -219,8 +219,8 @@ export function AdminHome({ view }: { view: "dashboard" | "clients" }) {
                     <ul
                       className={
                         layout === "grid"
-                          ? "mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
-                          : "mt-6 divide-y editorial-rule border-y editorial-rule"
+                          ? "tw-stagger-kids mt-6 grid gap-5 sm:grid-cols-2 2xl:grid-cols-3"
+                          : "mt-6 space-y-3"
                       }
                     >
                       {visible.map((c) => (
@@ -353,7 +353,7 @@ function CompanyLogo({ company, size }: { company: Company; size: number }) {
     .join("");
   return (
     <span
-      className="grid shrink-0 place-items-center overflow-hidden rounded-full border-2 border-background bg-background shadow-sm"
+      className="grid shrink-0 place-items-center overflow-hidden rounded-[16px] shadow-[inset_0_-3px_0_rgba(0,0,0,0.12)]"
       style={{ width: size, height: size, background: src ? undefined : company.accent_color }}
     >
       {src ? (
@@ -373,58 +373,99 @@ function CompanyCard({
   layout,
 }: {
   company: Company;
-  stats?: CompanyStats;
+  stats?: CompanyStats | undefined;
   layout: "grid" | "list";
 }) {
-  const chips = [
-    { n: stats?.pending ?? 0, label: "pending", cls: "bg-amber-400/20 text-amber-700" },
-    { n: stats?.approved ?? 0, label: "approved", cls: "bg-emerald-500/15 text-emerald-700" },
-    { n: stats?.rejected ?? 0, label: "changes", cls: "bg-rose-500/15 text-rose-700" },
-    { n: stats?.posted ?? 0, label: "posted", cls: "bg-sky-500/15 text-sky-700" },
-  ];
-  const actions = (
-    <div className="flex items-center gap-2 text-xs">
-      <Link
-        to="/admin/calendar"
-        search={{ company: c.slug }}
-        className="inline-flex items-center gap-1.5 rounded-sm border editorial-rule px-2.5 py-1.5 hover:bg-foreground/5"
-      >
-        <CalendarDays className="h-3.5 w-3.5" /> Calendar
-      </Link>
-      <Link
-        to="/admin/companies/$slug"
-        params={{ slug: c.slug }}
-        search={{ tab: "analytics" }}
-        className="inline-flex items-center gap-1.5 rounded-sm border editorial-rule px-2.5 py-1.5 hover:bg-foreground/5"
-      >
-        <BarChart3 className="h-3.5 w-3.5" /> Analytics
-      </Link>
-      <a
-        href={`/c/${c.slug}`}
-        target="_blank"
-        rel="noreferrer"
-        className="inline-flex items-center gap-1.5 rounded-sm border editorial-rule px-2.5 py-1.5 hover:bg-foreground/5"
-      >
-        <ExternalLink className="h-3.5 w-3.5" /> Client view
-      </a>
-    </div>
-  );
-  const chipRow = (
-    <div className="flex flex-wrap gap-1.5">
-      {chips.map((x) => (
-        <span
-          key={x.label}
-          className={`rounded-full px-2 py-0.5 text-[10px] uppercase tracking-widest ${x.cls} ${x.n === 0 ? "opacity-40" : ""}`}
-        >
-          {x.n} {x.label}
+  const approved = stats?.approved ?? 0;
+  const pending = stats?.pending ?? 0;
+  const rejected = stats?.rejected ?? 0;
+  const posted = stats?.posted ?? 0;
+  const total = approved + pending + rejected;
+  const rate = total ? Math.round((approved / total) * 100) : 0;
+  const R = 22;
+  const C = 2 * Math.PI * R;
+
+  const quick = (
+    <div className="flex items-center gap-1.5">
+      {[
+        {
+          label: "Calendar",
+          icon: CalendarDays,
+          node: (cls: string, kids: React.ReactNode) => (
+            <Link
+              to="/admin/calendar"
+              search={{ company: c.slug }}
+              className={cls}
+              title="Calendar"
+              aria-label={`${c.name} calendar`}
+            >
+              {kids}
+            </Link>
+          ),
+        },
+        {
+          label: "Analytics",
+          icon: BarChart3,
+          node: (cls: string, kids: React.ReactNode) => (
+            <Link
+              to="/admin/companies/$slug"
+              params={{ slug: c.slug }}
+              search={{ tab: "analytics" }}
+              className={cls}
+              title="Analytics"
+              aria-label={`${c.name} analytics`}
+            >
+              {kids}
+            </Link>
+          ),
+        },
+        {
+          label: "Client view",
+          icon: ExternalLink,
+          node: (cls: string, kids: React.ReactNode) => (
+            <a
+              href={`/c/${c.slug}`}
+              target="_blank"
+              rel="noreferrer"
+              className={cls}
+              title="Client view"
+              aria-label={`${c.name} client view`}
+            >
+              {kids}
+            </a>
+          ),
+        },
+      ].map((q) => (
+        <span key={q.label}>
+          {q.node(
+            "grid h-10 w-10 place-items-center rounded-full bg-canvas text-ink-2 transition-[background-color,color,transform] duration-200 hover:-translate-y-0.5 hover:bg-ink hover:text-coral",
+            <q.icon className="h-4 w-4" strokeWidth={2} />,
+          )}
         </span>
       ))}
     </div>
   );
 
+  const bar = (
+    <div className="flex h-2 overflow-hidden rounded-full bg-canvas">
+      <span
+        className="bg-success transition-[width] duration-700"
+        style={{ width: `${total ? (approved / total) * 100 : 0}%` }}
+      />
+      <span
+        className="bg-pending transition-[width] duration-700"
+        style={{ width: `${total ? (pending / total) * 100 : 0}%` }}
+      />
+      <span
+        className="bg-coral transition-[width] duration-700"
+        style={{ width: `${total ? (rejected / total) * 100 : 0}%` }}
+      />
+    </div>
+  );
+
   if (layout === "list") {
     return (
-      <li className="flex flex-wrap items-center justify-between gap-4 py-4 hover:bg-foreground/[0.02]">
+      <li className="tw-lift flex flex-wrap items-center gap-4 rounded-[20px] bg-white p-4 shadow-[0_1px_2px_rgba(34,34,34,0.04),0_12px_32px_-18px_rgba(34,34,34,0.18)]">
         <Link
           to="/admin/companies/$slug"
           params={{ slug: c.slug }}
@@ -432,54 +473,90 @@ function CompanyCard({
         >
           <CompanyLogo company={c} size={48} />
           <div className="min-w-0">
-            <div className="truncate font-display text-2xl">{c.name}</div>
-            <div className="text-xs uppercase tracking-widest text-muted-foreground">
+            <div className="truncate font-display text-xl">{c.name}</div>
+            <div className="font-mono text-xs text-slate">
               /c/{c.slug}
               {stats?.lastPosted && <> · last posted {postedAgo(stats.lastPosted)}</>}
             </div>
           </div>
         </Link>
-        <div className="hidden md:block">{chipRow}</div>
-        {actions}
+        <div className="hidden w-48 md:block">
+          {bar}
+          <p className="mt-1.5 text-xs text-slate">
+            {approved} approved · {pending} waiting · {rejected} changes
+          </p>
+        </div>
+        {quick}
       </li>
     );
   }
 
   return (
-    <li className="group overflow-hidden rounded border editorial-rule bg-background transition hover:shadow-md">
-      <Link to="/admin/companies/$slug" params={{ slug: c.slug }} className="block">
-        <div
-          className="h-24 bg-cover bg-center"
-          style={{
-            backgroundColor: c.accent_color,
-            backgroundImage: c.cover_url
-              ? `url(${c.cover_url})`
-              : `linear-gradient(135deg, ${c.accent_color}, ${c.accent_color}66)`,
-          }}
-        />
-        <div className="px-4 pb-3">
-          <div className="-mt-8 flex items-end justify-between">
-            <CompanyLogo company={c} size={64} />
-            <span className="mb-1 text-xs text-muted-foreground transition group-hover:translate-x-0.5">
-              Open →
+    <li className="tw-lift group relative overflow-hidden rounded-[24px] bg-white shadow-[0_1px_2px_rgba(34,34,34,0.04),0_12px_32px_-18px_rgba(34,34,34,0.18)]">
+      <Link to="/admin/companies/$slug" params={{ slug: c.slug }} className="block p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <CompanyLogo company={c} size={52} />
+            <div className="min-w-0">
+              <div className="truncate font-display text-xl leading-tight">{c.name}</div>
+              <div className="truncate font-mono text-xs text-slate">/c/{c.slug}</div>
+            </div>
+          </div>
+          <div className="relative h-14 w-14 shrink-0" title={`${rate}% approved`}>
+            <svg viewBox="0 0 56 56" className="h-full w-full -rotate-90">
+              <circle cx="28" cy="28" r={R} fill="none" stroke="#F6F5F2" strokeWidth="6" />
+              <circle
+                cx="28"
+                cy="28"
+                r={R}
+                fill="none"
+                stroke="#1F9D6B"
+                strokeWidth="6"
+                strokeLinecap="round"
+                strokeDasharray={C}
+                strokeDashoffset={C - (C * rate) / 100}
+                className="transition-[stroke-dashoffset] duration-1000 ease-[cubic-bezier(.16,1,.3,1)]"
+              />
+            </svg>
+            <span className="absolute inset-0 grid place-items-center font-display text-[13px] font-bold">
+              {rate}%
             </span>
           </div>
-          <div className="mt-2 truncate font-display text-2xl">{c.name}</div>
-          <div className="truncate text-xs uppercase tracking-widest text-muted-foreground">
-            /c/{c.slug}
-            {c.category && <> · {c.category}</>}
-          </div>
-          <p className="mt-1 text-[11px] text-muted-foreground">
-            {stats?.lastPosted
-              ? `Last posted ${postedAgo(stats.lastPosted)}`
-              : "Nothing posted yet"}
-          </p>
         </div>
+
+        <div className="mt-5 grid grid-cols-4 gap-2 text-center">
+          {[
+            { n: approved, l: "Approved", c: "text-success-ink" },
+            { n: pending, l: "Waiting", c: "text-pending-ink" },
+            { n: rejected, l: "Changes", c: "text-coral-text" },
+            { n: posted, l: "Posted", c: "text-ink" },
+          ].map((x) => (
+            <div key={x.l} className="rounded-[14px] bg-canvas py-2.5">
+              <p className={`font-display text-xl leading-none tabular-nums ${x.c}`}>{x.n}</p>
+              <p className="mt-1 text-[11px] text-slate">{x.l}</p>
+            </div>
+          ))}
+        </div>
+        <div className="mt-4">{bar}</div>
+        <p className="mt-2 text-xs text-slate">
+          {stats?.lastPosted ? `Last posted ${postedAgo(stats.lastPosted)}` : "Nothing posted yet"}
+        </p>
       </Link>
-      <div className="space-y-3 border-t editorial-rule px-4 py-3">
-        {chipRow}
-        {actions}
+      <div className="flex items-center justify-between border-t border-mist px-5 py-3">
+        {quick}
+        <Link
+          to="/admin/companies/$slug"
+          params={{ slug: c.slug }}
+          className="inline-flex h-10 items-center gap-1.5 text-sm font-semibold text-ink transition-colors hover:text-coral-text"
+        >
+          Open <span className="transition-transform group-hover:translate-x-0.5">→</span>
+        </Link>
       </div>
+      <span
+        aria-hidden
+        className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full opacity-[0.12]"
+        style={{ background: c.accent_color }}
+      />
     </li>
   );
 }
