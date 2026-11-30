@@ -1,49 +1,45 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  ArrowRight,
-  Bookmark,
-  Check,
-  ChevronDown,
-  Eye,
-  Heart,
-  MessageCircle,
-  MoreHorizontal,
-  Pause,
-  Pencil,
-  Play,
-  Send,
-} from "lucide-react";
+import { Check, ChevronDown, Recycle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ArtSlot } from "./art";
+import { Doodle } from "./doodle";
 import {
-  btn,
-  Container,
   Photo,
   PlatformIcon,
-  Sparks,
-  useFitScale,
   useInView,
   useReducedMotion,
+  type Platform,
+  type Shot,
 } from "./shared";
-import { HeroScene } from "./hero-scene";
 import { GhostCta, SplitCta } from "./split-cta";
 
-/* 8 s loop: when each step starts (ms). */
-const STEPS = [0, 1200, 2600, 4200, 5000, 7400] as const;
-const LOOP = 8000;
-const FINAL = 4;
+/* 8s loop. 0 draft · 1-5 each profile gets ticked · 6 comment · 7 approved */
+const STEPS = 8;
+const STEP_MS = 1000;
+const FINAL = 7;
 
-/* Fixed design size of the composition; it scales down to fit narrower screens. */
-const W = 560;
-const H = 440;
+const PROFILES: { shot: Shot; p: Platform | "x" }[] = [
+  { shot: "atlas-table", p: "facebook" },
+  { shot: "atelier-window", p: "instagram" },
+  { shot: "riad-pool", p: "linkedin" },
+  { shot: "atlas-tea", p: "x" },
+  { shot: "surf-rider", p: "tiktok" },
+];
+
+const ORBIT: { p: Platform | "x"; angle: number }[] = [
+  { p: "instagram", angle: -48 },
+  { p: "tiktok", angle: 8 },
+  { p: "facebook", angle: 118 },
+  { p: "linkedin", angle: 168 },
+  { p: "x", angle: -128 },
+];
 
 export function Hero() {
   const reduced = useReducedMotion();
-  const [paused, setPaused] = useState(false);
   const [step, setStep] = useState(0);
-  const [fitRef, scale] = useFitScale<HTMLDivElement>(W);
   const stageRef = useRef<HTMLDivElement>(null);
   const onScreen = useInView(stageRef);
-  const playing = onScreen && !paused && !reduced;
+  const playing = onScreen && !reduced;
 
   useEffect(() => {
     if (reduced) {
@@ -51,174 +47,34 @@ export function Hero() {
       return;
     }
     if (!playing) return;
-    let timers: number[] = [];
-    const run = () => {
-      timers = STEPS.map((t, i) => window.setTimeout(() => setStep(i), t));
-      timers.push(window.setTimeout(run, LOOP));
-    };
-    run();
-    return () => timers.forEach(clearTimeout);
+    const id = window.setInterval(() => setStep((s) => (s + 1) % STEPS), STEP_MS);
+    return () => clearInterval(id);
   }, [playing, reduced]);
 
-  const stage = step >= 4 ? 2 : step >= 1 ? 1 : 0; // draft, review, approved
-  const approved = step === 4;
-  const showSarah = (step >= 1 && step < 5) || approved;
-  const showMehdi = (step >= 2 && step < 5) || approved;
+  const ticked = Math.min(5, step);
+  const approved = step >= 7;
 
   return (
     <section
       aria-labelledby="hero-title"
-      className="relative -mt-[62px] overflow-hidden bg-[#3E6B57] pt-[96px]"
+      className="relative -mt-[68px] overflow-hidden bg-[#FBF8F6] pb-16 pt-[120px] lg:pb-24 lg:pt-[140px]"
     >
-      <HeroScene />
+      {/* soft coral light */}
+      <div aria-hidden className="pointer-events-none absolute inset-0">
+        <div className="absolute -left-40 bottom-[-20%] h-[520px] w-[520px] rounded-full bg-[#FFD9CC] opacity-70 blur-[110px]" />
+        <div className="absolute right-[-10%] top-[-10%] h-[620px] w-[620px] rounded-full bg-[#FFE4DA] opacity-80 blur-[120px]" />
+      </div>
 
-      <Container className="relative">
-        {/* Composition */}
-        <div ref={fitRef} className="w-full lg:ml-auto lg:max-w-[540px]">
-          <div
-            ref={stageRef}
-            className="relative mx-auto"
-            style={{ width: W * scale, height: H * scale }}
-          >
-            <div
-              className="absolute left-0 top-0 origin-top-left"
-              style={{ width: W, height: H, transform: `scale(${scale})` }}
-            >
-              <StatusRail stage={stage} />
-
-              {/* Reel card, tilted behind */}
-              <div className="absolute left-2 top-[124px] h-[228px] w-[146px] -rotate-[7deg] overflow-hidden rounded-[18px] border-4 border-white bg-canvas shadow-[var(--shadow-floating)]">
-                <Photo shot="riad-tree" ratio="45" eager alt="Reel cover: New Collection" />
-                <span className="absolute left-2 top-2 rounded-full bg-ink/80 px-2 py-0.5 font-mono text-[11px] text-white">
-                  0:15
-                </span>
-                <span className="absolute left-1/2 top-1/2 grid h-10 w-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-ink/60 text-white">
-                  <Play className="h-4 w-4 translate-x-px fill-current" aria-hidden />
-                </span>
-                <p className="absolute bottom-3 left-3 font-heading text-[19px] font-bold leading-[0.95] tracking-[-0.02em] text-white">
-                  New
-                  <br />
-                  Collection
-                </p>
-              </div>
-
-              {/* Instagram post */}
-              <div className="absolute left-[138px] top-[86px] w-[228px] rounded-[18px] border border-mist bg-white p-3 shadow-[var(--shadow-floating)]">
-                <div className="flex items-center justify-between px-0.5">
-                  <span className="inline-flex items-center gap-1.5 text-[15px] font-semibold">
-                    <PlatformIcon platform="instagram" className="h-[18px] w-[18px]" />
-                    Instagram
-                  </span>
-                  <Bookmark className="h-4 w-4 text-ink-2" aria-hidden />
-                </div>
-                <div className="mt-2.5 flex items-center gap-2 px-0.5">
-                  <span className="h-7 w-7 overflow-hidden rounded-full">
-                    <Photo shot="atelier-window" sizes="28px" eager alt="" />
-                  </span>
-                  <div className="flex-1 leading-tight">
-                    <p className="text-[12px] font-semibold">atelier.nacre</p>
-                    <p className="text-[11px] text-slate">Sponsored</p>
-                  </div>
-                  <MoreHorizontal className="h-4 w-4 text-ink-2" aria-hidden />
-                </div>
-                <div className="mt-2.5 aspect-[4/3] overflow-hidden rounded-[6px] bg-canvas">
-                  <Photo shot="atelier-portrait" eager sizes="236px" className="object-[50%_20%]" />
-                </div>
-                <div className="mt-2.5 flex items-center gap-3 px-0.5 text-ink">
-                  <Heart className="h-[18px] w-[18px]" aria-hidden />
-                  <MessageCircle className="h-[18px] w-[18px]" aria-hidden />
-                  <Send className="h-[18px] w-[18px]" aria-hidden />
-                  <Bookmark className="ml-auto h-[18px] w-[18px]" aria-hidden />
-                </div>
-                <p className="mt-2 px-0.5 text-[12px] leading-snug text-ink">
-                  <span className="font-semibold">atelier.nacre</span>{" "}
-                  {showMehdi
-                    ? "Winter drop is here. Same energy."
-                    : "Winter drop is here. New pieces, bold colours, same energy."}{" "}
-                  <span className="text-[#00376B]">#WinterDrop</span>
-                </p>
-              </div>
-
-              {/* Comments + approval */}
-              <div className="absolute right-0 top-[118px] w-[214px] rounded-[18px] border border-mist bg-white p-4 shadow-[var(--shadow-floating)]">
-                <p className="text-[13px] font-semibold">
-                  Comments ({Number(showSarah) + Number(showMehdi)})
-                </p>
-                <div className="mt-3 min-h-[118px] space-y-3">
-                  <Comment
-                    show={showSarah}
-                    initial="S"
-                    who="Sarah (Client)"
-                    when="2h ago"
-                    text="Can we try a shorter caption? Otherwise looks great!"
-                  />
-                  <Comment
-                    show={showMehdi}
-                    initial="M"
-                    who="Mehdi (Agency)"
-                    when="1h ago"
-                    text="Done! Updated the caption."
-                  />
-                </div>
-                <div
-                  className={cn(
-                    "mt-3 flex h-11 items-center justify-between rounded-[12px] px-3 text-sm font-semibold transition-[background-color,color,transform] duration-200",
-                    approved ? "bg-success-soft text-success-ink" : "bg-coral-strong text-white",
-                    step === 4 && "scale-[0.97]",
-                  )}
-                  aria-hidden
-                >
-                  <span className="inline-flex items-center gap-2">
-                    <Check className="h-4 w-4" strokeWidth={2.5} />
-                    {approved ? "Approved" : "Approve"}
-                  </span>
-                  <ChevronDown className="h-4 w-4 opacity-70" />
-                </div>
-                {/* Cursor */}
-                <svg
-                  aria-hidden
-                  viewBox="0 0 24 24"
-                  className={cn(
-                    "pointer-events-none absolute bottom-3 left-[46%] h-6 w-6 drop-shadow transition-[opacity,transform] duration-[600ms] ease-[cubic-bezier(.2,0,0,1)]",
-                    step === 3 || step === 4
-                      ? "translate-x-0 translate-y-0 opacity-100"
-                      : "translate-x-16 translate-y-12 opacity-0",
-                    step === 4 && "scale-90",
-                  )}
-                >
-                  <path
-                    d="M5 3l14 8-6 1.5L10 19z"
-                    fill="#222222"
-                    stroke="#ffffff"
-                    strokeWidth="1.5"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </div>
-
-              <Sparks className="absolute right-0 top-[64px] h-12 w-12" />
-            </div>
-          </div>
-          {!reduced && (
-            <div className="mx-auto flex justify-end" style={{ width: W * scale }}>
-              <button
-                type="button"
-                onClick={() => setPaused((p) => !p)}
-                className="inline-flex h-10 items-center gap-2 rounded-btn bg-white/70 px-3 text-sm text-ink-2 backdrop-blur-sm hover:bg-white hover:text-ink"
-                aria-label={paused ? "Play the approval animation" : "Pause the approval animation"}
-              >
-                {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
-                {paused ? "Play" : "Pause"}
-              </button>
-            </div>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 gap-8 pb-36 pt-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-end lg:gap-10 lg:pb-40 lg:pt-10">
+      <div className="relative mx-auto grid w-full max-w-[1320px] grid-cols-1 items-center gap-14 px-4 sm:px-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-4 lg:px-6">
+        <div className="relative max-w-[600px]">
+          <p className="inline-flex items-center gap-2 rounded-[10px] border border-coral/30 bg-coral-soft px-3 py-1.5 text-[14px] font-medium text-coral-text">
+            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-coral" />
+            Social media approval, for agencies
+          </p>
           <h1
             id="hero-title"
             data-reveal="lines"
-            className="text-[2.75rem] font-bold leading-[1] tracking-[-0.04em] text-white sm:text-[3.75rem] lg:text-[4rem] xl:text-[4.6rem]"
+            className="mt-6 text-[2.9rem] font-bold leading-[1] tracking-[-0.045em] text-ink sm:text-[3.75rem] lg:text-[3.6rem] xl:text-[4.3rem]"
           >
             <span className="ln">
               <span>The work is ready.</span>
@@ -226,7 +82,7 @@ export function Hero() {
             <span className="ln">
               <span>
                 Get it{" "}
-                <span className="relative inline-block">
+                <span className="relative inline-block text-coral-text">
                   approved.
                   <svg
                     aria-hidden
@@ -249,120 +105,145 @@ export function Hero() {
               </span>
             </span>
           </h1>
-          <div className="lg:pb-2">
-            <p className="max-w-[440px] text-lg leading-relaxed text-white/90">
-              Your social campaigns, finally out of WhatsApp hell. Present content exactly as it
-              will appear. Let clients review, comment and approve, without another login.
-            </p>
-            <div className="mt-7 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
-              <SplitCta href="#product" tone="coral">
-                Try Twino
-              </SplitCta>
-              <GhostCta href="#how" onDark>
-                See how it works
-              </GhostCta>
+          <p className="mt-7 max-w-[480px] text-lg leading-relaxed text-ink-2">
+            Your social campaigns, finally out of WhatsApp hell. Present content exactly as it will
+            appear. Let clients review, comment and approve, without another login.
+          </p>
+          <div className="mt-8 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
+            <SplitCta href="#product" tone="coral">
+              Try Twino
+            </SplitCta>
+            <GhostCta href="#how">See how it works</GhostCta>
+          </div>
+          <p className="mt-6 flex items-center gap-2.5 text-[15px] text-ink-2">
+            <Check className="h-5 w-5 text-coral-text" strokeWidth={2.5} aria-hidden />
+            No client accounts. No endless threads.
+          </p>
+        </div>
+
+        {/* Stage */}
+        <div ref={stageRef} className="relative mx-auto aspect-square w-full max-w-[600px]">
+          <Doodle
+            kind="arrow"
+            className="left-[2%] top-[2%] hidden h-20 w-36 -scale-x-100 rotate-[-12deg] sm:block"
+          />
+          <Doodle
+            kind="loop"
+            className="bottom-[-2%] left-[18%] hidden h-10 w-36 sm:block"
+            delay={600}
+          />
+
+          {/* ring */}
+          <div className="absolute inset-[9%] rounded-full bg-[conic-gradient(from_200deg,#FF5A36,#FFB49E,#FFE4DA,#FF8A6B,#FF5A36)] p-[22px] shadow-[0_40px_80px_-40px_rgba(212,61,26,0.6)]">
+            <div className="h-full w-full rounded-full bg-[#FBF8F6]" />
+          </div>
+          <div className="absolute inset-[16%] overflow-hidden rounded-full bg-gradient-to-b from-[#FFDCD1] to-[#FF8A6B]">
+            <ArtSlot
+              name="hero-person"
+              eager
+              alt="Agency lead holding a phone"
+              className="object-cover object-[50%_20%]"
+              fallback={
+                <Photo
+                  shot="atelier-rail"
+                  ratio="45"
+                  eager
+                  alt="Client reviewing on her phone"
+                  className="object-[50%_18%]"
+                />
+              }
+            />
+          </div>
+
+          {/* orbiting platforms */}
+          <div className={cn("absolute inset-[9%] z-20", !reduced && "tw-orbit")}>
+            {ORBIT.map((o) => (
+              <span
+                key={o.p}
+                className="absolute left-1/2 top-1/2"
+                style={{
+                  transform: `rotate(${o.angle}deg) translate(calc(min(41vw, 246px))) rotate(${-o.angle}deg)`,
+                }}
+              >
+                <span
+                  className={cn(
+                    "-ml-7 -mt-7 grid h-14 w-14 place-items-center rounded-full bg-white shadow-[var(--shadow-floating)]",
+                    !reduced && "tw-orbit-counter",
+                  )}
+                >
+                  <PlatformIcon platform={o.p} className="h-7 w-7" />
+                </span>
+              </span>
+            ))}
+          </div>
+
+          {/* Creating card */}
+          <div className="absolute left-[-8%] top-[44%] z-10 hidden w-[min(300px,62%)] rounded-[18px] bg-white p-4 shadow-[var(--shadow-floating)] sm:block">
+            <div className="flex flex-wrap items-center gap-2 text-[13px]">
+              <span className="font-semibold text-ink">Creating</span>
+              <span className="inline-flex items-center gap-1 rounded-[8px] bg-canvas px-2 py-1 text-[12px] text-ink-2">
+                Winter campaign <ChevronDown className="h-3 w-3" aria-hidden />
+              </span>
+              <span className="text-[12px] text-slate">for 5 profiles</span>
             </div>
-            <p className="mt-5 flex items-center gap-2.5 text-[15px] text-white/90">
-              <Check className="h-5 w-5 text-[#FFB4A1]" strokeWidth={2.5} aria-hidden />
-              No client accounts. No endless threads.
+            <div className="mt-3 flex gap-1.5">
+              {PROFILES.map((pr, i) => (
+                <span key={pr.shot} className="relative">
+                  <span
+                    className={cn(
+                      "block h-10 w-10 overflow-hidden rounded-full ring-2 transition-[box-shadow] duration-300 sm:h-11 sm:w-11",
+                      i < ticked ? "ring-success" : "ring-mist",
+                    )}
+                  >
+                    <Photo shot={pr.shot} sizes="44px" alt="" />
+                  </span>
+                  <span className="absolute -bottom-1 -right-1 grid h-5 w-5 place-items-center rounded-full bg-white shadow">
+                    <PlatformIcon platform={pr.p} className="h-3 w-3" />
+                  </span>
+                  {i < ticked && (
+                    <span className="tw-stamp absolute -left-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-success-ink text-white">
+                      <Check className="h-2.5 w-2.5" strokeWidth={3.5} />
+                    </span>
+                  )}
+                </span>
+              ))}
+            </div>
+            <p className="mt-3 inline-flex items-center gap-1.5 rounded-[8px] bg-coral-soft px-2 py-1 text-[12px] font-medium text-coral-text">
+              <Recycle className="h-3.5 w-3.5" aria-hidden /> {ticked}/5 ready for review
             </p>
           </div>
-        </div>
-      </Container>
-    </section>
-  );
-}
 
-function Comment({
-  show,
-  initial,
-  who,
-  when,
-  text,
-}: {
-  show: boolean;
-  initial: string;
-  who: string;
-  when: string;
-  text: string;
-}) {
-  return (
-    <div
-      className={cn(
-        "flex gap-2 transition-[opacity,transform] duration-200",
-        show ? "translate-y-0 opacity-100" : "translate-y-1.5 opacity-0",
-      )}
-    >
-      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-canvas text-[12px] font-semibold text-ink">
-        {initial}
-      </span>
-      <div className="min-w-0">
-        <p className="flex items-baseline justify-between gap-2 text-[12px]">
-          <span className="font-semibold">{who}</span>
-          <span className="shrink-0 text-[11px] text-slate">{when}</span>
-        </p>
-        <p className="mt-0.5 text-[12px] leading-snug text-ink-2">{text}</p>
-      </div>
-    </div>
-  );
-}
-
-function StatusRail({ stage }: { stage: number }) {
-  const items = [
-    { label: "Draft", icon: Pencil },
-    { label: "Review", icon: Eye },
-    { label: "Approved", icon: Check },
-  ];
-  return (
-    <ol
-      className="absolute left-[150px] right-[36px] top-0 flex items-start justify-between"
-      aria-label="Post status"
-    >
-      {items.map((it, i) => {
-        const current = stage === i;
-        const done = i === 2 && stage === 2;
-        return (
-          <li key={it.label} className="relative flex flex-1 items-start last:flex-none">
-            <div
-              className="flex w-[72px] flex-col items-center"
-              aria-current={current ? "step" : undefined}
-            >
-              <span
-                className={cn(
-                  "grid h-10 w-10 place-items-center rounded-full border transition-colors duration-300",
-                  done
-                    ? "border-success bg-success text-white"
-                    : current
-                      ? "border-ink bg-white text-ink"
-                      : "border-mist bg-white text-slate",
-                )}
-              >
-                <it.icon className="h-[18px] w-[18px]" strokeWidth={done ? 3 : 2} aria-hidden />
+          {/* Approval card */}
+          <div className="absolute bottom-[2%] right-0 z-10 w-[min(250px,60%)] rounded-[18px] bg-white p-3.5 shadow-[var(--shadow-floating)] sm:right-[-6%]">
+            <div className="flex items-center gap-2">
+              <span className="h-8 w-8 overflow-hidden rounded-full">
+                <Photo shot="atelier-portrait" sizes="32px" alt="" />
               </span>
-              <span
-                className={cn(
-                  "mt-1.5 rounded-full px-2 py-0.5 text-[13px] transition-colors duration-300",
-                  done
-                    ? "bg-success-soft font-semibold text-success-ink"
-                    : current
-                      ? "font-semibold text-ink"
-                      : "text-slate",
-                )}
-              >
-                {it.label}
-              </span>
+              <div className="min-w-0 leading-tight">
+                <p className="text-[12px] font-semibold">Sarah, client</p>
+                <p className="text-[11px] text-slate">on Winter campaign</p>
+              </div>
             </div>
-            {i < 2 && (
-              <span aria-hidden className="mt-5 flex flex-1 items-center px-2 text-slate">
-                <span className="h-px flex-1 bg-slate/60" />
-                <svg viewBox="0 0 8 8" className="h-2 w-2">
-                  <path d="M0 0l8 4-8 4" fill="none" stroke="currentColor" strokeWidth="1.3" />
-                </svg>
-              </span>
-            )}
-          </li>
-        );
-      })}
-    </ol>
+            <p
+              className={cn(
+                "mt-2 text-[13px] leading-snug text-ink transition-opacity duration-300",
+                step >= 6 ? "opacity-100" : "opacity-40",
+              )}
+            >
+              Love all five. Shipping today?
+            </p>
+            <div
+              className={cn(
+                "mt-3 flex h-10 items-center justify-center gap-1.5 rounded-full text-[13px] font-semibold transition-colors duration-300",
+                approved ? "bg-success-soft text-success-ink" : "bg-coral-strong text-white",
+              )}
+            >
+              <Check className="h-4 w-4" strokeWidth={2.5} aria-hidden />
+              {approved ? "Approved" : "Approve"}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }

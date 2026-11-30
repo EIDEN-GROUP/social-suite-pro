@@ -356,7 +356,7 @@ export function Navbar() {
               {AUDIENCE.map((a, k) => (
                 <li key={a.label} className="tw-stagger" style={{ ["--i" as string]: k }}>
                   <a
-                    href="#audience"
+                    href="#features"
                     onClick={() => setMenu(null)}
                     className="group flex items-center gap-3 rounded-[14px] p-3 text-[15px] font-medium text-ink transition-colors hover:bg-canvas"
                   >
@@ -391,7 +391,7 @@ export function Navbar() {
               ...PRODUCT.map((p) => ({ href: p.href, label: p.label, icon: p.icon })),
               { href: "#how", label: "How it works", icon: Workflow },
               { href: "#platforms", label: "Platforms", icon: Layers },
-              { href: "#audience", label: "For agencies", icon: Users },
+              { href: "#features", label: "For agencies", icon: Users },
             ].map((l, k) => (
               <li key={l.label} className="tw-stagger" style={{ ["--i" as string]: k }}>
                 <a

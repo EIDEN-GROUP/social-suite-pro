@@ -1182,3 +1182,22 @@ div:has(> .tw-compare:focus-visible) {
 .twino :is(button, a, label).rounded-sm.border {
   border-radius: 999px;
 }
+
+/* Hero: platform marks circle the ring slowly; each mark stays upright. */
+@keyframes tw-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.tw-orbit {
+  animation: tw-orbit 60s linear infinite;
+}
+.tw-orbit-counter {
+  animation: tw-orbit 60s linear infinite reverse;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tw-orbit,
+  .tw-orbit-counter {
+    animation: none;
+  }
+}

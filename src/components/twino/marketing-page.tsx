@@ -1,6 +1,5 @@
 import { Navbar } from "./navbar";
 import { Hero } from "./hero";
-import { Audience } from "./audience";
 import { Problem } from "./problem";
 import { Workspace } from "./workspace";
 import { How } from "./how";
@@ -25,7 +24,6 @@ export function TwinoMarketingPage() {
       <Navbar />
       <main id="main">
         <Hero />
-        <Audience />
         <Problem />
         <Workspace />
         <How />

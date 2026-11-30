@@ -52,7 +52,7 @@ const TOP: Column[] = [
   {
     title: "Company",
     links: [
-      { label: "For agencies", href: "#audience" },
+      { label: "For agencies", href: "#features" },
       { label: "Contact us", href: `mailto:${CONTACT_EMAIL}` },
       { label: "Try Twino", href: "#product" },
     ],
@@ -62,10 +62,10 @@ const TOP: Column[] = [
 const MADE_FOR: Column = {
   title: "Made for",
   links: [
-    { label: "Creative agencies", href: "#audience" },
-    { label: "Social teams", href: "#audience" },
-    { label: "Freelancers", href: "#audience" },
-    { label: "Clients", href: "#audience" },
+    { label: "Creative agencies", href: "#features" },
+    { label: "Social teams", href: "#features" },
+    { label: "Freelancers", href: "#features" },
+    { label: "Clients", href: "#features" },
   ],
 };
 
