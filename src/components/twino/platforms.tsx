@@ -150,10 +150,11 @@ export function Platforms() {
                 Open the review workspace <ArrowRight className="h-4 w-4" aria-hidden />
               </a>
             </div>
-            <div className="aspect-[4/3] overflow-hidden rounded-[18px]">
+            <div className="group/hub aspect-square overflow-hidden rounded-[18px] bg-[#f9f8f6] sm:aspect-[5/4]">
               <ArtSlot
                 name="platforms-hub"
-                alt="Clay tiles for each social platform gathered together"
+                alt="The Twino app tile surrounded by Instagram, X, Facebook, LinkedIn and TikTok tiles"
+                className="object-contain transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] group-hover/hub:rotate-[-2deg] group-hover/hub:scale-[1.05]"
                 fallback={<IconCluster />}
               />
             </div>
