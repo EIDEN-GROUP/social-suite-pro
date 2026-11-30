@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Users } from "lucide-react";
+import { EmptyState } from "@/components/admin/IconBox";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -374,18 +376,20 @@ function ConnectPage() {
         )}
 
         {!loading && companies.length === 0 ? (
-          <div className="rounded border editorial-rule p-12 text-center">
-            <p className="font-display text-2xl">No clients yet.</p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Create a client workspace before connecting social accounts.
-            </p>
-            <Link
-              to="/admin"
-              className="mt-6 inline-block rounded-sm bg-foreground px-5 py-2.5 text-sm text-background"
-            >
-              Go to Clients
-            </Link>
-          </div>
+          <EmptyState
+            icon={Users}
+            title="No clients yet."
+            action={
+              <Link
+                to="/admin"
+                className="inline-flex h-11 items-center rounded-[12px] bg-foreground px-5 py-2.5 text-sm text-background"
+              >
+                Go to Clients
+              </Link>
+            }
+          >
+            Create a client workspace before connecting social accounts.
+          </EmptyState>
         ) : (
           <>
             <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">Connections</p>

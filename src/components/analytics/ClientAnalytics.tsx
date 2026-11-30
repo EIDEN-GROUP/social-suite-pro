@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Heart, MessageCircle } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import {
@@ -324,10 +325,16 @@ export function ClientAnalytics({ company }: { company: Company }) {
                       {r.engagement && (
                         <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[10.5px] text-muted-foreground">
                           {r.engagement.likes != null && (
-                            <span>♥ {formatNum(r.engagement.likes)} likes</span>
+                            <span className="inline-flex items-center gap-1">
+                              <Heart className="h-3 w-3" strokeWidth={2} aria-hidden />{" "}
+                              {formatNum(r.engagement.likes)} likes
+                            </span>
                           )}
                           {r.engagement.comments != null && (
-                            <span>💬 {formatNum(r.engagement.comments)}</span>
+                            <span className="inline-flex items-center gap-1">
+                              <MessageCircle className="h-3 w-3" strokeWidth={2} aria-hidden />{" "}
+                              {formatNum(r.engagement.comments)}
+                            </span>
                           )}
                           {r.engagement.reach != null && (
                             <span>Reach {formatNum(r.engagement.reach)}</span>

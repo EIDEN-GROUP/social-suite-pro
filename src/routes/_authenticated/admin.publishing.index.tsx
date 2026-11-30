@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Send } from "lucide-react";
+import { EmptyState } from "@/components/admin/IconBox";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -259,9 +261,9 @@ function PublishingCenter() {
         {loading ? (
           <p className="mt-10 text-sm text-muted-foreground">Loading…</p>
         ) : visible.length === 0 ? (
-          <p className="mt-12 rounded border editorial-rule p-12 text-center text-sm text-muted-foreground">
-            Nothing here yet. Publishing jobs appear once you publish or schedule an approved post.
-          </p>
+          <EmptyState icon={Send} title="Nothing here yet." className="mt-12">
+            Publishing jobs appear once you publish or schedule an approved post.
+          </EmptyState>
         ) : (
           <ul className="mt-6 space-y-3">
             {visible.map((j) => (

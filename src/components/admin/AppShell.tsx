@@ -74,13 +74,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 aria-current={on ? "page" : undefined}
                 title={n.label}
                 className={cn(
-                  "group flex h-11 items-center gap-3 rounded-[12px] px-3 text-[15px] transition-colors duration-150",
-                  on
-                    ? "bg-coral-soft font-semibold text-coral-text"
-                    : "text-ink-2 hover:bg-canvas hover:text-ink",
+                  "group flex h-11 items-center gap-3 rounded-[12px] px-3 text-[15px] font-medium transition-colors duration-150",
+                  on ? "bg-ink text-white" : "text-ink-2 hover:bg-canvas hover:text-ink",
                 )}
               >
-                <n.icon className="h-[18px] w-[18px] shrink-0" strokeWidth={on ? 2.25 : 1.75} />
+                <n.icon
+                  className={cn(
+                    "h-5 w-5 shrink-0 transition-[color,transform] duration-200",
+                    on ? "text-coral" : "text-slate group-hover:-rotate-6 group-hover:text-ink",
+                  )}
+                  strokeWidth={2}
+                />
                 <span className="hidden xl:inline">{n.label}</span>
               </Link>
             );
@@ -97,7 +101,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             title="Sign out"
             className="flex h-11 w-full items-center gap-3 rounded-[12px] px-3 text-[15px] text-ink-2 transition-colors hover:bg-canvas hover:text-ink"
           >
-            <LogOut className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} />
+            <LogOut className="h-5 w-5 shrink-0 text-slate" strokeWidth={2} />
             <span className="hidden xl:inline">Sign out</span>
           </button>
         </div>
@@ -127,10 +131,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               aria-current={on ? "page" : undefined}
               className={cn(
                 "flex h-16 flex-col items-center justify-center gap-1 text-[11px]",
-                on ? "font-semibold text-coral-text" : "text-slate",
+                on ? "font-semibold text-ink" : "text-slate",
               )}
             >
-              <n.icon className="h-5 w-5" strokeWidth={on ? 2.25 : 1.75} />
+              <span
+                className={cn(
+                  "grid h-8 w-12 place-items-center rounded-full transition-colors duration-200",
+                  on ? "bg-ink text-coral" : "",
+                )}
+              >
+                <n.icon className="h-5 w-5" strokeWidth={2} />
+              </span>
               {n.label}
             </Link>
           );
@@ -156,7 +167,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               to={n.to}
               className="flex h-12 items-center gap-3 rounded-[12px] px-3 text-[15px] text-ink hover:bg-canvas"
             >
-              <n.icon className="h-5 w-5" strokeWidth={1.75} /> {n.label}
+              <n.icon className="h-5 w-5 text-slate" strokeWidth={2} /> {n.label}
             </Link>
           ))}
           <button
@@ -164,7 +175,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             onClick={signOut}
             className="flex h-12 w-full items-center gap-3 rounded-[12px] px-3 text-[15px] text-ink hover:bg-canvas"
           >
-            <LogOut className="h-5 w-5" strokeWidth={1.75} /> Sign out
+            <LogOut className="h-5 w-5 text-slate" strokeWidth={2} /> Sign out
           </button>
         </div>
       )}

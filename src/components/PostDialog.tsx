@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Plus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import type { Post, PostType } from "@/lib/types";
@@ -229,7 +230,7 @@ export function PostDialog({ post, mode, open, onClose, onChanged, onDecide }: P
                   className="mt-1 w-full rounded border editorial-rule bg-transparent p-2 text-sm"
                 />
               </label>
-              <label className="block cursor-pointer rounded border border-dashed editorial-rule p-3 text-center text-xs uppercase tracking-widest text-muted-foreground hover:bg-foreground/[0.02]">
+              <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-[12px] border border-dashed editorial-rule p-3 text-center text-xs uppercase tracking-widest text-muted-foreground hover:bg-foreground/[0.02]">
                 <input
                   type="file"
                   multiple
@@ -237,7 +238,7 @@ export function PostDialog({ post, mode, open, onClose, onChanged, onDecide }: P
                   className="hidden"
                   onChange={(e) => e.target.files && addCarouselMedia(e.target.files)}
                 />
-                + Add carousel media
+                <Plus className="h-4 w-4" strokeWidth={2.5} aria-hidden /> Add carousel media
               </label>
             </>
           ) : (
@@ -262,9 +263,7 @@ export function PostDialog({ post, mode, open, onClose, onChanged, onDecide }: P
             <span>
               Status: <strong className="text-foreground">{post.status}</strong>
             </span>
-            {post.posted_at && (
-              <span>Posted: {new Date(post.posted_at).toLocaleString()}</span>
-            )}
+            {post.posted_at && <span>Posted: {new Date(post.posted_at).toLocaleString()}</span>}
             {!post.posted_at && post.decided_at && (
               <span>{new Date(post.decided_at).toLocaleString()}</span>
             )}

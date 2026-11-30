@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Globe2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -1811,7 +1812,13 @@ function FeedPhone({
                   <div className="flex-1">
                     <div className="text-sm font-semibold">{company.name}</div>
                     <div className="text-[11px] text-muted-foreground">
-                      {platform === "linkedin" ? "Promoted · 1h" : "Sponsored · 🌐"}
+                      {platform === "linkedin" ? (
+                        "Promoted · 1h"
+                      ) : (
+                        <span className="inline-flex items-center gap-1">
+                          Sponsored · <Globe2 className="h-3 w-3" aria-hidden />
+                        </span>
+                      )}
                     </div>
                   </div>
                   <StatusMark status={p.status} variant="inline" />

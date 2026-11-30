@@ -1,4 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Plus } from "lucide-react";
+import { Building2 } from "lucide-react";
+import { EmptyState } from "@/components/admin/IconBox";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -133,25 +136,22 @@ function AdminHome() {
         <div className="flex items-end justify-between">
           <div>
             <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">Clients</p>
-            <h1 className="mt-2 font-display text-5xl">Companies</h1>
+            <h1 className="mt-2 font-display text-4xl sm:text-5xl">Companies</h1>
           </div>
           <button
             onClick={() => setShowNew(true)}
-            className="rounded-sm bg-foreground px-5 py-2.5 text-sm font-medium text-background"
+            className="inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-[12px] bg-ink px-4 text-sm font-semibold text-white transition-colors hover:bg-[#3a3a38]"
           >
-            + New company
+            <Plus className="h-4 w-4" strokeWidth={2.5} aria-hidden /> New company
           </button>
         </div>
 
         {loading ? (
           <p className="mt-10 text-sm text-muted-foreground">Loading…</p>
         ) : companies.length === 0 ? (
-          <div className="mt-12 rounded border editorial-rule p-12 text-center">
-            <p className="font-display text-2xl">No companies yet.</p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Create your first client workspace to start uploading content.
-            </p>
-          </div>
+          <EmptyState icon={Building2} title="No companies yet." className="mt-12">
+            Create your first client workspace to start uploading content.
+          </EmptyState>
         ) : (
           <>
             <div className="mt-8 flex flex-wrap items-center justify-between gap-3">

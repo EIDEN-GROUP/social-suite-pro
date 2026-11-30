@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Plus } from "lucide-react";
+import { AtSign } from "lucide-react";
+import { EmptyState } from "@/components/admin/IconBox";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -162,9 +165,9 @@ function SocialAccountsPage() {
         </div>
         <Link
           to="/admin/connect"
-          className="rounded-sm bg-foreground px-4 py-2 text-xs font-medium uppercase tracking-widest text-background"
+          className="inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-[12px] bg-ink px-4 text-sm font-semibold text-white transition-colors hover:bg-[#3a3a38]"
         >
-          + Connect account
+          <Plus className="h-4 w-4" strokeWidth={2.5} aria-hidden /> Connect account
         </Link>
       </header>
 
@@ -229,18 +232,21 @@ function SocialAccountsPage() {
         {loading ? (
           <p className="mt-10 text-sm text-muted-foreground">Loading…</p>
         ) : accounts.length === 0 ? (
-          <div className="mt-12 rounded border editorial-rule p-12 text-center">
-            <p className="font-display text-2xl">No accounts connected yet.</p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Connect a client's Instagram, TikTok, Facebook, X or LinkedIn account to get started.
-            </p>
-            <Link
-              to="/admin/connect"
-              className="mt-6 inline-block rounded-sm bg-foreground px-5 py-2.5 text-sm text-background"
-            >
-              Connect an account
-            </Link>
-          </div>
+          <EmptyState
+            icon={AtSign}
+            title="No accounts connected yet."
+            className="mt-12"
+            action={
+              <Link
+                to="/admin/connect"
+                className="inline-flex h-11 items-center rounded-[12px] bg-foreground px-5 py-2.5 text-sm text-background"
+              >
+                Connect an account
+              </Link>
+            }
+          >
+            Connect a client's Instagram, TikTok, Facebook, X or LinkedIn account to get started.
+          </EmptyState>
         ) : visible.length === 0 ? (
           <p className="mt-10 py-10 text-center text-sm text-muted-foreground">
             No accounts match your filters.

@@ -207,7 +207,7 @@ export function ApprovalRoom({ company, posts, highlights, snapshot, onDecide, o
     const tid = toast.loading(status === "approved" ? "Approving…" : "Sending changes…");
     try {
       await onDecide(selected, status, note);
-      toast.success(status === "approved" ? "Approved ✅" : "Changes requested", {
+      toast.success(status === "approved" ? "Approved" : "Changes requested", {
         id: tid,
         duration: 3500,
       });

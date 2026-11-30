@@ -76,19 +76,14 @@ function SuperadminsPage() {
       </header>
 
       <div className="mx-auto max-w-6xl px-6 py-10">
-        <form
-          onSubmit={handleSubmit}
-          className="rounded border editorial-rule p-6"
-        >
+        <form onSubmit={handleSubmit} className="rounded border editorial-rule p-6">
           <p className="text-xs uppercase tracking-widest text-muted-foreground">
             Create superadmin
           </p>
           <h2 className="mt-1 font-display text-3xl">New account</h2>
           <div className="mt-6 space-y-4 text-sm">
             <label className="block">
-              <span className="text-xs uppercase tracking-widest text-muted-foreground">
-                Email
-              </span>
+              <span className="text-xs uppercase tracking-widest text-muted-foreground">Email</span>
               <input
                 type="email"
                 value={email}
