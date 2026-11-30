@@ -429,7 +429,7 @@ function FeatureCard({
             href="#product"
             className="tw-nudge mt-auto inline-flex h-11 w-fit items-center gap-1.5 border-b-2 border-ink pt-8 text-[16px] font-medium text-ink"
           >
-            Try the simulator <ArrowRight className="h-4 w-4" aria-hidden />
+            Try Twino <ArrowRight className="h-4 w-4" aria-hidden />
           </a>
         </div>
         <div

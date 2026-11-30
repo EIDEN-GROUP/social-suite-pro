@@ -54,7 +54,7 @@ const TOP: Column[] = [
     links: [
       { label: "For agencies", href: "#audience" },
       { label: "Contact us", href: `mailto:${CONTACT_EMAIL}` },
-      { label: "Try the simulator", href: "#product" },
+      { label: "Try Twino", href: "#product" },
     ],
   },
 ];

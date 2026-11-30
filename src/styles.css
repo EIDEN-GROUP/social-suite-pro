@@ -1137,3 +1137,22 @@ div:has(> .tw-compare:focus-visible) {
   animation: tw-arrive 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
   animation-delay: calc(var(--i, 0) * 45ms + 60ms);
 }
+
+/* Slow bob for the clay tiles floating in the hero sky. */
+@keyframes tw-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(4deg);
+  }
+}
+.tw-bob {
+  animation: tw-bob 10s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tw-bob {
+    animation: none;
+  }
+}

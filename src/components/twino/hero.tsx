@@ -24,7 +24,7 @@ import {
   useInView,
   useReducedMotion,
 } from "./shared";
-import { ArtSlot, Hills } from "./art";
+import { HeroScene } from "./hero-scene";
 import { GhostCta, SplitCta } from "./split-cta";
 
 /* 8 s loop: when each step starts (ms). */
@@ -70,20 +70,7 @@ export function Hero() {
       aria-labelledby="hero-title"
       className="relative -mt-[62px] overflow-hidden bg-[#3E6B57] pt-[96px]"
     >
-      {/* Scene: generated art when present, drawn clay hills until then */}
-      <div className="absolute inset-0">
-        <ArtSlot
-          name="hero-scene"
-          eager
-          alt=""
-          className="object-[28%_30%] lg:object-[50%_35%]"
-          fallback={<Hills />}
-        />
-        <div
-          aria-hidden
-          className="absolute inset-x-0 bottom-0 h-[72%] bg-gradient-to-b from-transparent via-[#2f5644]/85 via-35% to-[#2a4f3e] lg:h-[55%] lg:via-[#2f5644]/60 lg:via-50%"
-        />
-      </div>
+      <HeroScene />
 
       <Container className="relative">
         {/* Composition */}
@@ -269,7 +256,7 @@ export function Hero() {
             </p>
             <div className="mt-7 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
               <SplitCta href="#product" tone="coral">
-                Try the simulator
+                Try Twino
               </SplitCta>
               <GhostCta href="#how" onDark>
                 See how it works

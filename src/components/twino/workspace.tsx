@@ -141,7 +141,7 @@ export function Workspace() {
             across all major social platforms.
           </p>
           <p className="mt-3 text-sm text-slate">
-            It works: switch platforms and formats, page through the carousel, approve or ask for
+            Try it: switch platforms and formats, page through the carousel, approve or ask for
             changes.
           </p>
         </div>

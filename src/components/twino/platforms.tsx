@@ -39,8 +39,7 @@ function Go({ p, light = false, short = false }: { p: P; light?: boolean; short?
           : "border-mist text-ink hover:border-ink",
       )}
     >
-      {short ? "Preview" : "Preview in the simulator"}{" "}
-      <ArrowRight className="h-4 w-4" aria-hidden />
+      {short ? "Preview" : "Preview in Twino"} <ArrowRight className="h-4 w-4" aria-hidden />
     </a>
   );
 }

@@ -179,7 +179,7 @@ export function Navbar() {
             <nav
               ref={navRef}
               aria-label="Main"
-              className="relative hidden items-center md:flex"
+              className="relative hidden items-center lg:flex"
               onMouseLeave={() => !menu && setPill((p) => ({ ...p, on: false }))}
             >
               {/* sliding hover pill */}
@@ -260,12 +260,12 @@ export function Navbar() {
           <div className="flex items-center gap-2">
             <GhostCta
               href={`mailto:${CONTACT_EMAIL}`}
-              className="hidden h-11 rounded-[12px] px-4 text-[15px] lg:inline-flex"
+              className="hidden h-11 rounded-[12px] px-4 text-[15px] xl:inline-flex"
             >
               Contact
             </GhostCta>
             <SplitCta href="#product" tone="ink" size="sm" className="hidden sm:inline-flex">
-              Try the simulator
+              Try Twino
             </SplitCta>
             <button
               type="button"
@@ -273,7 +273,7 @@ export function Navbar() {
               aria-expanded={open}
               aria-controls="mobile-nav"
               aria-label={open ? "Close menu" : "Open menu"}
-              className="grid h-11 w-11 place-items-center rounded-full text-ink transition-colors hover:bg-canvas md:hidden"
+              className="grid h-11 w-11 place-items-center rounded-full text-ink transition-colors hover:bg-canvas lg:hidden"
             >
               {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
@@ -285,7 +285,7 @@ export function Navbar() {
           <div
             id="menu-product"
             onMouseEnter={() => openMenu("product")}
-            className="tw-menu absolute left-0 right-0 top-full z-10 mx-auto mt-2 hidden max-w-[880px] rounded-[24px] border border-mist bg-white p-3 shadow-[var(--shadow-floating)] md:block"
+            className="tw-menu absolute left-0 right-0 top-full z-10 mx-auto mt-2 hidden max-w-[880px] rounded-[24px] border border-mist bg-white p-3 shadow-[var(--shadow-floating)] lg:block"
           >
             <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-3">
               <ul className="grid grid-cols-1 gap-1">
@@ -350,7 +350,7 @@ export function Navbar() {
           <div
             id="menu-agencies"
             onMouseEnter={() => openMenu("agencies")}
-            className="tw-menu absolute left-1/2 top-full z-10 mt-2 hidden w-[420px] -translate-x-1/2 rounded-[24px] border border-mist bg-white p-3 shadow-[var(--shadow-floating)] md:block"
+            className="tw-menu absolute left-1/2 top-full z-10 mt-2 hidden w-[420px] -translate-x-1/2 rounded-[24px] border border-mist bg-white p-3 shadow-[var(--shadow-floating)] lg:block"
           >
             <p className="px-3 pb-2 pt-1 font-heading text-[12px] font-bold uppercase tracking-[0.12em] text-slate">
               Made for the people who make the work
@@ -387,7 +387,7 @@ export function Navbar() {
         <nav
           id="mobile-nav"
           aria-label="Mobile"
-          className="tw-menu fixed inset-x-3 top-[76px] z-40 max-h-[calc(100dvh-90px)] overflow-y-auto rounded-[24px] border border-mist bg-white p-4 shadow-[var(--shadow-floating)] md:hidden"
+          className="tw-menu fixed inset-x-3 top-[76px] z-40 max-h-[calc(100dvh-90px)] overflow-y-auto rounded-[24px] border border-mist bg-white p-4 shadow-[var(--shadow-floating)] lg:hidden"
         >
           <ul>
             {[
@@ -415,7 +415,7 @@ export function Navbar() {
               onClick={() => setOpen(false)}
               className="w-full [&>span:last-child]:flex-1 [&>span:last-child]:justify-center"
             >
-              Try the simulator
+              Try Twino
             </SplitCta>
             <GhostCta href={`mailto:${CONTACT_EMAIL}`} className="w-full justify-center">
               Contact
