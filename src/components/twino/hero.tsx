@@ -25,6 +25,7 @@ import {
   useReducedMotion,
 } from "./shared";
 import { ArtSlot, Hills } from "./art";
+import { SplitCta } from "./split-cta";
 
 /* 8 s loop: when each step starts (ms). */
 const STEPS = [0, 1200, 2600, 4200, 5000, 7400] as const;
@@ -266,13 +267,13 @@ export function Hero() {
               Your social campaigns, finally out of WhatsApp hell. Present content exactly as it
               will appear. Let clients review, comment and approve, without another login.
             </p>
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-              <a href="#product" className={cn(btn.coral, "h-12 px-6 text-[15px] shadow-none")}>
+            <div className="mt-7 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
+              <SplitCta href="#product" tone="coral">
                 Try the simulator
-              </a>
+              </SplitCta>
               <a
                 href="#how"
-                className="tw-nudge inline-flex h-12 items-center justify-center gap-2 rounded-btn bg-white px-6 text-[15px] font-semibold text-ink transition-[background-color,transform] duration-150 hover:bg-cream active:scale-[0.98]"
+                className="tw-nudge inline-flex h-14 items-center justify-center gap-2 rounded-[16px] bg-white px-6 text-[15px] font-semibold text-ink transition-[background-color,transform] duration-150 hover:bg-cream active:scale-[0.98]"
               >
                 See how it works <ArrowRight className="h-4 w-4" aria-hidden />
               </a>

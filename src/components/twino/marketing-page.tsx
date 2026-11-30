@@ -4,6 +4,7 @@ import { Audience } from "./audience";
 import { Problem } from "./problem";
 import { Workspace } from "./workspace";
 import { How } from "./how";
+import { Mobile } from "./mobile";
 import { Features } from "./features";
 import { Platforms } from "./platforms";
 import { FinalCta } from "./cta";
@@ -28,6 +29,7 @@ export function TwinoMarketingPage() {
         <Problem />
         <Workspace />
         <How />
+        <Mobile />
         <Features />
         <Platforms />
         <FinalCta />

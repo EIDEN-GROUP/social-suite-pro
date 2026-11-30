@@ -1042,3 +1042,14 @@ div:has(> .tw-compare:focus-visible) {
     opacity: 0.6;
   }
 }
+
+/* Folder-tab card: the curved inside corner where the tab meets the card. */
+.tw-tab::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  right: -22px;
+  width: 22px;
+  height: 22px;
+  background: radial-gradient(circle at 100% 0, transparent 21.5px, var(--tab) 22px);
+}
