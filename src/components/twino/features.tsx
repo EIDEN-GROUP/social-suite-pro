@@ -134,8 +134,8 @@ function PreviewDemo() {
             <div className="relative h-full overflow-hidden rounded-[12px] bg-ink">
               <Photo shot="surf-rider" ratio="45" alt="" />
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent p-3 pt-12 text-white">
-                <p className="text-[12px] font-semibold">@surf.taghazout</p>
-                <p className="mt-0.5 text-[11px] leading-snug">First lesson, first wave.</p>
+                <p className="text-[12px] font-semibold">@atelier.nacre</p>
+                <p className="mt-0.5 text-[11px] leading-snug">Summer frames, in motion.</p>
               </div>
             </div>
           )}
@@ -247,9 +247,7 @@ function ApprovalDemo() {
             </span>
           )}
         </div>
-        <p className="px-1 pt-2 text-[12px] text-ink">
-          The courtyard at 4pm, when the tiles are still warm.
-        </p>
+        <p className="px-1 pt-2 text-[12px] text-ink">New frames, made for the light.</p>
         <div className="mt-3 grid grid-cols-2 gap-2">
           <span
             className={cn(
@@ -659,7 +657,21 @@ export function Features() {
   ];
 
   return (
-    <section id="features" aria-label="Features" className="pb-24">
+    <section id="features" aria-labelledby="features-title" className="pb-24 pt-24 sm:pt-32">
+      <Container className="mb-12 text-center sm:mb-16">
+        <h2
+          id="features-title"
+          data-reveal="lines"
+          className="mx-auto max-w-[900px] text-[2.1rem] font-bold leading-[1.02] tracking-[-0.04em] text-ink sm:text-[3rem] lg:text-[3.6rem]"
+        >
+          <span className="ln">
+            <span>Everything a sign-off needs.</span>
+          </span>
+          <span className="ln">
+            <span className="text-coral-text">Nothing it doesn&rsquo;t.</span>
+          </span>
+        </h2>
+      </Container>
       <Container className="flex flex-col gap-5 lg:gap-8">
         {items.map((it, i) => (
           <FeatureCard

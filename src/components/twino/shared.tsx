@@ -28,17 +28,17 @@ export type Shot =
 
 export const SHOT_ALT: Record<Shot, string> = {
   "atelier-portrait": "Silhouette of a woman against a sunset, in double exposure",
-  "atelier-rail": "Rail of linen garments in warm neutrals",
-  "atelier-window": "Studio window over white rooftops and a minaret",
-  "atlas-table": "Croissant, mint tea and coffee on a marble café table",
-  "atlas-tea": "Glass of mint tea beside a coffee cup",
-  "atlas-barista": "Barista pouring tea behind a carved wooden counter",
-  "riad-pool": "Tiled pool in a riad courtyard",
-  "riad-arch": "Guest walking under a carved arch in a riad",
-  "riad-tree": "Orange tree and potted plants in a courtyard",
-  "surf-rider": "Surfer paddling out in a red wetsuit",
-  "surf-town": "Hillside village above the waves",
-  "surf-wave": "Surfer paddling through a wave near the coast",
+  "atelier-rail": "Model in sunglasses and a coral dress on a city street",
+  "atelier-window": "Model in metal-frame sunglasses against a blue sky",
+  "atlas-table": "Model with a red bob in tinted sunglasses",
+  "atlas-tea": "Model in black sunglasses and a green blazer, hair in the wind",
+  "atlas-barista": "Model with a side parting in grey wraparound sunglasses",
+  "riad-pool": "Model in a cream shirt holding up oversized sunglasses",
+  "riad-arch": "Model in black sunglasses with an orange scarf",
+  "riad-tree": "Close-up of a model in black sunglasses, hair in the wind",
+  "surf-rider": "Model in grey wraparound sunglasses against a red wall",
+  "surf-town": "Close-up of a model with a red bob in tinted sunglasses",
+  "surf-wave": "Close-up of a model in sunglasses on a city street",
 };
 
 /** Landscape originals (960/640 px WebP) for wide frames. */
