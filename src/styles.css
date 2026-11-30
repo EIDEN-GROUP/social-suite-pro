@@ -51,12 +51,7 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
-  --color-paper: var(--paper);
-  --color-ink: var(--ink);
-  --color-rule: var(--rule);
-  --color-marker: var(--marker);
-  --color-approve: var(--approve);
-  --color-proof: var(--proof);
+
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -108,11 +103,6 @@
   --sidebar-accent-foreground: var(--ink);
   --sidebar-border: var(--rule);
   --sidebar-ring: var(--ink-soft);
-
-  /* Proof-room accents: each one has a single job on the landing page. */
-  --marker: oklch(0.9 0.16 98); /* highlighter on key words */
-  --approve: oklch(0.48 0.12 152); /* approved state only */
-  --proof: oklch(0.52 0.19 28); /* "changes requested" only */
 
   --font-display: "Barlow Condensed", "Bebas Neue", sans-serif;
   --font-body: "Inter", -apple-system, sans-serif;
@@ -687,45 +677,368 @@
   }
 }
 
-/* ---- Landing: proof marks settle into the margin once, then stay still ---- */
-@keyframes markIn {
+/* =====================================================================
+   Twino (Design System v2.1). Tokens are global so any screen can adopt
+   the brand; base rules are scoped to .twino (the homepage) for now.
+   ===================================================================== */
+@font-face {
+  font-family: "Twino Display";
+  src: url("./assets/twino/twino-display.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --tw-white: #ffffff;
+  --tw-canvas: #f6f5f2;
+  --tw-mist: #e5e3dd;
+  --tw-ink: #222222;
+  --tw-ink-2: #4a4945;
+  --tw-slate: #686763;
+  --tw-coral: #ff5a36; /* graphics only: dots, rings, selection */
+  --tw-coral-strong: #d43d1a; /* fills that carry white text, "Approve" */
+  --tw-coral-hover: #bc3313;
+  --tw-coral-text: #c2380f; /* coral words on white */
+  --tw-coral-soft: #fff0eb;
+  --tw-coral-soft-strong: #ffdcd1;
+  --tw-cream: #fff6f3;
+  --tw-success: #1f9d6b;
+  --tw-success-soft: #e6f6ee;
+  --tw-success-ink: #11683f;
+  --tw-pending: #e3a008;
+  --tw-pending-soft: #fff5db;
+  --tw-pending-ink: #7e5600;
+  --tw-danger-soft: #fdebee;
+  --tw-danger-ink: #a01d37;
+  --shadow-card: 0 1px 2px rgba(34, 34, 34, 0.04), 0 8px 20px rgba(34, 34, 34, 0.06);
+  --shadow-floating: 0 2px 6px rgba(34, 34, 34, 0.06), 0 16px 36px rgba(34, 34, 34, 0.12);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@theme inline {
+  --color-ink: var(--tw-ink);
+  --color-canvas: var(--tw-canvas);
+  --color-mist: var(--tw-mist);
+  --color-ink: var(--tw-ink);
+  --color-ink-2: var(--tw-ink-2);
+  --color-slate: var(--tw-slate);
+  --color-coral: var(--tw-coral);
+  --color-coral-strong: var(--tw-coral-strong);
+  --color-coral-hover: var(--tw-coral-hover);
+  --color-coral-text: var(--tw-coral-text);
+  --color-coral-soft: var(--tw-coral-soft);
+  --color-coral-soft-strong: var(--tw-coral-soft-strong);
+  --color-cream: var(--tw-cream);
+  --color-success: var(--tw-success);
+  --color-success-soft: var(--tw-success-soft);
+  --color-success-ink: var(--tw-success-ink);
+  --color-pending: var(--tw-pending);
+  --color-pending-soft: var(--tw-pending-soft);
+  --color-pending-ink: var(--tw-pending-ink);
+  --color-danger-soft: var(--tw-danger-soft);
+  --color-danger-ink: var(--tw-danger-ink);
+
+  --font-heading: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --font-logo: "Twino Display", "Space Grotesk", sans-serif;
+  --radius-card: 24px;
+  --radius-btn: 12px;
+  --shadow-card: var(--shadow-card);
+  --shadow-floating: var(--shadow-floating);
+  --ease-standard: var(--ease-standard);
+}
+
+.twino {
+  font-family:
+    "Inter",
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    sans-serif;
+  font-feature-settings: normal;
+  -webkit-font-smoothing: antialiased;
+}
+.twino h1,
+.twino h2,
+.twino h3,
+.twino h4 {
+  font-family: var(--font-heading);
+  letter-spacing: -0.02em;
+}
+.twino :focus-visible {
+  outline: 2px solid var(--tw-coral-strong);
+  outline-offset: 2px;
+}
+.twino ::selection {
+  background: var(--tw-coral-soft-strong);
+}
+@media (prefers-reduced-motion: reduce) {
+  .twino *,
+  .twino *::before,
+  .twino *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Marquee: the list is doubled, so moving by -50% loops seamlessly. */
+@keyframes tw-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(-50% - 6px));
+  }
+}
+.tw-marquee {
+  animation: tw-marquee 110s linear infinite;
+}
+.tw-marquee--reverse {
+  animation-direction: reverse;
+}
+
+/* Text that arrives with a morphing view fades in after the image settles. */
+@keyframes tw-fade-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+  }
+}
+.tw-fade-in {
+  animation: tw-fade-in 200ms ease-out 120ms both;
+}
+
+/* Toast rises 8px and fades in (design system: modal/toast 200ms). */
+@keyframes tw-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+.tw-toast {
+  animation: tw-toast-in 200ms cubic-bezier(0, 0, 0.2, 1) both;
+}
+
+/* Focus ring from the design system (--focus-ring). Unlayered on purpose so it
+   wins over utility classes such as outline-none on text fields. */
+.twino input:not([type="range"]):not([type="file"]):focus-visible,
+.twino textarea:focus-visible {
+  box-shadow: 0 0 0 3px rgba(255, 90, 54, 0.35);
+}
+/* The V1/V2 slider is an invisible range input: ring its frame instead. */
+div:has(> .tw-compare:focus-visible) {
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 4px var(--tw-coral-strong);
+}
+
+/* Menus: fade + 4px slide (design system dropdown, 140ms ease-out). */
+@keyframes tw-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
   }
 }
-.proof-mark {
-  animation: markIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+.tw-menu {
+  animation: tw-menu-in 140ms cubic-bezier(0, 0, 0.2, 1) both;
 }
-@keyframes stampIn {
+
+/* =====================================================================
+   Life. Every effect below explains something; all of it is removed
+   under prefers-reduced-motion (final states shown).
+   ===================================================================== */
+:root {
+  --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-press: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Reveal on enter. JS adds .rv only to elements still below the fold at
+   load, so nothing above the fold flashes and the page works without JS. */
+[data-reveal="up"].rv {
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 700ms var(--ease-out-soft),
+    transform 700ms var(--ease-out-soft);
+  transition-delay: var(--d, 0ms);
+}
+[data-reveal="up"].rv.in {
+  opacity: 1;
+  transform: none;
+}
+/* Headlines: each line rises from behind a mask. */
+[data-reveal="lines"] .ln {
+  display: block;
+}
+[data-reveal="lines"].rv .ln {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+[data-reveal="lines"].rv .ln > span {
+  display: inline-block;
+  transform: translateY(108%);
+  transition: transform 900ms var(--ease-out-soft);
+}
+[data-reveal="lines"].rv.in .ln > span {
+  transform: none;
+}
+[data-reveal="lines"].rv.in .ln:nth-child(2) > span {
+  transition-delay: 90ms;
+}
+[data-reveal="lines"].rv.in .ln:nth-child(3) > span {
+  transition-delay: 180ms;
+}
+[data-reveal="lines"].rv.in .ln:nth-child(4) > span {
+  transition-delay: 270ms;
+}
+/* Panels wipe open from the left. */
+[data-reveal="wipe"].rv {
+  clip-path: inset(0 100% 0 0 round 24px);
+  transition: clip-path 1000ms var(--ease-out-soft);
+  transition-delay: var(--d, 0ms);
+}
+[data-reveal="wipe"].rv.in {
+  clip-path: inset(0 0 0 0 round 24px);
+}
+
+/* Self-drawing strokes (arrows, checks). Set --len to the path length. */
+.tw-draw {
+  stroke-dasharray: var(--len, 100);
+  stroke-dashoffset: var(--len, 100);
+  transition: stroke-dashoffset 700ms var(--ease-out-soft);
+  transition-delay: var(--d, 0ms);
+}
+.tw-draw.on,
+.in .tw-draw,
+.rv-off .tw-draw {
+  stroke-dashoffset: 0;
+}
+
+/* Typing indicator. */
+@keyframes tw-dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+.tw-typing span {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: currentColor;
+  animation: tw-dot 1s infinite;
+}
+.tw-typing span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.tw-typing span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+/* A stamp lands (approval). */
+@keyframes tw-stamp {
   0% {
     opacity: 0;
-    transform: rotate(-8deg) scale(1.4);
+    transform: scale(1.5);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.94);
   }
   100% {
-    opacity: 1;
-    transform: rotate(-8deg) scale(1);
+    transform: scale(1);
   }
 }
-.proof-stamp {
-  animation: stampIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+.tw-stamp {
+  animation: tw-stamp 380ms var(--ease-out-soft) both;
 }
-.marker {
-  background: linear-gradient(
-    transparent 58%,
-    var(--marker) 58%,
-    var(--marker) 92%,
-    transparent 92%
-  );
-  padding: 0 0.08em;
+/* A small pop for something that just changed (heart, count). */
+@keyframes tw-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.28);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
+.tw-pop {
+  animation: tw-pop 360ms var(--ease-press);
+}
+/* New item arriving in a list. */
+@keyframes tw-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.tw-arrive {
+  animation: tw-arrive 320ms var(--ease-out-soft) both;
+}
+/* Carousel slide, direction set by --from (+/-1). */
+@keyframes tw-slide {
+  from {
+    transform: translateX(calc(var(--from, 1) * 36px));
+    opacity: 0.2;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.tw-slide {
+  animation: tw-slide 300ms var(--ease-out-soft) both;
+}
+
+/* Hover that tells you something can be pressed: arrows nudge forward. */
+.tw-nudge svg:last-child {
+  transition: transform 160ms var(--ease-out-soft);
+}
+.tw-nudge:hover svg:last-child {
+  transform: translateX(3px);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .proof-mark,
-  .proof-stamp {
+  [data-reveal].rv {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+  }
+  [data-reveal="lines"].rv .ln > span {
+    transform: none !important;
+  }
+  .tw-draw {
+    stroke-dashoffset: 0 !important;
+  }
+  .tw-typing span {
     animation: none;
+    opacity: 0.6;
   }
 }

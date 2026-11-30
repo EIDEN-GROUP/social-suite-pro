@@ -1,0 +1,38 @@
+import { Navbar } from "./navbar";
+import { Hero } from "./hero";
+import { Audience } from "./audience";
+import { Problem } from "./problem";
+import { Workspace } from "./workspace";
+import { How } from "./how";
+import { Features } from "./features";
+import { Platforms } from "./platforms";
+import { FinalCta } from "./cta";
+import { Footer } from "./footer";
+import { useReveals } from "./shared";
+
+/** Section order follows the approved landing mockup. */
+export function TwinoMarketingPage() {
+  useReveals();
+  return (
+    <div id="top" className="twino min-h-screen overflow-x-clip bg-white text-ink">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-btn focus:bg-ink focus:px-4 focus:py-3 focus:text-sm focus:font-semibold focus:text-white"
+      >
+        Skip to content
+      </a>
+      <Navbar />
+      <main id="main">
+        <Hero />
+        <Audience />
+        <Problem />
+        <Workspace />
+        <How />
+        <Features />
+        <Platforms />
+        <FinalCta />
+      </main>
+      <Footer />
+    </div>
+  );
+}
