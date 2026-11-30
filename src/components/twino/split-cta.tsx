@@ -80,14 +80,15 @@ export function SplitCta({
   href: string;
   children: string;
   tone?: Tone;
-  size?: "md" | "lg";
+  size?: "sm" | "md" | "lg";
   onClick?: () => void;
   className?: string;
 }) {
   const fx = useHoverFx<HTMLAnchorElement>();
   const t = TONE[tone];
-  const h = size === "lg" ? "h-14" : "h-12";
-  const sq = size === "lg" ? "w-14" : "w-12";
+  const h = size === "lg" ? "h-14" : size === "md" ? "h-12" : "h-11";
+  const sq = size === "lg" ? "w-14" : size === "md" ? "w-12" : "w-11";
+  const pad = size === "sm" ? "px-4 text-[15px] rounded-[12px]" : "px-6 text-[16px]";
 
   return (
     <a
@@ -103,6 +104,7 @@ export function SplitCta({
         aria-hidden
         className={cn(
           "relative grid shrink-0 place-items-center overflow-hidden rounded-[16px] transition-[border-radius,background-color] duration-300 group-hover:rounded-r-[4px]",
+          size === "sm" && "rounded-[12px]",
           h,
           sq,
           t.part,
@@ -114,7 +116,8 @@ export function SplitCta({
       </span>
       <span
         className={cn(
-          "relative inline-flex items-center overflow-hidden rounded-[16px] px-6 text-[16px] font-semibold transition-[border-radius] duration-300 group-hover:rounded-l-[4px]",
+          "relative inline-flex items-center overflow-hidden rounded-[16px] font-semibold transition-[border-radius] duration-300 group-hover:rounded-l-[4px]",
+          pad,
           h,
           t.part,
           t.text,

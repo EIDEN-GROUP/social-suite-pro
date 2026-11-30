@@ -1131,3 +1131,9 @@ div:has(> .tw-compare:focus-visible) {
     animation: none;
   }
 }
+
+/* Menu items arrive in a quick stagger. */
+.tw-stagger {
+  animation: tw-arrive 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--i, 0) * 45ms + 60ms);
+}
