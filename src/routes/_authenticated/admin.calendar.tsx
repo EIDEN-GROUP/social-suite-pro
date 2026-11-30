@@ -230,22 +230,30 @@ function PostedCalendarPage() {
           <section>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h1 className="font-display text-4xl">{format(month, "MMMM yyyy")}</h1>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  <strong className="text-foreground">{monthPosts.length}</strong> posted this month
+                <h1 className="font-display text-4xl">
+                  {format(month, "MMMM")}{" "}
+                  <span className="text-coral-text">{format(month, "yyyy")}</span>
+                </h1>
+                <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+                  <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-ink px-3 font-semibold text-white">
+                    {monthPosts.length} posted this month
+                  </span>
                   {perPlatform.map((x) => (
-                    <span key={x.id} className="ml-3 inline-flex items-center gap-1">
+                    <span
+                      key={x.id}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white px-3 text-ink-2 ring-1 ring-mist"
+                    >
                       <span className={`h-2 w-2 rounded-full ${PLATFORM_DOT[x.id]}`} />
-                      {x.label} {x.n}
+                      {x.label} <b className="text-ink">{x.n}</b>
                     </span>
                   ))}
-                </p>
+                </div>
               </div>
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-2">
                 <button
                   aria-label="Previous month"
                   onClick={() => setMonth(addMonths(month, -1))}
-                  className="rounded-sm border editorial-rule p-2 hover:bg-foreground/5"
+                  className="grid h-11 w-11 place-items-center rounded-full bg-white text-ink shadow-[0_6px_16px_-10px_rgba(34,34,34,0.4)] ring-1 ring-mist transition-[transform,background-color,color] hover:-translate-y-0.5 hover:bg-ink hover:text-white"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
@@ -254,26 +262,23 @@ function PostedCalendarPage() {
                     setMonth(startOfMonth(new Date()));
                     setSelectedDay(new Date());
                   }}
-                  className="rounded-sm border editorial-rule px-3 py-2 text-xs uppercase tracking-widest hover:bg-foreground/5"
+                  className="h-11 rounded-full bg-coral-strong px-5 text-sm font-semibold text-white shadow-[0_10px_20px_-12px_rgba(212,61,26,0.8)] transition-colors hover:bg-coral-hover"
                 >
                   Today
                 </button>
                 <button
                   aria-label="Next month"
                   onClick={() => setMonth(addMonths(month, 1))}
-                  className="rounded-sm border editorial-rule p-2 hover:bg-foreground/5"
+                  className="grid h-11 w-11 place-items-center rounded-full bg-white text-ink shadow-[0_6px_16px_-10px_rgba(34,34,34,0.4)] ring-1 ring-mist transition-[transform,background-color,color] hover:-translate-y-0.5 hover:bg-ink hover:text-white"
                 >
                   <ChevronRight className="h-4 w-4" />
                 </button>
               </div>
             </div>
 
-            <div className="grid grid-cols-7 border-l border-t editorial-rule text-center">
+            <div className="grid grid-cols-7 gap-1.5 rounded-[24px] bg-white p-2 text-center shadow-[0_1px_2px_rgba(34,34,34,0.04),0_12px_32px_-18px_rgba(34,34,34,0.18)] sm:gap-2 sm:p-3">
               {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
-                <div
-                  key={d}
-                  className="border-b border-r editorial-rule py-1.5 text-[10px] uppercase tracking-widest text-muted-foreground"
-                >
+                <div key={d} className="py-1.5 text-[11px] font-semibold text-slate">
                   {d}
                 </div>
               ))}
@@ -289,8 +294,8 @@ function PostedCalendarPage() {
                     onSelect={() => setSelectedDay(day)}
                   >
                     <span
-                      className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] ${
-                        isToday(day) ? "bg-foreground text-background" : ""
+                      className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-[12px] ${
+                        isToday(day) ? "bg-coral-strong font-semibold text-white" : "font-medium"
                       }`}
                     >
                       {format(day, "d")}
@@ -309,17 +314,17 @@ function PostedCalendarPage() {
                         {/* desktop: draggable thumbnails */}
                         <span className="hidden flex-wrap gap-1 sm:flex">
                           {list.slice(0, 3).map((p) => (
-                            <DragHandle key={p.id} dragId={`cell:${p.id}`} className="h-7 w-7">
-                              <span className="relative block h-7 w-7 overflow-hidden rounded-sm border editorial-rule bg-foreground/5">
+                            <DragHandle key={p.id} dragId={`cell:${p.id}`} className="h-9 w-9">
+                              <span className="relative block h-9 w-9 overflow-hidden rounded-[10px] bg-white shadow-[0_2px_6px_-2px_rgba(34,34,34,0.35)] ring-2 ring-white">
                                 <Media post={p} className="h-full w-full object-cover" />
                                 <span
-                                  className={`absolute bottom-0 right-0 h-2 w-2 rounded-tl-sm ${PLATFORM_DOT[p.platform]}`}
+                                  className={`absolute bottom-0.5 right-0.5 h-2 w-2 rounded-full ring-1 ring-white ${PLATFORM_DOT[p.platform]}`}
                                 />
                               </span>
                             </DragHandle>
                           ))}
                           {list.length > 3 && (
-                            <span className="grid h-7 w-7 place-items-center rounded-sm bg-foreground/10 text-[10px]">
+                            <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-ink text-[11px] font-semibold text-white">
                               +{list.length - 3}
                             </span>
                           )}
@@ -338,30 +343,34 @@ function PostedCalendarPage() {
 
           {/* Day details */}
           <aside className="lg:sticky lg:top-6 lg:self-start">
-            <div className="rounded border editorial-rule">
-              <div className="border-b editorial-rule p-4">
-                <p className="text-xs uppercase tracking-widest text-muted-foreground">
-                  {format(selectedDay, "EEEE")}
+            <div className="overflow-hidden rounded-[24px] bg-white shadow-[0_1px_2px_rgba(34,34,34,0.04),0_12px_32px_-18px_rgba(34,34,34,0.18)]">
+              <div className="relative overflow-hidden bg-gradient-to-br from-[#FFB49E] to-[#FFE9E1] p-6">
+                <p className="text-sm font-medium text-ink-2">{format(selectedDay, "EEEE")}</p>
+                <p className="mt-1 flex items-baseline gap-2 font-display">
+                  <span className="text-6xl leading-none">{format(selectedDay, "d")}</span>
+                  <span className="text-xl">{format(selectedDay, "MMMM yyyy")}</span>
                 </p>
-                <p className="font-display text-2xl">{format(selectedDay, "MMMM d, yyyy")}</p>
-                <p className="mt-0.5 text-xs text-muted-foreground">
+                <p className="mt-2 text-sm text-ink-2">
                   {dayPosts.length === 0
                     ? "Nothing posted this day"
                     : `${dayPosts.length} post${dayPosts.length > 1 ? "s" : ""} went live`}
                 </p>
               </div>
-              <ul className="max-h-[70vh] divide-y editorial-rule overflow-y-auto">
+              <ul className="max-h-[70vh] space-y-2 overflow-y-auto p-3">
                 {dayPosts.length === 0 && (
-                  <li className="p-6 text-center text-sm text-muted-foreground">
+                  <li className="rounded-[16px] bg-canvas p-6 text-center text-sm text-muted-foreground">
                     Pick a day with a dot or thumbnail to see its posted content.
                   </li>
                 )}
                 {dayPosts.map((p) => {
                   const c = companyById.get(p.company_id);
                   return (
-                    <li key={p.id} className="flex gap-3 p-4">
+                    <li
+                      key={p.id}
+                      className="flex gap-3 rounded-[18px] bg-canvas p-3 transition-colors hover:bg-[#F1EFEA]"
+                    >
                       <DragHandle dragId={`card:${p.id}`} className="h-20 w-20 shrink-0">
-                        <div className="relative h-20 w-20 overflow-hidden rounded border editorial-rule bg-foreground/5">
+                        <div className="relative h-20 w-20 overflow-hidden rounded-[14px] bg-white shadow-[0_4px_10px_-4px_rgba(34,34,34,0.35)]">
                           <Media post={p} className="h-full w-full object-cover" />
                           {(p.post_type === "reel" || p.media_type === "video") && (
                             <Play className="absolute right-1 top-1 h-3 w-3 fill-white text-white drop-shadow" />
@@ -383,7 +392,7 @@ function PostedCalendarPage() {
                           />
                           {p.platform} · {p.post_type}
                         </p>
-                        <p className="mt-1 text-xs text-sky-700">
+                        <p className="mt-1 text-xs text-coral-text">
                           {formatPostedAt(p.posted_at)}
                           <span className="text-muted-foreground"> · {postedAgo(p.posted_at)}</span>
                         </p>
@@ -398,7 +407,7 @@ function PostedCalendarPage() {
                               href={p.post_url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-sky-700 hover:underline"
+                              className="inline-flex items-center gap-1 text-coral-text hover:underline"
                             >
                               Open live post <ExternalLink className="h-3 w-3" />
                             </a>
@@ -425,7 +434,7 @@ function PostedCalendarPage() {
         </div>
         <DragOverlay dropAnimation={null}>
           {dragging && (
-            <div className="h-16 w-16 overflow-hidden rounded border-2 border-sky-500 bg-background shadow-xl">
+            <div className="h-16 w-16 rotate-[-6deg] overflow-hidden rounded-[16px] bg-white shadow-[0_24px_40px_-16px_rgba(34,34,34,0.55)] ring-4 ring-coral">
               <Media post={dragging} className="h-full w-full object-cover" />
             </div>
           )}
@@ -461,14 +470,14 @@ function DayCell({
           onSelect();
         }
       }}
-      className={`relative flex min-h-[64px] cursor-pointer flex-col items-stretch gap-1 border-b border-r editorial-rule p-1 text-left transition sm:min-h-[104px] sm:p-1.5 ${
-        inMonth ? "" : "bg-foreground/[0.03] text-muted-foreground/60"
+      className={`relative flex min-h-[64px] cursor-pointer flex-col items-stretch gap-1 rounded-[14px] p-1 text-left transition-[background-color,box-shadow,transform] duration-200 sm:min-h-[104px] sm:p-1.5 ${
+        inMonth ? "bg-canvas" : "bg-canvas/40 text-muted-foreground/60"
       } ${
         isOver
-          ? "bg-sky-500/20 ring-2 ring-inset ring-sky-500"
+          ? "bg-coral-soft ring-2 ring-inset ring-coral"
           : active
-            ? "bg-sky-500/10 ring-2 ring-inset ring-sky-500"
-            : "hover:bg-foreground/[0.03]"
+            ? "bg-white shadow-[0_10px_24px_-14px_rgba(34,34,34,0.4)] ring-2 ring-inset ring-ink"
+            : "hover:bg-white hover:shadow-[0_10px_24px_-16px_rgba(34,34,34,0.35)]"
       }`}
     >
       {children}
@@ -491,8 +500,10 @@ function DragHandle({
       ref={setNodeRef}
       {...attributes}
       {...listeners}
+      draggable={false}
+      onDragStart={(e) => e.preventDefault()}
       title="Drag to another day"
-      className={`touch-none cursor-grab active:cursor-grabbing ${isDragging ? "opacity-30" : ""} ${className ?? ""}`}
+      className={`tw-drag touch-none select-none cursor-grab transition-transform duration-150 hover:scale-110 active:cursor-grabbing ${isDragging ? "opacity-30" : ""} ${className ?? ""}`}
     >
       {children}
     </div>

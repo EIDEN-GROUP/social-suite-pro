@@ -1366,3 +1366,11 @@ div:has(> .tw-compare:focus-visible) {
     transform: none;
   }
 }
+
+/* Calendar drag: stop the browser's own image dragging from stealing the pointer. */
+.tw-drag img,
+.tw-drag video {
+  -webkit-user-drag: none;
+  user-drag: none;
+  pointer-events: none;
+}

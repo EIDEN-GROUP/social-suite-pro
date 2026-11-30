@@ -21,6 +21,7 @@ import {
 import {
   AccountStatusBadge,
   PlatformBadge,
+  PlatformIcon,
   PublishCapabilityBadge,
 } from "@/components/social/PlatformBadge";
 import { DestinationPicker } from "@/components/social/DestinationPicker";
@@ -416,7 +417,7 @@ function ConnectPage() {
               </select>
             </label>
 
-            <div className="mt-6 grid gap-4 sm:grid-cols-2">
+            <div className="tw-stagger-kids mt-6 grid gap-5 sm:grid-cols-2 2xl:grid-cols-3">
               {PLATFORMS.map((p) => {
                 const avail = availFor(p.id);
                 const platformAccounts = byPlatform.get(p.id) ?? [];
@@ -427,11 +428,24 @@ function ConnectPage() {
                   <section
                     key={p.id}
                     aria-labelledby={`pl-${p.id}`}
-                    className="flex flex-col rounded border editorial-rule"
+                    className="tw-lift flex flex-col overflow-hidden rounded-[24px] bg-white shadow-[0_1px_2px_rgba(34,34,34,0.04),0_12px_32px_-18px_rgba(34,34,34,0.18)]"
                   >
-                    <div className="flex flex-wrap items-center gap-3 border-b editorial-rule px-5 py-4">
-                      <span id={`pl-${p.id}`}>
-                        <PlatformBadge platform={p.id} />
+                    <div className="flex flex-wrap items-center gap-4 px-5 pb-3 pt-5">
+                      <span className="grid h-14 w-14 shrink-0 place-items-center rounded-[18px] bg-canvas shadow-[inset_0_-3px_0_rgba(34,34,34,0.06)]">
+                        <PlatformIcon platform={p.id} className="h-7 w-7" />
+                      </span>
+                      <span className="min-w-0">
+                        <span
+                          id={`pl-${p.id}`}
+                          className="block font-display text-xl leading-tight"
+                        >
+                          {p.label}
+                        </span>
+                        <span className="block text-xs text-slate">
+                          {platformAccounts.length > 0
+                            ? `${platformAccounts.length} connected`
+                            : "Not connected"}
+                        </span>
                       </span>
                       <button
                         type="button"
@@ -478,7 +492,7 @@ function ConnectPage() {
                         platformAccounts.map((a) => (
                           <div
                             key={a.id}
-                            className="flex flex-wrap items-center gap-3 rounded border editorial-rule px-3 py-3"
+                            className="flex flex-wrap items-center gap-3 rounded-[16px] bg-canvas px-3 py-3"
                           >
                             <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full bg-foreground/5 text-xs font-semibold">
                               {a.avatar_url ? (

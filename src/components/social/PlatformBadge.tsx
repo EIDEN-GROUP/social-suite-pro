@@ -1,7 +1,19 @@
-import { AtSign, Facebook, Instagram, Linkedin, Music2 } from "lucide-react";
+import { BrandIcon, type BrandId } from "@/components/twino/brand-icons";
 import type { ComponentType } from "react";
 import type { Platform } from "@/lib/types";
 import { cn } from "@/lib/utils";
+
+const BRAND: Record<Platform, BrandId> = {
+  instagram: "instagram",
+  tiktok: "tiktok",
+  facebook: "facebook",
+  twitter: "x",
+  linkedin: "linkedin",
+};
+
+function Mark({ platform, className }: { platform: Platform; className?: string }) {
+  return <BrandIcon id={BRAND[platform]} {...(className ? { className } : {})} />;
+}
 
 export const PLATFORM_META: Record<
   Platform,
@@ -9,46 +21,56 @@ export const PLATFORM_META: Record<
 > = {
   instagram: {
     label: "Instagram",
-    Icon: Instagram,
-    chip: "bg-gradient-to-br from-pink-600 via-fuchsia-600 to-purple-700 text-white",
-    dot: "bg-pink-500",
+    Icon: (p) => <Mark platform="instagram" {...p} />,
+    chip: "",
+    dot: "bg-[#E1306C]",
   },
-  tiktok: { label: "TikTok", Icon: Music2, chip: "bg-black text-white", dot: "bg-teal-500" },
+  tiktok: {
+    label: "TikTok",
+    Icon: (p) => <Mark platform="tiktok" {...p} />,
+    chip: "",
+    dot: "bg-[#111111]",
+  },
   facebook: {
     label: "Facebook",
-    Icon: Facebook,
-    chip: "bg-[#0C5EC4] text-white",
-    dot: "bg-blue-600",
+    Icon: (p) => <Mark platform="facebook" {...p} />,
+    chip: "",
+    dot: "bg-[#0866FF]",
   },
-  twitter: { label: "X", Icon: AtSign, chip: "bg-neutral-900 text-white", dot: "bg-neutral-800" },
+  twitter: {
+    label: "X",
+    Icon: (p) => <Mark platform="twitter" {...p} />,
+    chip: "",
+    dot: "bg-[#111111]",
+  },
   linkedin: {
     label: "LinkedIn",
-    Icon: Linkedin,
-    chip: "bg-[#0A66C2] text-white",
-    dot: "bg-sky-600",
+    Icon: (p) => <Mark platform="linkedin" {...p} />,
+    chip: "",
+    dot: "bg-[#0A66C2]",
   },
 };
 
+/** Official mark on a white tile + platform name (design system: logos never redrawn). */
 export function PlatformBadge({ platform, className }: { platform: Platform; className?: string }) {
   const meta = PLATFORM_META[platform];
-  const Icon = meta.Icon;
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold",
-        meta.chip,
+        "inline-flex items-center gap-2 rounded-full bg-white py-1 pl-1 pr-3 text-[12px] font-semibold text-ink shadow-[0_1px_2px_rgba(34,34,34,0.08)] ring-1 ring-mist",
         className,
       )}
     >
-      <Icon className="h-3.5 w-3.5" />
+      <span className="grid h-6 w-6 place-items-center rounded-full bg-canvas">
+        <Mark platform={platform} className="h-3.5 w-3.5" />
+      </span>
       {meta.label}
     </span>
   );
 }
 
 export function PlatformIcon({ platform, className }: { platform: Platform; className?: string }) {
-  const Icon = PLATFORM_META[platform].Icon;
-  return <Icon className={cn("h-4 w-4", className)} />;
+  return <Mark platform={platform} className={cn("h-4 w-4", className)} />;
 }
 
 export type AccountStatus =
@@ -57,21 +79,21 @@ export type AccountStatus =
 const STATUS_META: Record<AccountStatus, { label: string; cls: string; dot: string }> = {
   connected: {
     label: "Connected",
-    cls: "bg-emerald-500/15 text-emerald-700",
-    dot: "bg-emerald-500",
+    cls: "bg-success-soft text-success-ink",
+    dot: "bg-success",
   },
   attention_required: {
     label: "Attention Required",
-    cls: "bg-amber-400/20 text-amber-800",
-    dot: "bg-amber-500",
+    cls: "bg-pending-soft text-pending-ink",
+    dot: "bg-pending",
   },
-  expired: { label: "Expired", cls: "bg-orange-500/15 text-orange-700", dot: "bg-orange-500" },
+  expired: { label: "Expired", cls: "bg-coral-soft text-coral-text", dot: "bg-coral" },
   disconnected: {
     label: "Disconnected",
-    cls: "bg-foreground/10 text-muted-foreground",
-    dot: "bg-foreground/40",
+    cls: "bg-canvas text-ink-2",
+    dot: "bg-slate",
   },
-  error: { label: "Error", cls: "bg-rose-500/15 text-rose-700", dot: "bg-rose-500" },
+  error: { label: "Error", cls: "bg-danger-soft text-danger-ink", dot: "bg-[#D12E4B]" },
 };
 
 export function AccountStatusBadge({ status }: { status: string }) {
