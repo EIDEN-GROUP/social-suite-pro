@@ -1063,75 +1063,6 @@ div:has(> .tw-compare:focus-visible) {
   stroke-dashoffset: 0;
 }
 
-/* ---- CTA hover: bloom from the cursor, letter roll, arrow fire ---- */
-.tw-bloom {
-  position: absolute;
-  left: var(--fx, 50%);
-  top: var(--fy, 50%);
-  width: 34px;
-  height: 34px;
-  margin: -17px 0 0 -17px;
-  border-radius: 999px;
-  transform: scale(0);
-  transition: transform 520ms cubic-bezier(0.16, 1, 0.3, 1);
-  pointer-events: none;
-}
-.tw-cta:hover .tw-bloom,
-.tw-cta:focus-visible .tw-bloom {
-  transform: scale(24);
-}
-.tw-roll-c > span {
-  transition: transform 420ms cubic-bezier(0.65, 0, 0.35, 1);
-  transition-delay: calc(var(--i) * 18ms);
-}
-.tw-cta:hover .tw-roll-c > span,
-.tw-cta:focus-visible .tw-roll-c > span {
-  transform: translateY(-100%);
-}
-@keyframes tw-fire {
-  0% {
-    transform: translateX(0);
-    opacity: 1;
-  }
-  45% {
-    transform: translateX(28px);
-    opacity: 0;
-  }
-  46% {
-    transform: translateX(-28px);
-    opacity: 0;
-  }
-  100% {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
-.tw-cta .tw-fire {
-  opacity: 0;
-}
-.tw-cta:hover .tw-fire,
-.tw-cta:focus-visible .tw-fire {
-  opacity: 1;
-  animation: tw-fire 520ms cubic-bezier(0.65, 0, 0.35, 1) 80ms both;
-}
-.tw-cta .tw-fire.tw-fire-rest {
-  opacity: 1;
-}
-@media (prefers-reduced-motion: reduce) {
-  .tw-bloom {
-    transition: none;
-  }
-  .tw-roll-c > span {
-    transition: none;
-  }
-  .tw-cta:hover .tw-roll-c > span {
-    transform: none;
-  }
-  .tw-cta:hover .tw-fire {
-    animation: none;
-  }
-}
-
 /* Menu items arrive in a quick stagger. */
 .tw-stagger {
   animation: tw-arrive 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -1155,4 +1086,99 @@ div:has(> .tw-compare:focus-visible) {
   .tw-bob {
     animation: none;
   }
+}
+
+/* ---- Pill CTA: the knob slides along and the arrow becomes a check ---- */
+.tw-pill .tw-knob {
+  transition: transform 520ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.tw-pill .tw-pill-label {
+  transition: transform 520ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.tw-pill:hover .tw-knob,
+.tw-pill:focus-visible .tw-knob {
+  transform: translateX(4px) rotate(-12deg) scale(1.06);
+}
+.tw-pill:hover .tw-pill-label,
+.tw-pill:focus-visible .tw-pill-label {
+  transform: translateX(4px);
+}
+.tw-pill .tw-knob-a,
+.tw-pill .tw-knob-c {
+  transition:
+    transform 320ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 220ms ease;
+}
+.tw-pill .tw-knob-c {
+  opacity: 0;
+  transform: scale(0.4) rotate(-40deg);
+}
+.tw-pill:hover .tw-knob-a,
+.tw-pill:focus-visible .tw-knob-a {
+  opacity: 0;
+  transform: translateX(10px);
+}
+.tw-pill:hover .tw-knob-c,
+.tw-pill:focus-visible .tw-knob-c {
+  opacity: 1;
+  transform: scale(1) rotate(12deg);
+  transition-delay: 90ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tw-pill .tw-knob,
+  .tw-pill .tw-pill-label,
+  .tw-pill .tw-knob-a,
+  .tw-pill .tw-knob-c {
+    transition: none;
+  }
+}
+
+/* ---- Pill CTA: the knob turns and the arrow becomes a check ---- */
+.tw-pill .tw-knob {
+  transition: transform 520ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.tw-pill .tw-pill-label {
+  transition: transform 520ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.tw-pill:hover .tw-knob,
+.tw-pill:focus-visible .tw-knob {
+  transform: translateX(3px) rotate(-12deg) scale(1.06);
+}
+.tw-pill:hover .tw-pill-label,
+.tw-pill:focus-visible .tw-pill-label {
+  transform: translateX(3px);
+}
+.tw-pill .tw-knob-a,
+.tw-pill .tw-knob-c {
+  transition:
+    transform 320ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 220ms ease;
+}
+.tw-pill .tw-knob-c {
+  opacity: 0;
+  transform: scale(0.4) rotate(-40deg);
+}
+.tw-pill:hover .tw-knob-a,
+.tw-pill:focus-visible .tw-knob-a {
+  opacity: 0;
+  transform: translateX(10px);
+}
+.tw-pill:hover .tw-knob-c,
+.tw-pill:focus-visible .tw-knob-c {
+  opacity: 1;
+  transform: scale(1) rotate(12deg);
+  transition-delay: 90ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tw-pill .tw-knob,
+  .tw-pill .tw-pill-label,
+  .tw-pill .tw-knob-a,
+  .tw-pill .tw-knob-c {
+    transition: none;
+  }
+}
+
+/* Studio: secondary buttons share the pill shape of the primary CTAs. */
+.twino :is(button, a, label).rounded-sm.border {
+  border-radius: 999px;
 }

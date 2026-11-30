@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { pillClass, PillKnob } from "@/components/twino/split-cta";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -246,12 +247,9 @@ function PublishingDetail() {
               </a>
             )}
             {(job.status === "failed" || job.status === "requires_attention") && (
-              <button
-                onClick={onRetry}
-                disabled={busy}
-                className="inline-flex items-center justify-center gap-2 rounded-sm bg-foreground px-4 py-2.5 text-sm font-medium text-background disabled:opacity-50"
-              >
-                <RotateCw className="h-4 w-4" /> Retry safely
+              <button onClick={onRetry} disabled={busy} className={pillClass("ink", "md", "")}>
+                <span className="tw-pill-label relative whitespace-nowrap">Retry safely</span>
+                <PillKnob tone="ink" size="md" icon={RotateCw} />
               </button>
             )}
             {job.status === "scheduled" && (

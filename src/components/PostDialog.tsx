@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { pillClass, PillKnob } from "@/components/twino/split-cta";
+import { Check, Plus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import type { Post, PostType } from "@/lib/types";
@@ -302,9 +303,10 @@ export function PostDialog({ post, mode, open, onClose, onChanged, onDecide }: P
               <button
                 disabled={busy}
                 onClick={saveAdmin}
-                className="flex-1 rounded-sm bg-foreground px-4 py-2 text-sm font-medium text-background"
+                className={pillClass("ink", "md", "flex-1")}
               >
-                Save
+                <span className="tw-pill-label relative whitespace-nowrap">Save</span>
+                <PillKnob tone="ink" size="md" icon={Check} />
               </button>
               <button
                 disabled={busy}

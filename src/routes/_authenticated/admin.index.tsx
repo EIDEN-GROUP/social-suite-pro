@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { pillClass, PillKnob } from "@/components/twino/split-cta";
 import { Plus } from "lucide-react";
 import { Building2 } from "lucide-react";
 import { EmptyState } from "@/components/admin/IconBox";
@@ -138,11 +139,9 @@ function AdminHome() {
             <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">Clients</p>
             <h1 className="mt-2 font-display text-4xl sm:text-5xl">Companies</h1>
           </div>
-          <button
-            onClick={() => setShowNew(true)}
-            className="inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-[12px] bg-ink px-4 text-sm font-semibold text-white transition-colors hover:bg-[#3a3a38]"
-          >
-            <Plus className="h-4 w-4" strokeWidth={2.5} aria-hidden /> New company
+          <button onClick={() => setShowNew(true)} className={pillClass("ink", "md", "shrink-0")}>
+            <span className="tw-pill-label relative whitespace-nowrap">New company</span>
+            <PillKnob tone="ink" size="md" icon={Plus} />
           </button>
         </div>
 
@@ -264,11 +263,11 @@ function AdminHome() {
               </div>
             </div>
             <div className="mt-6 flex gap-2">
-              <button
-                disabled={busy}
-                className="flex-1 rounded-sm bg-foreground py-2.5 text-sm text-background"
-              >
-                {busy ? "…" : "Create"}
+              <button disabled={busy} className={pillClass("ink", "md", "flex-1")}>
+                <span className="tw-pill-label relative whitespace-nowrap">
+                  {busy ? "…" : "Create"}
+                </span>
+                <PillKnob tone="ink" size="md" icon={Plus} />
               </button>
               <button
                 type="button"

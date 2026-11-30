@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { pillClass, PillKnob } from "@/components/twino/split-cta";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -115,9 +116,10 @@ export function ClientSocialAccounts({ company }: { company: Company }) {
           <Link
             to="/admin/connect"
             search={{ company: company.id }}
-            className="inline-flex items-center gap-1.5 rounded-sm bg-foreground px-2.5 py-1.5 text-background"
+            className={pillClass("ink", "sm", "")}
           >
-            <Link2 className="h-3.5 w-3.5" /> Connect
+            <span className="tw-pill-label relative whitespace-nowrap">Connect</span>
+            <PillKnob tone="ink" size="sm" icon={Link2} />
           </Link>
         </div>
       </div>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { Users } from "lucide-react";
+import { pillClass, PillKnob } from "@/components/twino/split-cta";
+import { Plus, RotateCw, Users } from "lucide-react";
 import { EmptyState } from "@/components/admin/IconBox";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -380,11 +381,9 @@ function ConnectPage() {
             icon={Users}
             title="No clients yet."
             action={
-              <Link
-                to="/admin"
-                className="inline-flex h-11 items-center rounded-[12px] bg-foreground px-5 py-2.5 text-sm text-background"
-              >
-                Go to Clients
+              <Link to="/admin" className={pillClass("ink", "md", "")}>
+                <span className="tw-pill-label relative whitespace-nowrap">Go to Clients</span>
+                <PillKnob tone="ink" size="md" icon={Plus} />
               </Link>
             }
           >
@@ -440,14 +439,12 @@ function ConnectPage() {
                         disabled={disabled || connecting !== null}
                         aria-busy={connecting === p.id}
                         aria-label={`Connect ${p.label}`}
-                        className="ml-auto inline-flex items-center gap-1.5 rounded-sm bg-foreground px-4 py-2 text-xs font-medium uppercase tracking-widest text-background transition hover:opacity-90 disabled:opacity-40"
+                        className={pillClass("ink", "sm", "ml-auto")}
                       >
-                        {connecting === p.id ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <Plug className="h-3.5 w-3.5" />
-                        )}
-                        {platformAccounts.length > 0 ? "Connect another" : "Connect"}
+                        <span className="tw-pill-label relative whitespace-nowrap">
+                          {platformAccounts.length > 0 ? "Connect another" : "Connect"}
+                        </span>
+                        <PillKnob tone="ink" size="sm" icon={Plug} busy={connecting === p.id} />
                       </button>
                     </div>
 
@@ -636,9 +633,10 @@ function ConnectPage() {
                     <button
                       type="button"
                       onClick={() => connect(connecting!)}
-                      className="rounded-sm bg-foreground px-4 py-2 text-xs font-medium uppercase tracking-widest text-background"
+                      className={pillClass("ink", "sm", "")}
                     >
-                      Try again
+                      <span className="tw-pill-label relative whitespace-nowrap">Try again</span>
+                      <PillKnob tone="ink" size="sm" icon={RotateCw} />
                     </button>
                     {redirectUrlRef.current && (
                       <a

@@ -1,4 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { ShieldCheck } from "lucide-react";
+import { pillClass, PillKnob } from "@/components/twino/split-cta";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -106,11 +108,11 @@ function SuperadminsPage() {
               />
             </label>
           </div>
-          <button
-            disabled={busy}
-            className="mt-6 rounded-sm bg-foreground px-5 py-2.5 text-sm font-medium text-background disabled:opacity-50"
-          >
-            {busy ? "Creating…" : "Create superadmin"}
+          <button disabled={busy} className={pillClass("ink", "md", "mt-6")}>
+            <span className="tw-pill-label relative whitespace-nowrap">
+              {busy ? "Creating…" : "Create superadmin"}
+            </span>
+            <PillKnob tone="ink" size="md" icon={ShieldCheck} />
           </button>
           <p className="mt-3 text-[11px] text-muted-foreground">
             If the email already exists, the superadmin role will be added to the existing account.

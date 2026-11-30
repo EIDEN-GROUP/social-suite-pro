@@ -258,10 +258,7 @@ export function Navbar() {
           </div>
 
           <div className="flex items-center gap-2">
-            <GhostCta
-              href={`mailto:${CONTACT_EMAIL}`}
-              className="hidden h-11 rounded-[12px] px-4 text-[15px] xl:inline-flex"
-            >
+            <GhostCta href={`mailto:${CONTACT_EMAIL}`} size="sm" className="hidden xl:inline-flex">
               Contact
             </GhostCta>
             <SplitCta href="#product" tone="ink" size="sm" className="hidden sm:inline-flex">
@@ -409,15 +406,10 @@ export function Navbar() {
             ))}
           </ul>
           <div className="mt-5 grid gap-2">
-            <SplitCta
-              href="#product"
-              tone="ink"
-              onClick={() => setOpen(false)}
-              className="w-full [&>span:last-child]:flex-1 [&>span:last-child]:justify-center"
-            >
+            <SplitCta href="#product" tone="ink" onClick={() => setOpen(false)} className="w-full">
               Try Twino
             </SplitCta>
-            <GhostCta href={`mailto:${CONTACT_EMAIL}`} className="w-full justify-center">
+            <GhostCta href={`mailto:${CONTACT_EMAIL}`} className="w-full">
               Contact
             </GhostCta>
           </div>

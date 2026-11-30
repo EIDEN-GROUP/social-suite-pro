@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Plus } from "lucide-react";
+import { pillClass, PillKnob } from "@/components/twino/split-cta";
+import { Plug, Plus } from "lucide-react";
 import { AtSign } from "lucide-react";
 import { EmptyState } from "@/components/admin/IconBox";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -163,11 +164,9 @@ function SocialAccountsPage() {
           <div className="h-4 w-px bg-foreground/20" />
           <span className="font-display text-xl">Social accounts</span>
         </div>
-        <Link
-          to="/admin/connect"
-          className="inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-[12px] bg-ink px-4 text-sm font-semibold text-white transition-colors hover:bg-[#3a3a38]"
-        >
-          <Plus className="h-4 w-4" strokeWidth={2.5} aria-hidden /> Connect account
+        <Link to="/admin/connect" className={pillClass("ink", "sm", "shrink-0")}>
+          <span className="tw-pill-label relative whitespace-nowrap">Connect account</span>
+          <PillKnob tone="ink" size="sm" icon={Plus} />
         </Link>
       </header>
 
@@ -237,11 +236,9 @@ function SocialAccountsPage() {
             title="No accounts connected yet."
             className="mt-12"
             action={
-              <Link
-                to="/admin/connect"
-                className="inline-flex h-11 items-center rounded-[12px] bg-foreground px-5 py-2.5 text-sm text-background"
-              >
-                Connect an account
+              <Link to="/admin/connect" className={pillClass("ink", "md", "")}>
+                <span className="tw-pill-label relative whitespace-nowrap">Connect an account</span>
+                <PillKnob tone="ink" size="md" icon={Plug} />
               </Link>
             }
           >

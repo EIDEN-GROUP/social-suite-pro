@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { pillClass, PillKnob } from "@/components/twino/split-cta";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Check, ChevronDown } from "lucide-react";
@@ -228,9 +229,10 @@ export function DestinationPicker({
                               : { id: manual.trim(), name: manual.trim() },
                           )
                         }
-                        className="shrink-0 rounded-sm bg-foreground px-3 py-1.5 text-sm text-background disabled:opacity-40"
+                        className={pillClass("ink", "sm", "shrink-0")}
                       >
-                        Save
+                        <span className="tw-pill-label relative whitespace-nowrap">Save</span>
+                        <PillKnob tone="ink" size="sm" icon={Check} />
                       </button>
                     </div>
                     {platform === "linkedin" && manual.trim() && (

@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { pillClass, PillKnob } from "@/components/twino/split-cta";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -21,7 +22,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { Media } from "@/components/Media";
 import { ClientSocialAccounts } from "@/components/social/ClientSocialAccounts";
 import { ClientAnalytics } from "@/components/analytics/ClientAnalytics";
-import { Trash2, Play, Images, CalendarDays, Rocket } from "lucide-react";
+import { CalendarDays, Images, Play, Plus, Rocket, Trash2, Upload } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin/companies/$slug")({
   validateSearch: (search: Record<string, unknown>): { tab?: "analytics" } => ({
@@ -410,15 +411,18 @@ function CompanyAdmin() {
                 </button>
               ))}
             </div>
-            <label className="ml-auto cursor-pointer rounded-sm bg-foreground px-4 py-2 text-sm text-background">
-              <input
-                type="file"
-                multiple
-                accept="image/*,video/*"
-                className="hidden"
-                onChange={(e) => e.target.files && uploadFiles(e.target.files)}
-              />
-              {uploading ? "Uploading…" : `+ Upload ${addType}`}
+            <label className={pillClass("ink", "sm", "ml-auto cursor-pointer")}>
+              <span className="tw-pill-label relative whitespace-nowrap">
+                <input
+                  type="file"
+                  multiple
+                  accept="image/*,video/*"
+                  className="hidden"
+                  onChange={(e) => e.target.files && uploadFiles(e.target.files)}
+                />
+                {uploading ? "Uploading…" : `+ Upload ${addType}`}
+              </span>
+              <PillKnob tone="ink" size="sm" icon={Upload} />
             </label>
             <p className="w-full text-[11px] text-muted-foreground">
               {addType === "carousel"
@@ -823,9 +827,10 @@ function HighlightsCard({
           <button
             disabled={busy}
             onClick={() => add()}
-            className="flex-1 rounded-sm bg-foreground py-1.5 text-xs text-background disabled:opacity-50"
+            className={pillClass("ink", "sm", "flex-1")}
           >
-            Add
+            <span className="tw-pill-label relative whitespace-nowrap">Add</span>
+            <PillKnob tone="ink" size="sm" icon={Plus} />
           </button>
           <label className="cursor-pointer rounded-sm border editorial-rule px-3 py-1.5 text-xs">
             <input

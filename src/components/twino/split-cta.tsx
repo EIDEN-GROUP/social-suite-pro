@@ -1,174 +1,227 @@
 import { useRef } from "react";
-import { ArrowRight, Plus } from "lucide-react";
+import { ArrowRight, Check, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-type Tone = "ink" | "coral" | "white";
+/*
+ * Twino pill CTA: a fully rounded pill with a round "knob" at the end that
+ * holds an icon and the viewfinder dot. On hover the knob turns and the icon
+ * becomes a check, like an approval toggle switching on.
+ */
 
-const TONE: Record<Tone, { part: string; fill: string; text: string; hoverText: string }> = {
-  ink: { part: "bg-ink", fill: "bg-coral-strong", text: "text-white", hoverText: "text-white" },
-  coral: { part: "bg-coral-strong", fill: "bg-ink", text: "text-white", hoverText: "text-white" },
-  white: { part: "bg-white", fill: "bg-ink", text: "text-ink", hoverText: "text-white" },
+export type PillTone = "coral" | "ink" | "peach" | "blush" | "white";
+
+const TONE: Record<
+  PillTone,
+  { pill: string; hover: string; text: string; knob: string; icon: string; dot: string }
+> = {
+  coral: {
+    pill: "bg-coral-strong",
+    hover: "hover:bg-coral-hover",
+    text: "text-white",
+    knob: "bg-[#FFF4F0]",
+    icon: "text-coral-strong",
+    dot: "bg-coral-strong",
+  },
+  ink: {
+    pill: "bg-ink",
+    hover: "hover:bg-black",
+    text: "text-white",
+    knob: "bg-[#F6F2F0]",
+    icon: "text-ink",
+    dot: "bg-coral",
+  },
+  peach: {
+    pill: "bg-[#FDA788]",
+    hover: "hover:bg-[#FB9572]",
+    text: "text-ink",
+    knob: "bg-[#FFF4F0]",
+    icon: "text-coral-text",
+    dot: "bg-coral-strong",
+  },
+  blush: {
+    pill: "bg-[#F0DCDB]",
+    hover: "hover:bg-[#E6CBCA]",
+    text: "text-ink",
+    knob: "bg-white",
+    icon: "text-ink",
+    dot: "bg-coral",
+  },
+  white: {
+    pill: "bg-white",
+    hover: "hover:bg-[#FFF4F0]",
+    text: "text-ink",
+    knob: "bg-ink",
+    icon: "text-white",
+    dot: "bg-coral",
+  },
 };
 
-const fine = () =>
-  typeof window !== "undefined" &&
-  window.matchMedia("(hover: hover) and (pointer: fine)").matches &&
-  !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const SIZE = {
+  sm: {
+    h: "h-11",
+    knob: "h-9 w-9",
+    icon: "h-4 w-4",
+    pad: "pl-5 pr-1",
+    text: "text-[15px]",
+    dot: "h-1.5 w-1.5",
+  },
+  md: {
+    h: "h-12",
+    knob: "h-10 w-10",
+    icon: "h-[18px] w-[18px]",
+    pad: "pl-6 pr-1",
+    text: "text-[15px]",
+    dot: "h-1.5 w-1.5",
+  },
+  lg: {
+    h: "h-14",
+    knob: "h-12 w-12",
+    icon: "h-5 w-5",
+    pad: "pl-7 pr-1",
+    text: "text-[16px]",
+    dot: "h-2 w-2",
+  },
+} as const;
 
-/** Shared hover physics: magnetic lean + fill that grows from the cursor's entry point. */
-function useHoverFx<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
-  const origin = (e: React.MouseEvent<T>) => {
-    const el = ref.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    el.style.setProperty("--fx", `${e.clientX - r.left}px`);
-    el.style.setProperty("--fy", `${e.clientY - r.top}px`);
-  };
-  return {
-    ref,
-    onMouseEnter: origin,
-    onMouseLeave: (e: React.MouseEvent<T>) => {
-      origin(e);
-      if (ref.current) ref.current.style.transform = "";
-    },
-    onMouseMove: (e: React.MouseEvent<T>) => {
-      const el = ref.current;
-      if (!el || !fine()) return;
-      const r = el.getBoundingClientRect();
-      const x = ((e.clientX - r.left) / r.width - 0.5) * 12;
-      const y = ((e.clientY - r.top) / r.height - 0.5) * 10;
-      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
-    },
-  };
-}
+export type PillSize = keyof typeof SIZE;
 
-/** Each letter rolls up and a copy rolls in from below, in a quick wave. */
-function Roll({ text }: { text: string }) {
-  const chars = Array.from(text);
-  return (
-    <>
-      <span className="sr-only">{text}</span>
-      <span className="tw-roll relative inline-flex overflow-hidden" aria-hidden>
-        {chars.map((c, i) => (
-          <span
-            key={i}
-            className="tw-roll-c relative inline-block"
-            style={{ ["--i" as string]: i }}
-          >
-            <span className="block">{c === " " ? " " : c}</span>
-            <span className="absolute left-0 top-full block">{c === " " ? " " : c}</span>
-          </span>
-        ))}
-      </span>
-    </>
+/** Class string for the pill shell, so <button>s and <Link>s can share the look. */
+export function pillClass(tone: PillTone = "ink", size: PillSize = "md", className?: string) {
+  const t = TONE[tone];
+  const s = SIZE[size];
+  return cn(
+    "tw-pill group relative inline-flex items-center justify-between gap-4 rounded-full font-semibold transition-[transform,background-color,box-shadow] duration-300 ease-[cubic-bezier(.16,1,.3,1)] hover:shadow-[0_14px_30px_-14px_rgba(34,34,34,0.45)] active:scale-[0.97] focus-visible:outline-offset-4 disabled:pointer-events-none disabled:opacity-55",
+    s.h,
+    s.pad,
+    s.text,
+    t.pill,
+    t.hover,
+    t.text,
+    className,
   );
 }
 
-/**
- * Primary CTA: icon block + label pill. On hover the halves close up, a fill
- * blooms from the cursor, the label rolls and the arrow fires.
- */
+/** The knob: icon (arrow by default) that turns into a check on hover, plus the dot. */
+export function PillKnob({
+  tone = "ink",
+  size = "md",
+  icon: Icon = ArrowRight,
+  busy = false,
+}: {
+  tone?: PillTone;
+  size?: PillSize;
+  icon?: LucideIcon;
+  busy?: boolean;
+}) {
+  const t = TONE[tone];
+  const s = SIZE[size];
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "tw-knob relative grid shrink-0 place-items-center rounded-full shadow-[inset_0_-2px_0_rgba(34,34,34,0.08)]",
+        s.knob,
+        t.knob,
+        busy && "animate-spin",
+      )}
+    >
+      <Icon className={cn("tw-knob-a absolute", s.icon, t.icon)} strokeWidth={2.25} />
+      <Check className={cn("tw-knob-c absolute", s.icon, t.icon)} strokeWidth={3} />
+      <span className={cn("absolute right-[14%] top-[14%] rounded-full", s.dot, t.dot)} />
+    </span>
+  );
+}
+
+function usePull<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  return {
+    ref,
+    onMouseMove: (e: React.MouseEvent<T>) => {
+      const el = ref.current;
+      if (
+        !el ||
+        !window.matchMedia("(hover: hover) and (pointer: fine)").matches ||
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      )
+        return;
+      const r = el.getBoundingClientRect();
+      const x = ((e.clientX - r.left) / r.width - 0.5) * 8;
+      const y = ((e.clientY - r.top) / r.height - 0.5) * 6;
+      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+    },
+    onMouseLeave: () => {
+      if (ref.current) ref.current.style.transform = "";
+    },
+  };
+}
+
+/** Primary CTA link (kept name for existing call sites). */
 export function SplitCta({
   href,
   children,
   tone = "ink",
   size = "lg",
+  icon,
   onClick,
   className,
 }: {
   href: string;
   children: string;
-  tone?: Tone;
-  size?: "sm" | "md" | "lg";
+  tone?: PillTone;
+  size?: PillSize;
+  icon?: LucideIcon;
   onClick?: () => void;
   className?: string;
 }) {
-  const fx = useHoverFx<HTMLAnchorElement>();
-  const t = TONE[tone];
-  const h = size === "lg" ? "h-14" : size === "md" ? "h-12" : "h-11";
-  const sq = size === "lg" ? "w-14" : size === "md" ? "w-12" : "w-11";
-  const pad = size === "sm" ? "px-4 text-[15px] rounded-[12px]" : "px-6 text-[16px]";
-
+  const pull = usePull<HTMLAnchorElement>();
   return (
-    <a
-      {...fx}
-      href={href}
-      onClick={onClick}
-      className={cn(
-        "tw-cta group relative inline-flex items-stretch gap-1 rounded-[16px] transition-[transform,gap] duration-300 ease-[cubic-bezier(.16,1,.3,1)] hover:gap-0 active:scale-x-[1.03] active:scale-y-[0.94] focus-visible:outline-offset-4",
-        className,
-      )}
-    >
-      <span
-        aria-hidden
-        className={cn(
-          "relative grid shrink-0 place-items-center overflow-hidden rounded-[16px] transition-[border-radius,background-color] duration-300 group-hover:rounded-r-[4px]",
-          size === "sm" && "rounded-[12px]",
-          h,
-          sq,
-          t.part,
-          t.text,
-        )}
-      >
-        <Plus className="h-5 w-5 transition-[transform,opacity] duration-300 group-hover:rotate-[135deg] group-hover:scale-50 group-hover:opacity-0" />
-        <ArrowRight className="tw-fire absolute h-5 w-5" />
-      </span>
-      <span
-        className={cn(
-          "relative inline-flex items-center overflow-hidden rounded-[16px] font-semibold transition-[border-radius] duration-300 group-hover:rounded-l-[4px]",
-          pad,
-          h,
-          t.part,
-          t.text,
-        )}
-      >
-        <span aria-hidden className={cn("tw-bloom", t.fill)} />
-        <span
-          className={cn(
-            "relative whitespace-nowrap transition-colors duration-300",
-            tone === "white" && "group-hover:text-white",
-          )}
-        >
-          <Roll text={children} />
-        </span>
-      </span>
+    <a {...pull} href={href} onClick={onClick} className={pillClass(tone, size, className)}>
+      <span className="tw-pill-label relative whitespace-nowrap">{children}</span>
+      <PillKnob tone={tone} size={size} {...(icon ? { icon } : {})} />
     </a>
   );
 }
 
-/** Secondary CTA: outlined, fill blooms from the cursor, label rolls, arrow fires. */
+/** Secondary CTA link: the same pill in a soft tone. */
 export function GhostCta({
   href,
   children,
   onDark = false,
+  size = "lg",
   className,
 }: {
   href: string;
   children: string;
   onDark?: boolean;
+  size?: PillSize;
   className?: string;
 }) {
-  const fx = useHoverFx<HTMLAnchorElement>();
   return (
-    <a
-      {...fx}
-      href={href}
-      className={cn(
-        "tw-cta group relative inline-flex h-14 items-center gap-2 overflow-hidden rounded-[16px] px-6 text-[16px] font-semibold transition-[transform,color] duration-300 ease-[cubic-bezier(.16,1,.3,1)] active:scale-[0.97]",
-        onDark
-          ? "bg-white text-ink hover:text-white"
-          : "border border-mist bg-white text-ink hover:text-white",
-        className,
-      )}
-    >
-      <span aria-hidden className="tw-bloom bg-ink" />
-      <span className="relative">
-        <Roll text={children} />
-      </span>
-      <span className="relative grid h-5 w-5 place-items-center overflow-hidden" aria-hidden>
-        <ArrowRight className="tw-fire tw-fire-rest h-4 w-4" />
-      </span>
-    </a>
+    <SplitCta href={href} tone={onDark ? "white" : "blush"} size={size} className={className}>
+      {children}
+    </SplitCta>
+  );
+}
+
+/** Pill as a <button> for forms and actions in the app. */
+export function PillButton({
+  children,
+  tone = "ink",
+  size = "md",
+  icon,
+  busy = false,
+  className,
+  ...rest
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  tone?: PillTone;
+  size?: PillSize;
+  icon?: LucideIcon;
+  busy?: boolean;
+}) {
+  return (
+    <button {...rest} className={pillClass(tone, size, className)}>
+      <span className="tw-pill-label relative whitespace-nowrap">{children}</span>
+      <PillKnob tone={tone} size={size} busy={busy} {...(icon ? { icon } : {})} />
+    </button>
   );
 }

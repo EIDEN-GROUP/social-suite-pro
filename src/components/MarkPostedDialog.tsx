@@ -29,9 +29,7 @@ interface Props {
 export function MarkPostedDialog({ post, onClose, onChanged, onEditDetails }: Props) {
   const alreadyPosted = post.status === "posted";
   const [postUrl, setPostUrl] = useState(post.post_url ?? "");
-  const [postedAt, setPostedAt] = useState(() =>
-    toLocalInputValue(post.posted_at ?? new Date()),
-  );
+  const [postedAt, setPostedAt] = useState(() => toLocalInputValue(post.posted_at ?? new Date()));
   const [busy, setBusy] = useState(false);
 
   async function save() {
