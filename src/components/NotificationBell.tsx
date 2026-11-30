@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Bell, CheckCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -29,6 +29,9 @@ export function NotificationBell() {
   const [items, setItems] = useState<Notification[]>([]);
   const [unread, setUnread] = useState(0);
   const [open, setOpen] = useState(false);
+  // Each mounted bell needs its own realtime channel: the studio shell shows
+  // one in the sidebar and one in the phone top bar.
+  const channelId = useId();
 
   const refresh = useCallback(async () => {
     try {
@@ -43,7 +46,7 @@ export function NotificationBell() {
   useEffect(() => {
     void refresh();
     const channel = supabase
-      .channel("notification-bell")
+      .channel(`notification-bell-${channelId}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "notifications" },
@@ -53,7 +56,7 @@ export function NotificationBell() {
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [refresh]);
+  }, [refresh, channelId]);
 
   async function openItem(n: Notification) {
     if (!n.read_at) {
