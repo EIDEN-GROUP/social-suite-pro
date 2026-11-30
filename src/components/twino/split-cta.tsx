@@ -4,30 +4,70 @@ import { cn } from "@/lib/utils";
 
 type Tone = "ink" | "coral" | "white";
 
-const TONE: Record<Tone, { part: string; sweep: string; text: string; hoverText: string }> = {
-  ink: {
-    part: "bg-ink",
-    sweep: "bg-coral-strong",
-    text: "text-white",
-    hoverText: "group-hover:text-white",
-  },
-  coral: {
-    part: "bg-coral-strong",
-    sweep: "bg-ink",
-    text: "text-white",
-    hoverText: "group-hover:text-white",
-  },
-  white: {
-    part: "bg-white",
-    sweep: "bg-ink",
-    text: "text-ink",
-    hoverText: "group-hover:text-white",
-  },
+const TONE: Record<Tone, { part: string; fill: string; text: string; hoverText: string }> = {
+  ink: { part: "bg-ink", fill: "bg-coral-strong", text: "text-white", hoverText: "text-white" },
+  coral: { part: "bg-coral-strong", fill: "bg-ink", text: "text-white", hoverText: "text-white" },
+  white: { part: "bg-white", fill: "bg-ink", text: "text-ink", hoverText: "text-white" },
 };
 
+const fine = () =>
+  typeof window !== "undefined" &&
+  window.matchMedia("(hover: hover) and (pointer: fine)").matches &&
+  !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Shared hover physics: magnetic lean + fill that grows from the cursor's entry point. */
+function useHoverFx<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const origin = (e: React.MouseEvent<T>) => {
+    const el = ref.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    el.style.setProperty("--fx", `${e.clientX - r.left}px`);
+    el.style.setProperty("--fy", `${e.clientY - r.top}px`);
+  };
+  return {
+    ref,
+    onMouseEnter: origin,
+    onMouseLeave: (e: React.MouseEvent<T>) => {
+      origin(e);
+      if (ref.current) ref.current.style.transform = "";
+    },
+    onMouseMove: (e: React.MouseEvent<T>) => {
+      const el = ref.current;
+      if (!el || !fine()) return;
+      const r = el.getBoundingClientRect();
+      const x = ((e.clientX - r.left) / r.width - 0.5) * 12;
+      const y = ((e.clientY - r.top) / r.height - 0.5) * 10;
+      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+    },
+  };
+}
+
+/** Each letter rolls up and a copy rolls in from below, in a quick wave. */
+function Roll({ text }: { text: string }) {
+  const chars = Array.from(text);
+  return (
+    <>
+      <span className="sr-only">{text}</span>
+      <span className="tw-roll relative inline-flex overflow-hidden" aria-hidden>
+        {chars.map((c, i) => (
+          <span
+            key={i}
+            className="tw-roll-c relative inline-block"
+            style={{ ["--i" as string]: i }}
+          >
+            <span className="block">{c === " " ? " " : c}</span>
+            <span className="absolute left-0 top-full block">{c === " " ? " " : c}</span>
+          </span>
+        ))}
+      </span>
+    </>
+  );
+}
+
 /**
- * Two-part CTA: an icon block and a label pill that close up into one shape
- * on hover while a fill sweeps across. Leans toward the cursor on fine pointers.
+ * Primary CTA: icon block + label pill. On hover the halves close up, a fill
+ * blooms from the cursor, the label rolls and the arrow fires.
  */
 export function SplitCta({
   href,
@@ -38,72 +78,93 @@ export function SplitCta({
   className,
 }: {
   href: string;
-  children: React.ReactNode;
+  children: string;
   tone?: Tone;
   size?: "md" | "lg";
   onClick?: () => void;
   className?: string;
 }) {
-  const ref = useRef<HTMLAnchorElement>(null);
+  const fx = useHoverFx<HTMLAnchorElement>();
   const t = TONE[tone];
   const h = size === "lg" ? "h-14" : "h-12";
   const sq = size === "lg" ? "w-14" : "w-12";
 
-  const onMove = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    const el = ref.current;
-    if (!el || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const r = el.getBoundingClientRect();
-    const x = ((e.clientX - r.left) / r.width - 0.5) * 10;
-    const y = ((e.clientY - r.top) / r.height - 0.5) * 8;
-    el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
-  };
-  const reset = () => {
-    if (ref.current) ref.current.style.transform = "";
-  };
-
   return (
     <a
-      ref={ref}
+      {...fx}
       href={href}
       onClick={onClick}
-      onMouseMove={onMove}
-      onMouseLeave={reset}
       className={cn(
-        "group relative inline-flex items-stretch gap-1 rounded-[16px] transition-[transform,gap] duration-300 ease-[cubic-bezier(.16,1,.3,1)] hover:gap-0 active:scale-[0.97] focus-visible:outline-offset-4",
+        "tw-cta group relative inline-flex items-stretch gap-1 rounded-[16px] transition-[transform,gap] duration-300 ease-[cubic-bezier(.16,1,.3,1)] hover:gap-0 active:scale-x-[1.03] active:scale-y-[0.94] focus-visible:outline-offset-4",
         className,
       )}
     >
       <span
         aria-hidden
         className={cn(
-          "relative grid shrink-0 place-items-center overflow-hidden rounded-[16px] transition-[border-radius] duration-300 group-hover:rounded-r-[4px]",
+          "relative grid shrink-0 place-items-center overflow-hidden rounded-[16px] transition-[border-radius,background-color] duration-300 group-hover:rounded-r-[4px]",
           h,
           sq,
           t.part,
           t.text,
         )}
       >
-        <Plus className="h-5 w-5 transition-[transform,opacity] duration-300 group-hover:rotate-90 group-hover:opacity-0" />
-        <ArrowRight className="absolute h-5 w-5 -translate-x-3 opacity-0 transition-[transform,opacity] duration-300 group-hover:translate-x-0 group-hover:opacity-100" />
+        <Plus className="h-5 w-5 transition-[transform,opacity] duration-300 group-hover:rotate-[135deg] group-hover:scale-50 group-hover:opacity-0" />
+        <ArrowRight className="tw-fire absolute h-5 w-5" />
       </span>
       <span
         className={cn(
-          "relative inline-flex items-center overflow-hidden rounded-[16px] px-6 text-[16px] font-semibold transition-[border-radius,color] duration-300 group-hover:rounded-l-[4px]",
+          "relative inline-flex items-center overflow-hidden rounded-[16px] px-6 text-[16px] font-semibold transition-[border-radius] duration-300 group-hover:rounded-l-[4px]",
           h,
           t.part,
           t.text,
-          t.hoverText,
         )}
       >
+        <span aria-hidden className={cn("tw-bloom", t.fill)} />
         <span
-          aria-hidden
           className={cn(
-            "absolute inset-0 origin-left scale-x-0 transition-transform duration-[450ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-x-100",
-            t.sweep,
+            "relative whitespace-nowrap transition-colors duration-300",
+            tone === "white" && "group-hover:text-white",
           )}
-        />
-        <span className="relative whitespace-nowrap">{children}</span>
+        >
+          <Roll text={children} />
+        </span>
+      </span>
+    </a>
+  );
+}
+
+/** Secondary CTA: outlined, fill blooms from the cursor, label rolls, arrow fires. */
+export function GhostCta({
+  href,
+  children,
+  onDark = false,
+  className,
+}: {
+  href: string;
+  children: string;
+  onDark?: boolean;
+  className?: string;
+}) {
+  const fx = useHoverFx<HTMLAnchorElement>();
+  return (
+    <a
+      {...fx}
+      href={href}
+      className={cn(
+        "tw-cta group relative inline-flex h-14 items-center gap-2 overflow-hidden rounded-[16px] px-6 text-[16px] font-semibold transition-[transform,color] duration-300 ease-[cubic-bezier(.16,1,.3,1)] active:scale-[0.97]",
+        onDark
+          ? "bg-white text-ink hover:text-white"
+          : "border border-mist bg-white text-ink hover:text-white",
+        className,
+      )}
+    >
+      <span aria-hidden className="tw-bloom bg-ink" />
+      <span className="relative">
+        <Roll text={children} />
+      </span>
+      <span className="relative grid h-5 w-5 place-items-center overflow-hidden" aria-hidden>
+        <ArrowRight className="tw-fire tw-fire-rest h-4 w-4" />
       </span>
     </a>
   );

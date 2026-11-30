@@ -1062,3 +1062,72 @@ div:has(> .tw-compare:focus-visible) {
 [data-reveal="draw"]:not(.rv) .tw-draw {
   stroke-dashoffset: 0;
 }
+
+/* ---- CTA hover: bloom from the cursor, letter roll, arrow fire ---- */
+.tw-bloom {
+  position: absolute;
+  left: var(--fx, 50%);
+  top: var(--fy, 50%);
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border-radius: 999px;
+  transform: scale(0);
+  transition: transform 520ms cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+.tw-cta:hover .tw-bloom,
+.tw-cta:focus-visible .tw-bloom {
+  transform: scale(24);
+}
+.tw-roll-c > span {
+  transition: transform 420ms cubic-bezier(0.65, 0, 0.35, 1);
+  transition-delay: calc(var(--i) * 18ms);
+}
+.tw-cta:hover .tw-roll-c > span,
+.tw-cta:focus-visible .tw-roll-c > span {
+  transform: translateY(-100%);
+}
+@keyframes tw-fire {
+  0% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  45% {
+    transform: translateX(28px);
+    opacity: 0;
+  }
+  46% {
+    transform: translateX(-28px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+.tw-cta .tw-fire {
+  opacity: 0;
+}
+.tw-cta:hover .tw-fire,
+.tw-cta:focus-visible .tw-fire {
+  opacity: 1;
+  animation: tw-fire 520ms cubic-bezier(0.65, 0, 0.35, 1) 80ms both;
+}
+.tw-cta .tw-fire.tw-fire-rest {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tw-bloom {
+    transition: none;
+  }
+  .tw-roll-c > span {
+    transition: none;
+  }
+  .tw-cta:hover .tw-roll-c > span {
+    transform: none;
+  }
+  .tw-cta:hover .tw-fire {
+    animation: none;
+  }
+}

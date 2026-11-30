@@ -25,7 +25,7 @@ import {
   useReducedMotion,
 } from "./shared";
 import { ArtSlot, Hills } from "./art";
-import { SplitCta } from "./split-cta";
+import { GhostCta, SplitCta } from "./split-cta";
 
 /* 8 s loop: when each step starts (ms). */
 const STEPS = [0, 1200, 2600, 4200, 5000, 7400] as const;
@@ -271,12 +271,9 @@ export function Hero() {
               <SplitCta href="#product" tone="coral">
                 Try the simulator
               </SplitCta>
-              <a
-                href="#how"
-                className="tw-nudge inline-flex h-14 items-center justify-center gap-2 rounded-[16px] bg-white px-6 text-[15px] font-semibold text-ink transition-[background-color,transform] duration-150 hover:bg-cream active:scale-[0.98]"
-              >
-                See how it works <ArrowRight className="h-4 w-4" aria-hidden />
-              </a>
+              <GhostCta href="#how" onDark>
+                See how it works
+              </GhostCta>
             </div>
             <p className="mt-5 flex items-center gap-2.5 text-[15px] text-white/90">
               <Check className="h-5 w-5 text-[#FFB4A1]" strokeWidth={2.5} aria-hidden />

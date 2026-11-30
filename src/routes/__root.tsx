@@ -10,7 +10,8 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import faviconUrl from "@/assets/logo.jpg";
+import faviconUrl from "@/assets/twino/app-icon.svg?url";
+import touchIconUrl from "@/assets/twino/apple-touch-icon.png";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 
@@ -81,17 +82,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Simulator - Social Media Approval Studio" },
+      { title: "Twino - Social media approval studio" },
       {
         name: "description",
         content:
-          "Editorial-grade simulator and approval workflow for client social media campaigns.",
+          "Present social campaigns exactly as they will appear and get them approved from one link.",
       },
-      { property: "og:title", content: "Simulator - Social Media Approval Studio" },
+      { property: "og:title", content: "Twino - Social media approval studio" },
       {
         property: "og:description",
         content:
-          "Editorial-grade simulator and approval workflow for client social media campaigns.",
+          "Present social campaigns exactly as they will appear and get them approved from one link.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -102,8 +103,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", type: "image/jpeg", href: faviconUrl },
-      { rel: "apple-touch-icon", href: faviconUrl },
+      { rel: "icon", type: "image/svg+xml", href: faviconUrl },
+      { rel: "apple-touch-icon", href: touchIconUrl },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
