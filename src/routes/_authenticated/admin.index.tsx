@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { StudioOverview, StudioRail, type CompanyStats } from "@/components/admin/StudioOverview";
 import { pillClass, PillKnob } from "@/components/twino/split-cta";
 import { Plus } from "lucide-react";
 import { Building2 } from "lucide-react";
@@ -28,6 +29,7 @@ function AdminHome() {
   const [busy, setBusy] = useState(false);
   const [stats, setStats] = useState<Record<string, CompanyStats>>({});
   const [query, setQuery] = useState("");
+  const [me, setMe] = useState("there");
   const [layout, setLayout] = useState<"grid" | "list">(() => {
     try {
       return localStorage.getItem("smim-companies-layout") === "list" ? "list" : "grid";
@@ -77,6 +79,8 @@ function AdminHome() {
     // Verify admin
     const { data: u } = await supabase.auth.getUser();
     if (!u.user) return navigate({ to: "/auth" });
+    const handle = (u.user.email ?? "").split("@")[0] ?? "";
+    if (handle) setMe(handle.charAt(0).toUpperCase() + handle.slice(1).replace(/[._-].*/, ""));
     const { data: roles } = await supabase
       .from("user_roles")
       .select("role")
@@ -132,81 +136,92 @@ function AdminHome() {
   });
 
   return (
-    <main className="min-h-screen bg-background">
-      <div className="mx-auto max-w-6xl px-6 py-10">
-        <div className="flex items-end justify-between">
-          <div>
-            <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">Clients</p>
-            <h1 className="mt-2 font-display text-4xl sm:text-5xl">Companies</h1>
+    <main className="min-h-screen bg-[#F7F6F3]">
+      <div className="mx-auto grid max-w-[1400px] grid-cols-1 gap-6 px-4 py-6 sm:px-6 lg:py-8 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0">
+          <StudioOverview
+            name={me}
+            companies={companies}
+            stats={stats}
+            onNew={() => setShowNew(true)}
+          />
+          <div className="mt-10 flex items-end justify-between gap-3">
+            <div>
+              <h2 className="font-display text-2xl sm:text-3xl">Clients</h2>
+              <p className="mt-1 text-sm text-slate">
+                {companies.length} {companies.length === 1 ? "workspace" : "workspaces"}
+              </p>
+            </div>
+            <button onClick={() => setShowNew(true)} className={pillClass("ink", "md", "shrink-0")}>
+              <span className="tw-pill-label relative whitespace-nowrap">New company</span>
+              <PillKnob tone="ink" size="md" icon={Plus} />
+            </button>
           </div>
-          <button onClick={() => setShowNew(true)} className={pillClass("ink", "md", "shrink-0")}>
-            <span className="tw-pill-label relative whitespace-nowrap">New company</span>
-            <PillKnob tone="ink" size="md" icon={Plus} />
-          </button>
-        </div>
 
-        {loading ? (
-          <p className="mt-10 text-sm text-muted-foreground">Loading…</p>
-        ) : companies.length === 0 ? (
-          <EmptyState icon={Building2} title="No companies yet." className="mt-12">
-            Create your first client workspace to start uploading content.
-          </EmptyState>
-        ) : (
-          <>
-            <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
-              <label className="relative w-full max-w-xs">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <input
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search companies…"
-                  className="w-full rounded-sm border editorial-rule bg-transparent py-2 pl-9 pr-3 text-sm outline-none focus:border-foreground"
-                />
-              </label>
-              <div className="flex items-center gap-3">
-                <span className="text-xs text-muted-foreground">
-                  {visible.length} of {companies.length}
-                </span>
-                <div className="flex border editorial-rule">
-                  {(
-                    [
-                      ["grid", LayoutGrid, "Card view"],
-                      ["list", List, "List view"],
-                    ] as const
-                  ).map(([id, Icon, label]) => (
-                    <button
-                      key={id}
-                      aria-label={label}
-                      title={label}
-                      onClick={() => changeLayout(id)}
-                      className={`p-2 ${layout === id ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"}`}
-                    >
-                      <Icon className="h-4 w-4" />
-                    </button>
-                  ))}
+          {loading ? (
+            <p className="mt-10 text-sm text-muted-foreground">Loading…</p>
+          ) : companies.length === 0 ? (
+            <EmptyState icon={Building2} title="No companies yet." className="mt-12">
+              Create your first client workspace to start uploading content.
+            </EmptyState>
+          ) : (
+            <>
+              <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+                <label className="relative w-full max-w-xs">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <input
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Search companies…"
+                    className="w-full rounded-sm border editorial-rule bg-transparent py-2 pl-9 pr-3 text-sm outline-none focus:border-foreground"
+                  />
+                </label>
+                <div className="flex items-center gap-3">
+                  <span className="text-xs text-muted-foreground">
+                    {visible.length} of {companies.length}
+                  </span>
+                  <div className="flex border editorial-rule">
+                    {(
+                      [
+                        ["grid", LayoutGrid, "Card view"],
+                        ["list", List, "List view"],
+                      ] as const
+                    ).map(([id, Icon, label]) => (
+                      <button
+                        key={id}
+                        aria-label={label}
+                        title={label}
+                        onClick={() => changeLayout(id)}
+                        className={`p-2 ${layout === id ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"}`}
+                      >
+                        <Icon className="h-4 w-4" />
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
-            </div>
 
-            {visible.length === 0 ? (
-              <p className="mt-10 py-10 text-center text-sm text-muted-foreground">
-                No company matches "{query}".
-              </p>
-            ) : (
-              <ul
-                className={
-                  layout === "grid"
-                    ? "mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
-                    : "mt-6 divide-y editorial-rule border-y editorial-rule"
-                }
-              >
-                {visible.map((c) => (
-                  <CompanyCard key={c.id} company={c} stats={stats[c.id]} layout={layout} />
-                ))}
-              </ul>
-            )}
-          </>
-        )}
+              {visible.length === 0 ? (
+                <p className="mt-10 py-10 text-center text-sm text-muted-foreground">
+                  No company matches "{query}".
+                </p>
+              ) : (
+                <ul
+                  className={
+                    layout === "grid"
+                      ? "mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+                      : "mt-6 divide-y editorial-rule border-y editorial-rule"
+                  }
+                >
+                  {visible.map((c) => (
+                    <CompanyCard key={c.id} company={c} stats={stats[c.id]} layout={layout} />
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
+        </div>
+        <StudioRail companies={companies} stats={stats} query={query} setQuery={setQuery} />
       </div>
 
       {showNew && (
@@ -312,14 +327,6 @@ function Field({
       />
     </label>
   );
-}
-
-interface CompanyStats {
-  pending: number;
-  approved: number;
-  rejected: number;
-  posted: number;
-  lastPosted: string | null;
 }
 
 function CompanyLogo({ company, size }: { company: Company; size: number }) {

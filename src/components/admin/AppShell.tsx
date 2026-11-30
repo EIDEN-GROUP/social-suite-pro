@@ -14,6 +14,8 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { NotificationBell } from "@/components/NotificationBell";
 import { TwinoLogo, TwinoMark } from "@/components/twino/logo";
+import { ArtSlot } from "@/components/twino/art";
+import { pillClass, PillKnob } from "@/components/twino/split-cta";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -24,6 +26,11 @@ const NAV = [
   { to: "/admin/social-accounts", label: "Social accounts", icon: AtSign },
   { to: "/admin/superadmins", label: "Admins", icon: ShieldCheck },
 ] as const;
+
+function greeting() {
+  const h = new Date().getHours();
+  return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+}
 
 function useActive() {
   const path = useRouterState({ select: (s) => s.location.pathname });
@@ -45,15 +52,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => setMore(false), [path]);
 
+  const [who, setWho] = useState("Studio");
+  useEffect(() => {
+    void supabase.auth.getUser().then(({ data }) => {
+      const h = (data.user?.email ?? "").split("@")[0];
+      if (h) setWho(h.charAt(0).toUpperCase() + h.slice(1).replace(/[._-].*/, ""));
+    });
+  }, []);
+
   async function signOut() {
     await supabase.auth.signOut();
     navigate({ to: "/auth" });
   }
 
   return (
-    <div className="twino min-h-screen bg-white text-ink lg:pl-[72px] xl:pl-[240px]">
+    <div className="twino min-h-screen bg-[#F7F6F3] text-ink lg:pl-[72px] xl:pl-[248px]">
       {/* Sidebar: icon rail on lg, full on xl */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[72px] flex-col border-r border-mist bg-white lg:flex xl:w-[240px]">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[72px] flex-col overflow-y-auto border-r border-mist bg-white lg:flex xl:w-[248px]">
         <Link
           to="/admin"
           className="flex h-16 shrink-0 items-center px-5 text-[22px] xl:px-6"
@@ -90,20 +105,44 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             );
           })}
         </nav>
+        {/* promo: send a review link */}
+        <div className="mx-3 mb-3 hidden rounded-[20px] bg-canvas p-4 text-center xl:block">
+          <div className="mx-auto h-24 w-24 overflow-hidden rounded-[16px]">
+            <ArtSlot name="card-share" alt="" fallback={null} />
+          </div>
+          <p className="mt-3 text-[13px] leading-snug text-ink-2">
+            One link per client.
+            <br />
+            No accounts, no passwords.
+          </p>
+          <Link to="/admin" className={pillClass("coral", "sm", "mt-3 w-full")}>
+            <span className="tw-pill-label relative whitespace-nowrap">Share a review</span>
+            <PillKnob tone="coral" size="sm" />
+          </Link>
+        </div>
         <div className="space-y-1 border-t border-mist px-3 py-4">
           <div className="flex h-11 items-center gap-3 px-1 xl:px-1.5">
             <NotificationBell />
             <span className="hidden text-[15px] text-ink-2 xl:inline">Notifications</span>
           </div>
-          <button
-            type="button"
-            onClick={signOut}
-            title="Sign out"
-            className="flex h-11 w-full items-center gap-3 rounded-[12px] px-3 text-[15px] text-ink-2 transition-colors hover:bg-canvas hover:text-ink"
-          >
-            <LogOut className="h-5 w-5 shrink-0 text-slate" strokeWidth={2} />
-            <span className="hidden xl:inline">Sign out</span>
-          </button>
+          <div className="flex items-center gap-3 rounded-[16px] px-1.5 py-2 xl:bg-canvas xl:px-3">
+            <span className="hidden h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-coral-soft font-display text-sm font-bold text-coral-text xl:grid">
+              {who.charAt(0).toUpperCase()}
+            </span>
+            <div className="hidden min-w-0 flex-1 leading-tight xl:block">
+              <p className="text-[12px] text-slate">{greeting()}</p>
+              <p className="truncate text-[14px] font-semibold text-ink">{who}</p>
+            </div>
+            <button
+              type="button"
+              onClick={signOut}
+              title="Sign out"
+              aria-label="Sign out"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-[12px] text-slate transition-colors hover:bg-white hover:text-ink"
+            >
+              <LogOut className="h-5 w-5" strokeWidth={2} />
+            </button>
+          </div>
         </div>
       </aside>
 
