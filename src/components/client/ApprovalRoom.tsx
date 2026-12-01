@@ -1,21 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import {
-  BadgeCheck,
-  Bell,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Clock,
-  ExternalLink,
-  Lock,
-  LogOut,
-  Maximize2,
-  Pencil,
-  Send,
-  Users,
-  X,
-} from "lucide-react";
+import { Bell, Check, ExternalLink, LogOut, Send, Users, X } from "lucide-react";
 import type { Company, Highlight, Platform, Post } from "@/lib/types";
 import type { ClientSnapshot } from "@/lib/client.functions";
 import { PLATFORMS } from "@/lib/types";
@@ -25,9 +10,21 @@ import { Media } from "@/components/Media";
 import { cn } from "@/lib/utils";
 import { PlatformIcon } from "@/components/social/PlatformBadge";
 import { artUrl } from "@/components/twino/art";
-import { formatPostedAt, postedAgo } from "@/lib/posted";
+import { postedAgo } from "@/lib/posted";
 
 type Filter = "all" | "pending" | "approved" | "rejected" | "posted";
+type Group = "posts" | "reels" | "stories";
+const GROUPS: { id: Group; label: string }[] = [
+  { id: "posts", label: "Posts" },
+  { id: "reels", label: "Reels" },
+  { id: "stories", label: "Stories" },
+];
+const inGroup = (p: Post, g: Group) =>
+  g === "posts"
+    ? p.post_type === "post" || p.post_type === "carousel"
+    : g === "reels"
+      ? p.post_type === "reel"
+      : p.post_type === "story";
 
 const FILTERS: { id: Filter; label: string }[] = [
   { id: "all", label: "All" },
@@ -36,22 +33,6 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: "rejected", label: "Changes" },
   { id: "posted", label: "Posted" },
 ];
-
-const STATUS: Record<string, { label: string; pill: string }> = {
-  pending: {
-    label: "Pending",
-    pill: "bg-amber-50 text-amber-700 border-amber-200",
-  },
-  approved: {
-    label: "Approved",
-    pill: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  },
-  rejected: {
-    label: "Changes",
-    pill: "bg-rose-50 text-rose-700 border-rose-200",
-  },
-  posted: { label: "Posted", pill: "bg-sky-50 text-sky-700 border-sky-200" },
-};
 
 const QUICK_CHIPS = ["Adjust crop", "Update copy", "Ready to publish", "Loved it"];
 
@@ -74,6 +55,7 @@ function formatCount(n: number): string {
 export function ApprovalRoom({ company, posts, highlights, snapshot, onDecide, onLogout }: Props) {
   const [platform, setPlatform] = useState<Platform>("instagram");
   const [filter, setFilter] = useState<Filter>("all");
+  const [group, setGroup] = useState<Group>("posts");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -100,8 +82,9 @@ export function ApprovalRoom({ company, posts, highlights, snapshot, onDecide, o
   );
 
   const filtered = useMemo(
-    () => (filter === "all" ? platformPosts : platformPosts.filter((p) => p.status === filter)),
-    [platformPosts, filter],
+    () =>
+      platformPosts.filter((p) => inGroup(p, group) && (filter === "all" || p.status === filter)),
+    [platformPosts, filter, group],
   );
 
   const effectiveSelected = useMemo(() => {
@@ -257,11 +240,15 @@ export function ApprovalRoom({ company, posts, highlights, snapshot, onDecide, o
                 n === 0 && !active && "opacity-50",
               )}
             >
-              <span className={cn("grid h-6 w-6 place-items-center rounded-full", active && "bg-white")}>
+              <span
+                className={cn("grid h-6 w-6 place-items-center rounded-full", active && "bg-white")}
+              >
                 <PlatformIcon platform={p.id} className="h-3.5 w-3.5" />
               </span>
               <span className="hidden 2xl:inline">{p.label}</span>
-              <span className={cn("tabular-nums", active ? "text-white/70" : "text-slate")}>{n}</span>
+              <span className={cn("tabular-nums", active ? "text-white/70" : "text-slate")}>
+                {n}
+              </span>
             </button>
           );
         })}
@@ -300,7 +287,11 @@ export function ApprovalRoom({ company, posts, highlights, snapshot, onDecide, o
         <div className="mx-auto flex h-full max-w-[1560px] items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-ink text-[12px] font-bold uppercase text-white ring-2 ring-coral/40 ring-offset-2">
-              {logo ? <img src={logo} alt="" className="h-full w-full object-cover" /> : company.name.slice(0, 2)}
+              {logo ? (
+                <img src={logo} alt="" className="h-full w-full object-cover" />
+              ) : (
+                company.name.slice(0, 2)
+              )}
             </span>
             <div className="min-w-0 leading-tight">
               <p className="truncate text-[15px] font-semibold text-ink">{company.name}</p>
@@ -344,7 +335,9 @@ export function ApprovalRoom({ company, posts, highlights, snapshot, onDecide, o
             {snapshot && snapshot.followers != null && (
               <span className="hidden items-center gap-1.5 rounded-full bg-canvas px-3 py-1.5 text-[12px] text-ink-2 xl:inline-flex">
                 <Users className="h-3.5 w-3.5" />
-                <strong className="font-semibold text-ink">{formatCount(snapshot.followers)}</strong>{" "}
+                <strong className="font-semibold text-ink">
+                  {formatCount(snapshot.followers)}
+                </strong>{" "}
                 followers
               </span>
             )}
@@ -378,7 +371,9 @@ export function ApprovalRoom({ company, posts, highlights, snapshot, onDecide, o
                   </div>
                   <div className="max-h-72 overflow-y-auto overscroll-contain p-1.5">
                     {postedItems.length === 0 ? (
-                      <p className="px-4 py-8 text-center text-[13px] text-slate">Nothing published yet.</p>
+                      <p className="px-4 py-8 text-center text-[13px] text-slate">
+                        Nothing published yet.
+                      </p>
                     ) : (
                       postedItems.map((p) => (
                         <a
@@ -433,10 +428,14 @@ export function ApprovalRoom({ company, posts, highlights, snapshot, onDecide, o
               onClick={() => setMobilePane(id)}
               className={cn(
                 "flex h-9 items-center justify-center gap-1.5 rounded-full text-[13px] font-semibold transition-colors",
-                mobilePane === id ? "bg-white text-ink shadow-[0_2px_10px_-3px_rgba(34,34,34,0.25)]" : "text-ink-2",
+                mobilePane === id
+                  ? "bg-white text-ink shadow-[0_2px_10px_-3px_rgba(34,34,34,0.25)]"
+                  : "text-ink-2",
               )}
             >
-              {id === "phone" ? "Feed preview" : `Review${platformPending ? ` · ${platformPending}` : ""}`}
+              {id === "phone"
+                ? "Feed preview"
+                : `Review${platformPending ? ` · ${platformPending}` : ""}`}
             </button>
           ))}
         </div>
@@ -483,7 +482,11 @@ export function ApprovalRoom({ company, posts, highlights, snapshot, onDecide, o
                   : "Nothing waiting here. Nice work."}
               </p>
             </div>
-            <div role="group" aria-label="Show" className="flex max-w-full gap-1 overflow-x-auto rounded-full bg-[#EDEBE6] p-1 [scrollbar-width:none]">
+            <div
+              role="group"
+              aria-label="Show"
+              className="flex max-w-full gap-1 overflow-x-auto rounded-full bg-[#EDEBE6] p-1 [scrollbar-width:none]"
+            >
               {FILTERS.map((f) => {
                 const n =
                   f.id === "all"
@@ -498,12 +501,21 @@ export function ApprovalRoom({ company, posts, highlights, snapshot, onDecide, o
                     onClick={() => setFilter(f.id)}
                     className={cn(
                       "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-[background-color,color,box-shadow]",
-                      on ? "bg-white text-ink shadow-[0_2px_10px_-3px_rgba(34,34,34,0.25)]" : "text-ink-2 hover:text-ink",
+                      on
+                        ? "bg-white text-ink shadow-[0_2px_10px_-3px_rgba(34,34,34,0.25)]"
+                        : "text-ink-2 hover:text-ink",
                     )}
                   >
-                    {f.id !== "all" && <span className={cn("h-2 w-2 rounded-full", ROOM_STATUS[f.id]?.bar)} />}
+                    {f.id !== "all" && (
+                      <span className={cn("h-2 w-2 rounded-full", ROOM_STATUS[f.id]?.bar)} />
+                    )}
                     {f.id === "pending" ? "Waiting" : f.label}
-                    <span className={cn("rounded-full px-1.5 text-[11px] tabular-nums", on ? "bg-coral-soft text-coral-text" : "bg-black/5")}>
+                    <span
+                      className={cn(
+                        "rounded-full px-1.5 text-[11px] tabular-nums",
+                        on ? "bg-coral-soft text-coral-text" : "bg-black/5",
+                      )}
+                    >
                       {n}
                     </span>
                   </button>
@@ -521,215 +533,88 @@ export function ApprovalRoom({ company, posts, highlights, snapshot, onDecide, o
             </div>
           )}
 
-          {/* Review card */}
-          {selected && st ? (
-            <div
-              key={`studio-${platform}-${selected.id}`}
-              className="animate-platform-in overflow-hidden rounded-[24px] border border-[#ECEBE7] bg-white"
-            >
-              <div className="flex items-center justify-between gap-2 px-5 pb-0 pt-4">
-                <div className="flex items-center gap-2 text-[13px] text-slate">
-                  <span className="font-semibold text-ink">
-                    Post {Math.max(1, selectedIndex + 1)} of {Math.max(1, filtered.length)}
-                  </span>
-                  <span aria-hidden>·</span>
-                  <span className="capitalize">{selected.post_type}</span>
-                  <span className={cn("ml-1 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold", st.chip)}>
-                    <span className={cn("h-1.5 w-1.5 rounded-full", st.bar)} />
-                    {st.label}
-                  </span>
-                </div>
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => step(-1)}
-                    disabled={selectedIndex <= 0}
-                    className="grid h-9 w-9 place-items-center rounded-full border border-[#E4E2DD] text-ink-2 transition-colors hover:bg-ink hover:text-white disabled:pointer-events-none disabled:opacity-35"
-                    aria-label="Previous post"
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => step(1)}
-                    disabled={selectedIndex >= filtered.length - 1}
-                    className="grid h-9 w-9 place-items-center rounded-full border border-[#E4E2DD] text-ink-2 transition-colors hover:bg-ink hover:text-white disabled:pointer-events-none disabled:opacity-35"
-                    aria-label="Next post"
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-5 p-5 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
-                <button
-                  type="button"
-                  onClick={() => setDetailOpen(true)}
-                  className="group relative mx-auto aspect-[4/5] w-full max-w-[340px] overflow-hidden rounded-[20px] bg-canvas xl:max-w-none"
-                  aria-label="Open the post full size"
-                >
-                  <Media post={selected} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
-                  <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-[12px] font-semibold text-ink opacity-0 shadow-[var(--shadow-card)] transition-opacity group-hover:opacity-100">
-                    <Maximize2 className="h-3.5 w-3.5" /> View full size
-                  </span>
-                </button>
-
-                <div className="flex min-w-0 flex-col gap-4">
-                  <div>
-                    <p className="mb-1.5 text-[13px] font-medium text-ink-2">Caption</p>
-                    <p className="max-h-44 overflow-y-auto whitespace-pre-line rounded-[16px] bg-canvas p-3.5 text-[14px] leading-relaxed text-ink">
-                      {selected.caption || <span className="text-slate">No caption</span>}
-                    </p>
-                  </div>
-
-                  {selected.scheduled_at && (
-                    <p className="flex items-center gap-2 rounded-[14px] bg-[#EAF0FC] px-3.5 py-2.5 text-[13px] text-[#2349A3]">
-                      <Clock className="h-4 w-4" /> Planned for {formatPostedAt(selected.scheduled_at)}
-                    </p>
-                  )}
-
-                  {selected.status === "posted" ? (
-                    <div className="rounded-[18px] bg-[#EAF0FC] p-4">
-                      <p className="flex items-center gap-2 text-[15px] font-semibold text-[#2349A3]">
-                        <BadgeCheck className="h-5 w-5" /> This post is live
-                      </p>
-                      {selected.posted_at && (
-                        <p className="mt-1 text-[13px] text-[#2349A3]/80">
-                          {formatPostedAt(selected.posted_at)} · {postedAgo(selected.posted_at)}
-                        </p>
-                      )}
-                      {selected.post_url && (
-                        <a
-                          href={selected.post_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="mt-3 inline-flex h-10 items-center gap-1.5 rounded-full bg-[#2349A3] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#1b3a85]"
-                        >
-                          <ExternalLink className="h-4 w-4" /> Open the live post
-                        </a>
-                      )}
-                    </div>
-                  ) : (
-                    <div>
-                      <label htmlFor="client-note" className="mb-1.5 block text-[13px] font-medium text-ink-2">
-                        Note for your studio
-                      </label>
-                      <div className="mb-2 flex flex-wrap gap-1.5">
-                        {QUICK_CHIPS.map((c) => (
-                          <button
-                            key={c}
-                            type="button"
-                            onClick={() => setNote((n) => (n ? `${n}, ${c}` : c))}
-                            className="h-8 rounded-full border border-[#E4E2DD] px-3 text-[12px] font-medium text-ink-2 transition-colors hover:border-coral hover:bg-coral-soft hover:text-coral-text"
-                          >
-                            + {c}
-                          </button>
-                        ))}
-                      </div>
-                      <textarea
-                        id="client-note"
-                        value={note}
-                        onChange={(e) => setNote(e.target.value)}
-                        rows={3}
-                        placeholder="Optional for approval, needed to ask for changes"
-                        className="w-full resize-none rounded-[16px] border border-mist bg-[#FAFAF8] px-3.5 py-3 text-[14px] text-ink outline-none transition-[border-color,background-color,box-shadow] placeholder:text-slate focus:border-ink focus:bg-white focus:shadow-[0_0_0_4px_rgba(34,34,34,0.06)]"
-                      />
-                    </div>
-                  )}
-
-                  {selected.status !== "posted" && (
-                    <div className="mt-auto flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => decide("approved")}
-                        className="group inline-flex h-14 min-w-[160px] flex-1 items-center justify-between gap-3 rounded-full bg-success-ink pl-6 pr-1.5 text-[16px] font-semibold text-white shadow-[0_14px_28px_-14px_rgba(17,104,63,0.8)] transition-[background-color,transform] hover:bg-[#0c5432] active:scale-[0.98] disabled:opacity-50"
-                      >
-                        {selected.status === "approved" ? "Approved" : "Approve"}
-                        <span className="grid h-11 w-11 place-items-center rounded-full bg-white text-success-ink transition-transform duration-300 group-hover:rotate-[-8deg] group-hover:scale-105">
-                          <Check className="h-5 w-5" strokeWidth={3} />
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => decide("rejected")}
-                        title={!note.trim() ? "Add a note first" : undefined}
-                        className="inline-flex h-14 min-w-[160px] flex-1 items-center justify-center gap-2 rounded-full bg-[#F0EEEA] px-5 text-[15px] font-semibold text-ink transition-colors hover:bg-danger-soft hover:text-danger-ink disabled:opacity-50"
-                      >
-                        <Pencil className="h-4 w-4" /> Ask for changes
-                      </button>
-                    </div>
-                  )}
-
-                  <div className="flex items-center justify-between text-[12px] text-slate">
-                    <span className="inline-flex items-center gap-1.5">
-                      <Clock className="h-3.5 w-3.5" />
-                      {selected.decided_at
-                        ? `Last decision ${postedAgo(selected.decided_at)}`
-                        : "Waiting for your review"}
-                    </span>
-                    <span className="hidden items-center gap-1 sm:inline-flex">
-                      <Lock className="h-3.5 w-3.5" /> Private to you and your studio
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="rounded-[24px] border border-[#ECEBE7] bg-white px-6 py-14 text-center">
-              <p className="font-display text-xl text-ink">Nothing to review here</p>
-              <p className="mt-1 text-[14px] text-slate">
-                No {filter !== "all" ? (ROOM_STATUS[filter]?.label ?? filter).toLowerCase() : ""} {platformLabel} posts right now.
-              </p>
-            </div>
-          )}
-
-          {/* Queue */}
+          {/* Posts grid */}
           <div
-            key={`queue-${platform}-${filter}`}
+            key={`grid-${platform}-${filter}-${group}`}
             className="animate-platform-in rounded-[24px] border border-[#ECEBE7] bg-white p-4 sm:p-5"
           >
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <p className="text-[15px] font-semibold text-ink">
-                {platformLabel} queue <span className="font-normal text-slate">({filtered.length})</span>
-              </p>
-              <div className="flex flex-wrap items-center gap-3 text-[12px] text-ink-2">
-                {(["pending", "approved", "rejected", "posted"] as const).map((k) => (
-                  <span key={k} className="inline-flex items-center gap-1.5">
-                    <span className={cn("h-2 w-2 rounded-full", ROOM_STATUS[k].bar)} /> {ROOM_STATUS[k].label}
-                  </span>
-                ))}
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div
+                role="group"
+                aria-label="Format"
+                className="inline-flex gap-1 rounded-full bg-[#EDEBE6] p-1"
+              >
+                {GROUPS.map((g) => {
+                  const n = platformPosts.filter((p) => inGroup(p, g.id)).length;
+                  const on = group === g.id;
+                  return (
+                    <button
+                      key={g.id}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => setGroup(g.id)}
+                      className={cn(
+                        "inline-flex h-10 items-center gap-2 rounded-full px-4 text-[14px] font-medium transition-[background-color,color,box-shadow]",
+                        on
+                          ? "bg-white text-ink shadow-[0_2px_10px_-3px_rgba(34,34,34,0.25)]"
+                          : "text-ink-2 hover:text-ink",
+                      )}
+                    >
+                      {g.label}
+                      <span
+                        className={cn(
+                          "rounded-full px-1.5 text-[12px] tabular-nums",
+                          on ? "bg-coral-soft text-coral-text" : "text-slate",
+                        )}
+                      >
+                        {n}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
+              <p className="text-[13px] text-slate">Tap a post to review it</p>
             </div>
             {filtered.length === 0 ? (
-              <p className="py-8 text-center text-[13px] text-slate">No posts in this filter.</p>
+              <p className="py-12 text-center text-[14px] text-slate">No {group} here yet.</p>
             ) : (
-              <div className="grid grid-cols-4 gap-2.5 sm:grid-cols-6 xl:grid-cols-8">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
                 {filtered.map((p, i) => {
-                  const ps = ROOM_STATUS[p.status] ?? ROOM_STATUS.pending;
-                  const on = selected?.id === p.id;
+                  const ps = ROOM_STATUS[p.status] ?? ROOM_STATUS.pending!;
                   return (
                     <button
                       key={p.id}
                       type="button"
-                      onClick={() => setSelectedId(p.id)}
-                      onDoubleClick={() => {
+                      onClick={() => {
                         setSelectedId(p.id);
                         setDetailOpen(true);
                       }}
                       aria-label={`Post ${i + 1}, ${ps.label}`}
-                      aria-pressed={on}
                       className={cn(
-                        "group relative aspect-square overflow-hidden rounded-[14px] transition-[box-shadow,transform] duration-200",
-                        on ? "ring-[3px] ring-ink ring-offset-2" : "hover:-translate-y-0.5",
+                        "group relative aspect-square overflow-hidden rounded-[18px] ring-2 ring-offset-2 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_34px_-18px_rgba(34,34,34,0.55)]",
+                        ps.ring,
                       )}
                     >
-                      <Media post={p} className="h-full w-full object-cover" />
-                      <span className="absolute left-1.5 top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-white/95 px-1 text-[10px] font-bold text-ink">
-                        {i + 1}
+                      <Media
+                        post={p}
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                      />
+                      <span className="absolute left-2.5 top-2.5 rounded-full bg-white/95 px-2.5 py-0.5 text-[12px] font-semibold capitalize text-ink">
+                        {p.post_type}
                       </span>
-                      <span className={cn("absolute bottom-1.5 right-1.5 h-3 w-3 rounded-full ring-2 ring-white", ps.bar)} />
+                      <span
+                        className={cn(
+                          "absolute bottom-2.5 left-2.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold",
+                          ps.chip,
+                        )}
+                      >
+                        {ps.label}
+                      </span>
+                      {p.status === "pending" && (
+                        <span className="absolute inset-x-2.5 bottom-2.5 hidden h-9 items-center justify-center rounded-full bg-ink text-[13px] font-semibold text-white group-hover:flex">
+                          Review
+                        </span>
+                      )}
                     </button>
                   );
                 })}
@@ -742,6 +627,7 @@ export function ApprovalRoom({ company, posts, highlights, snapshot, onDecide, o
       {/* ---------- Desktop post viewer (modal) ---------- */}
       {detailOpen && selected && (
         <PostViewer
+          company={company}
           post={selected}
           index={selectedIndex}
           total={filtered.length}
@@ -768,8 +654,15 @@ export function ApprovalRoom({ company, posts, highlights, snapshot, onDecide, o
               <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-mist" />
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-[13px]">
-                  <span className="font-semibold text-ink">Post {Math.max(1, selectedIndex + 1)}</span>
-                  <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold", st.chip)}>
+                  <span className="font-semibold text-ink">
+                    Post {Math.max(1, selectedIndex + 1)}
+                  </span>
+                  <span
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold",
+                      st.chip,
+                    )}
+                  >
                     <span className={cn("h-1.5 w-1.5 rounded-full", st.bar)} />
                     {st.label}
                   </span>
@@ -786,19 +679,22 @@ export function ApprovalRoom({ company, posts, highlights, snapshot, onDecide, o
             </div>
 
             <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-5 pb-4">
-              <div className="flex items-start gap-3">
-                <span className="h-24 w-20 shrink-0 overflow-hidden rounded-[14px] bg-canvas">
-                  <Media post={selected} className="h-full w-full object-cover" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-1.5 text-[12px] capitalize text-slate">
-                    <PlatformIcon platform={selected.platform} className="h-3.5 w-3.5" />
-                    {selected.post_type}
-                  </p>
-                  <p className="mt-1 max-h-28 overflow-y-auto whitespace-pre-line text-[14px] leading-relaxed text-ink">
-                    {selected.caption || <span className="text-slate">No caption</span>}
-                  </p>
-                </div>
+              {/* the post at its real format: square, portrait or vertical */}
+              <div className="grid place-items-center overflow-hidden rounded-[18px] bg-[#111]">
+                <Media
+                  post={selected}
+                  controls
+                  className="block max-h-[52dvh] w-auto max-w-full object-contain"
+                />
+              </div>
+              <div>
+                <p className="flex items-center gap-1.5 text-[12px] capitalize text-slate">
+                  <PlatformIcon platform={selected.platform} className="h-3.5 w-3.5" />
+                  {selected.post_type}
+                </p>
+                <p className="mt-1 max-h-28 overflow-y-auto whitespace-pre-line text-[14px] leading-relaxed text-ink">
+                  {selected.caption || <span className="text-slate">No caption</span>}
+                </p>
               </div>
 
               {selected.status !== "posted" && (
@@ -858,7 +754,9 @@ export function ApprovalRoom({ company, posts, highlights, snapshot, onDecide, o
                     <ExternalLink className="h-4 w-4" /> Open the live post
                   </a>
                 ) : (
-                  <p className="text-center text-[13px] text-slate">This post is live on {selected.platform}.</p>
+                  <p className="text-center text-[13px] text-slate">
+                    This post is live on {selected.platform}.
+                  </p>
                 )}
               </div>
             )}
@@ -869,9 +767,29 @@ export function ApprovalRoom({ company, posts, highlights, snapshot, onDecide, o
   );
 }
 
-const ROOM_STATUS: Record<string, { label: string; chip: string; bar: string }> = {
-  pending: { label: "Waiting", chip: "bg-pending-soft text-pending-ink", bar: "bg-pending" },
-  approved: { label: "Approved", chip: "bg-success-soft text-success-ink", bar: "bg-success" },
-  rejected: { label: "Changes", chip: "bg-danger-soft text-danger-ink", bar: "bg-[#D9435F]" },
-  posted: { label: "Posted", chip: "bg-[#EAF0FC] text-[#2349A3]", bar: "bg-[#3567D6]" },
+const ROOM_STATUS: Record<string, { label: string; chip: string; bar: string; ring: string }> = {
+  pending: {
+    label: "Waiting",
+    chip: "bg-pending-soft text-pending-ink",
+    bar: "bg-pending",
+    ring: "ring-pending/60",
+  },
+  approved: {
+    label: "Approved",
+    chip: "bg-success-soft text-success-ink",
+    bar: "bg-success",
+    ring: "ring-success/70",
+  },
+  rejected: {
+    label: "Changes",
+    chip: "bg-danger-soft text-danger-ink",
+    bar: "bg-[#D9435F]",
+    ring: "ring-[#D9435F]/60",
+  },
+  posted: {
+    label: "Posted",
+    chip: "bg-[#EAF0FC] text-[#2349A3]",
+    bar: "bg-[#3567D6]",
+    ring: "ring-[#3567D6]/60",
+  },
 };
