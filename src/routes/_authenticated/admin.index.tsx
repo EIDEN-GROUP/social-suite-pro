@@ -5,6 +5,16 @@ import { pillClass, PillKnob } from "@/components/twino/split-cta";
 import { Plus } from "lucide-react";
 import { Building2 } from "lucide-react";
 import { EmptyState } from "@/components/admin/IconBox";
+import { Modal, M_FIELD, M_LABEL, M_SOFT } from "@/components/admin/Modal";
+import { cn } from "@/lib/utils";
+
+const slugify = (v: string) =>
+  v
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -161,7 +171,7 @@ export function AdminHome({ view }: { view: "dashboard" | "clients" }) {
                   onClick={() => setShowNew(true)}
                   className={pillClass("ink", "md", "shrink-0")}
                 >
-                  <span className="tw-pill-label relative whitespace-nowrap">New company</span>
+                  <span className="tw-pill-label relative whitespace-nowrap">New client</span>
                   <PillKnob tone="ink" size="md" icon={Plus} />
                 </button>
               </div>
@@ -234,75 +244,88 @@ export function AdminHome({ view }: { view: "dashboard" | "clients" }) {
       </div>
 
       {showNew && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 p-4"
-          onClick={() => setShowNew(false)}
-        >
-          <form
-            onSubmit={createCompany}
-            className="w-full max-w-md rounded bg-background p-6"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <p className="text-xs uppercase tracking-widest text-muted-foreground">New company</p>
-            <h2 className="font-display text-3xl">Create a workspace</h2>
-            <div className="mt-6 space-y-4 text-sm">
-              <Field
-                label="Brand name"
-                value={form.name}
-                onChange={(v) => setForm({ ...form, name: v })}
-                required
-              />
-              <Field
-                label="URL slug"
-                value={form.slug}
-                onChange={(v) => setForm({ ...form, slug: v })}
-                required
-                placeholder="acme"
-              />
-              <label className="flex items-center justify-between">
-                <span className="text-xs uppercase tracking-widest text-muted-foreground">
-                  Accent color
+        <Modal
+          onClose={() => setShowNew(false)}
+          locked={busy}
+          size="sm"
+          icon={Building2}
+          eyebrow="New client"
+          title="Create a workspace"
+          footer={
+            <>
+              <button type="button" onClick={() => setShowNew(false)} className={M_SOFT}>
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="new-client"
+                disabled={busy}
+                className={pillClass("coral", "md", "flex-1")}
+              >
+                <span className="tw-pill-label relative whitespace-nowrap">
+                  {busy ? "Creating…" : "Create workspace"}
                 </span>
+                <PillKnob tone="coral" size="md" icon={Plus} busy={busy} />
+              </button>
+            </>
+          }
+        >
+          <form id="new-client" onSubmit={createCompany} className="space-y-4">
+            <label className="block">
+              <span className={M_LABEL}>Brand name</span>
+              <input
+                required
+                autoFocus
+                value={form.name}
+                onChange={(e) => {
+                  const name = e.target.value;
+                  const auto = form.slug === slugify(form.name);
+                  setForm({ ...form, name, slug: auto ? slugify(name) : form.slug });
+                }}
+                placeholder="Atelier Nacre"
+                className={cn(M_FIELD, "h-12")}
+              />
+            </label>
+            <label className="block">
+              <span className={M_LABEL}>Review link</span>
+              <span className="flex h-12 items-center rounded-[14px] border border-mist bg-[#FAFAF8] pl-3.5 transition-[border-color,box-shadow] focus-within:border-ink focus-within:bg-white focus-within:shadow-[0_0_0_4px_rgba(34,34,34,0.06)]">
+                <span className="font-mono text-[13px] text-slate">/c/</span>
+                <input
+                  required
+                  value={form.slug}
+                  onChange={(e) => setForm({ ...form, slug: e.target.value })}
+                  placeholder="atelier-nacre"
+                  className="h-full min-w-0 flex-1 bg-transparent pr-3.5 font-mono text-[14px] text-ink outline-none placeholder:text-slate"
+                />
+              </span>
+            </label>
+            <div className="flex items-center justify-between rounded-[14px] bg-canvas px-3.5 py-2.5">
+              <span className="text-[13px] font-medium text-ink-2">Accent colour</span>
+              <label className="relative h-8 w-14 cursor-pointer overflow-hidden rounded-full ring-1 ring-mist">
+                <span className="sr-only">Accent colour</span>
                 <input
                   type="color"
                   value={form.accent_color}
                   onChange={(e) => setForm({ ...form, accent_color: e.target.value })}
-                  className="h-8 w-16"
+                  className="absolute -inset-2 h-12 w-20 cursor-pointer"
                 />
               </label>
-              <div className="border-t editorial-rule pt-4">
-                <p className="mb-3 text-xs uppercase tracking-widest text-muted-foreground">
-                  Client access
-                </p>
-                <Field
-                  label="Client password"
-                  value={form.client_password}
-                  onChange={(v) => setForm({ ...form, client_password: v })}
-                  placeholder="client123"
-                />
-                <p className="mt-2 text-[11px] text-muted-foreground">
-                  Share <span className="font-mono">/c/{form.slug || "slug"}</span> + this password
-                  with your client. They approve without an account.
-                </p>
-              </div>
             </div>
-            <div className="mt-6 flex gap-2">
-              <button disabled={busy} className={pillClass("ink", "md", "flex-1")}>
-                <span className="tw-pill-label relative whitespace-nowrap">
-                  {busy ? "…" : "Create"}
-                </span>
-                <PillKnob tone="ink" size="md" icon={Plus} />
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowNew(false)}
-                className="rounded-sm border editorial-rule px-4 py-2.5 text-sm"
-              >
-                Cancel
-              </button>
-            </div>
+            <label className="block">
+              <span className={M_LABEL}>Client password</span>
+              <input
+                value={form.client_password}
+                onChange={(e) => setForm({ ...form, client_password: e.target.value })}
+                placeholder="client123"
+                className={cn(M_FIELD, "h-12")}
+              />
+              <span className="mt-1.5 block text-[12px] text-slate">
+                Share <span className="font-mono text-ink">/c/{form.slug || "slug"}</span> and this
+                password. Your client approves without an account.
+              </span>
+            </label>
           </form>
-        </div>
+        </Modal>
       )}
     </main>
   );

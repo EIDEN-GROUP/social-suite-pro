@@ -140,7 +140,7 @@ export function DestinationPicker({
       <button
         ref={triggerRef}
         onClick={openPicker}
-        className="inline-flex items-center gap-1.5 rounded-sm border editorial-rule px-2.5 py-1.5 hover:bg-foreground/5"
+        className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#F0EEEA] px-3.5 text-[13px] font-semibold text-ink transition-colors hover:bg-mist"
         title={`Choose the ${label}`}
       >
         <span className="max-w-[10rem] truncate">
@@ -154,45 +154,43 @@ export function DestinationPicker({
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-foreground/50 p-4"
+          className="tw-modal-backdrop fixed inset-0 z-[80] flex items-end justify-center bg-ink/45 backdrop-blur-[3px] sm:items-center sm:p-4"
           onClick={() => !busy && setOpen(false)}
           onKeyDown={onOverlayKeyDown}
         >
           <div
             ref={panelRef}
-            className="max-h-[80vh] w-full max-w-sm overflow-y-auto rounded-lg bg-background shadow-2xl"
+            className="tw-modal max-h-[88vh] w-full overflow-y-auto rounded-t-[28px] bg-white shadow-[0_30px_80px_-20px_rgba(34,34,34,0.45)] sm:max-w-sm sm:rounded-[28px]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="border-b editorial-rule p-4">
-              <p className="text-xs uppercase tracking-widest text-muted-foreground">
-                Choose {label}
-              </p>
-              <h3 id={titleId} className="font-display text-xl">
+            <div className="px-6 pb-3 pt-6">
+              <p className="text-[13px] text-slate">Choose {label}</p>
+              <h3 id={titleId} className="font-display text-[1.45rem] leading-tight text-ink">
                 Publishing destination
               </h3>
             </div>
 
             {loading ? (
-              <p className="p-6 text-sm text-muted-foreground">Loading...</p>
+              <div className="space-y-2 px-6 pb-4">{[0, 1, 2].map((i) => <div key={i} className="h-14 animate-pulse rounded-[16px] bg-canvas" />)}</div>
             ) : (
               <>
                 {items.length === 0 ? (
-                  <p className="px-4 pt-4 text-sm text-muted-foreground">{emptyHint(platform)}</p>
+                  <p className="mx-6 rounded-[14px] bg-canvas px-3.5 py-3 text-[13px] text-ink-2">{emptyHint(platform)}</p>
                 ) : (
-                  <ul className="divide-y editorial-rule">
+                  <ul className="space-y-2 px-6">
                     {items.map((d) => (
                       <li key={d.id}>
                         <button
                           disabled={busy}
                           onClick={() => choose(d)}
-                          className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-foreground/[0.03] disabled:opacity-50"
+                          className={`flex w-full items-center justify-between gap-3 rounded-[16px] border px-3.5 py-3 text-left transition-colors disabled:opacity-50 ${selected === d.id ? "border-ink bg-white" : "border-mist bg-[#FAFAF8] hover:border-ink/30"}`}
                         >
                           <span className="min-w-0">
-                            <span className="block truncate text-sm font-medium">{d.name}</span>
-                            <span className="block text-[11px] text-muted-foreground">{d.id}</span>
+                            <span className="block truncate text-[14px] font-semibold text-ink">{d.name}</span>
+                            <span className="block truncate font-mono text-[11px] text-slate">{d.id}</span>
                           </span>
                           {selected === d.id && (
-                            <Check className="h-4 w-4 shrink-0 text-emerald-600" />
+                            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-success-ink text-white"><Check className="h-3.5 w-3.5" strokeWidth={3} /></span>
                           )}
                         </button>
                       </li>
@@ -201,10 +199,10 @@ export function DestinationPicker({
                 )}
 
                 {manualEnabled && (
-                  <div className="border-t editorial-rule p-4">
+                  <div className="mx-6 mt-4 rounded-[18px] border border-mist p-4">
                     <label
                       htmlFor="manual-destination"
-                      className="text-[11px] uppercase tracking-widest text-muted-foreground"
+                      className="text-[13px] font-semibold text-ink"
                     >
                       Or enter it manually
                     </label>
@@ -214,7 +212,7 @@ export function DestinationPicker({
                         value={manual}
                         onChange={(e) => setManual(e.target.value)}
                         placeholder="e.g. 2414183"
-                        className="min-w-0 flex-1 rounded-sm border editorial-rule bg-transparent px-2.5 py-1.5 text-sm outline-none focus:border-foreground/40"
+                        className="h-11 min-w-0 flex-1 rounded-[14px] border border-mist bg-[#FAFAF8] px-3.5 text-[14px] outline-none focus:border-ink focus:bg-white"
                       />
                       <button
                         type="button"
@@ -236,23 +234,23 @@ export function DestinationPicker({
                       </button>
                     </div>
                     {platform === "linkedin" && manual.trim() && (
-                      <p className="mt-2 text-[11px] text-muted-foreground">
+                      <p className="mt-2 text-[12px] text-slate">
                         Will save as {normalizeLinkedInAuthor(manual.trim()).urn}
                       </p>
                     )}
                     {manualHint && (
-                      <p className="mt-2 text-[11px] text-muted-foreground">{manualHint}</p>
+                      <p className="mt-2 text-[12px] text-slate">{manualHint}</p>
                     )}
                   </div>
                 )}
               </>
             )}
 
-            <div className="border-t editorial-rule p-3 text-right">
+            <div className="mt-5 flex justify-end border-t border-[#F0EFEB] bg-[#FCFCFB] px-6 py-4">
               <button
                 onClick={() => setOpen(false)}
                 disabled={busy}
-                className="rounded-sm border editorial-rule px-3 py-1.5 text-sm hover:bg-foreground/5 disabled:opacity-50"
+                className="inline-flex h-11 items-center rounded-full bg-[#F0EEEA] px-5 text-[14px] font-semibold text-ink transition-colors hover:bg-mist disabled:opacity-50"
               >
                 Cancel
               </button>

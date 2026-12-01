@@ -612,16 +612,16 @@ function ConnectPage() {
           role="dialog"
           aria-modal="true"
           aria-labelledby={connectingTitleId}
-          className="fixed inset-0 z-[90] flex items-center justify-center bg-foreground/50 p-4 backdrop-blur-sm"
+          className="tw-modal-backdrop fixed inset-0 z-[90] flex items-end justify-center bg-ink/45 backdrop-blur-[3px] sm:items-center sm:p-4"
           onKeyDown={(e) => {
             if (e.key === "Escape") cancelConnect();
           }}
         >
-          <div className="w-full max-w-sm rounded-lg border editorial-rule bg-background p-6 shadow-2xl">
+          <div className="tw-modal w-full rounded-t-[28px] bg-white p-6 shadow-[0_30px_80px_-20px_rgba(34,34,34,0.45)] sm:max-w-sm sm:rounded-[28px]">
             <div className="flex items-start justify-between">
               <span
                 id={connectingTitleId}
-                className="text-xs uppercase tracking-widest text-muted-foreground"
+                className="text-[13px] font-medium text-slate"
               >
                 Connecting
               </span>
@@ -630,7 +630,7 @@ function ConnectPage() {
                 ref={cancelRef}
                 onClick={cancelConnect}
                 aria-label="Cancel"
-                className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/5"
+                className="grid h-10 w-10 place-items-center rounded-full bg-canvas text-ink-2 transition-colors hover:bg-mist hover:text-ink"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -664,9 +664,9 @@ function ConnectPage() {
                 </div>
               ) : (
                 <div className="mt-4 flex items-center gap-3">
-                  <Loader2 className="h-5 w-5 animate-spin text-foreground/60" />
+                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-coral-soft"><Loader2 className="h-5 w-5 animate-spin text-coral-text" /></span>
                   <div className="min-w-0">
-                    <p className="truncate font-display text-xl">
+                    <p className="truncate font-display text-[1.45rem] text-ink">
                       {PLATFORMS.find((p) => p.id === connecting)?.label}
                     </p>
                     <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
@@ -676,7 +676,7 @@ function ConnectPage() {
                 </div>
               )}
             </div>
-            <p className="mt-4 flex items-center gap-1.5 border-t editorial-rule pt-3 text-[11px] text-muted-foreground">
+            <p className="mt-5 flex items-center gap-1.5 rounded-[14px] bg-canvas px-3.5 py-2.5 text-[12px] text-ink-2">
               <Lock className="h-3 w-3" /> Tokens are stored securely on the server, never in the
               browser.
             </p>

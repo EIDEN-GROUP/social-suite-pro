@@ -141,7 +141,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="pb-20 lg:pb-4 lg:pl-[72px] lg:pr-4 lg:pt-16 xl:pl-[248px]">
         <div
           key={path}
-          className="tw-page-in min-h-[calc(100vh-56px)] bg-[#FAFAF8] lg:min-h-[calc(100vh-80px)] lg:rounded-[24px] lg:border lg:border-[#E4E2DC]"
+          className="tw-page-in min-h-[calc(100vh-56px)] bg-white lg:min-h-[calc(100vh-80px)] lg:rounded-[24px] lg:border lg:border-[#E4E2DC]"
         >
           {children}
         </div>

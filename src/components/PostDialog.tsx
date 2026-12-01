@@ -1,6 +1,16 @@
 import { useState } from "react";
 import { pillClass, PillKnob } from "@/components/twino/split-cta";
-import { Check, Plus } from "lucide-react";
+import {
+  Check,
+  ExternalLink,
+  ImagePlus,
+  MessageSquareText,
+  RefreshCw,
+  Trash2,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { ChoiceChips, M_DANGER, M_FIELD, M_LABEL, M_SOFT, Modal } from "@/components/admin/Modal";
+import { PlatformIcon } from "@/components/social/PlatformBadge";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import type { Post, PostType } from "@/lib/types";
@@ -144,184 +154,180 @@ export function PostDialog({ post, mode, open, onClose, onChanged, onDecide }: P
     onClose();
   }
 
+  const st = STATUS[post.status] ?? STATUS.pending;
+
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 p-4"
-      onClick={onClose}
-    >
-      <div
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-md bg-background shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="border-b editorial-rule p-4">
-          <p className="text-xs uppercase tracking-widest text-muted-foreground">
-            {post.platform} · {type}
-          </p>
-          <h3 className="font-display text-2xl">Review</h3>
-        </div>
-        {mediaUrl && (
-          <div className="relative bg-foreground/5">
-            {mediaType === "video" ? (
-              <video
-                src={mediaUrl}
-                className="max-h-[40vh] w-full object-contain"
-                controls
-                playsInline
-              />
-            ) : (
-              <img src={mediaUrl} className="max-h-[40vh] w-full object-contain" />
-            )}
-            {mode === "admin" && (
-              <label className="absolute bottom-2 right-2 cursor-pointer rounded-sm border editorial-rule bg-background/90 px-3 py-1.5 text-xs font-medium shadow hover:bg-background">
-                <input
-                  type="file"
-                  accept="image/*,video/*"
-                  className="hidden"
-                  onChange={(e) => e.target.files?.[0] && replaceMedia(e.target.files[0])}
-                />
-                {busy ? "Uploading…" : "Replace media"}
-              </label>
-            )}
-          </div>
-        )}
-        {extra.length > 0 && (
-          <div className="flex gap-2 overflow-x-auto border-t editorial-rule bg-foreground/5 p-2">
-            {extra.map((u) => (
-              <div key={u} className="relative shrink-0">
-                <img src={u} className="h-16 w-16 rounded object-cover" />
-                {mode === "admin" && (
-                  <button
-                    onClick={() => removeExtra(u)}
-                    className="absolute -right-1 -top-1 rounded-full bg-background p-0.5 shadow"
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-        <div className="space-y-4 p-4">
-          {mode === "admin" ? (
-            <>
-              <label className="block">
-                <span className="text-xs uppercase tracking-widest text-muted-foreground">
-                  Post type
-                </span>
-                <select
-                  value={type}
-                  onChange={(e) => setType(e.target.value as PostType)}
-                  className="mt-1 w-full rounded border editorial-rule bg-transparent p-2 text-sm"
-                >
-                  {POST_TYPES.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block">
-                <span className="text-xs uppercase tracking-widest text-muted-foreground">
-                  Caption
-                </span>
-                <textarea
-                  value={caption}
-                  onChange={(e) => setCaption(e.target.value)}
-                  rows={3}
-                  className="mt-1 w-full rounded border editorial-rule bg-transparent p-2 text-sm"
-                />
-              </label>
-              <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-[12px] border border-dashed editorial-rule p-3 text-center text-xs uppercase tracking-widest text-muted-foreground hover:bg-foreground/[0.02]">
-                <input
-                  type="file"
-                  multiple
-                  accept="image/*,video/*"
-                  className="hidden"
-                  onChange={(e) => e.target.files && addCarouselMedia(e.target.files)}
-                />
-                <Plus className="h-4 w-4" strokeWidth={2.5} aria-hidden /> Add carousel media
-              </label>
-            </>
-          ) : (
-            post.caption && <p className="whitespace-pre-line text-sm">{post.caption}</p>
-          )}
-
-          <label className="block">
-            <span className="text-xs uppercase tracking-widest text-muted-foreground">
-              {mode === "client" ? "Comment for the studio" : "Client comment"}
-            </span>
-            <textarea
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-              readOnly={mode === "admin"}
-              rows={3}
-              className="mt-1 w-full rounded border editorial-rule bg-transparent p-2 text-sm"
-              placeholder={mode === "client" ? "Optional - required when rejecting" : "-"}
-            />
-          </label>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-            <span>
-              Status: <strong className="text-foreground">{post.status}</strong>
-            </span>
-            {post.posted_at && <span>Posted: {new Date(post.posted_at).toLocaleString()}</span>}
-            {!post.posted_at && post.decided_at && (
-              <span>{new Date(post.decided_at).toLocaleString()}</span>
-            )}
-          </div>
-          {post.post_url && (
-            <a
-              href={post.post_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="block truncate text-xs text-sky-700 underline-offset-2 hover:underline"
+    <Modal
+      onClose={onClose}
+      locked={busy}
+      size="md"
+      title={mode === "client" ? "Review this post" : "Edit post"}
+      eyebrow={
+        <span className="inline-flex items-center gap-2">
+          <PlatformIcon platform={post.platform} className="h-3.5 w-3.5" />
+          <span className="capitalize">{post.platform === "twitter" ? "X" : post.platform}</span>
+          <span aria-hidden>·</span>
+          <span className="capitalize">{type}</span>
+          <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", st.cls)}>
+            {st.label}
+          </span>
+        </span>
+      }
+      footer={
+        mode === "client" ? (
+          <>
+            <button
+              disabled={busy || !comment.trim()}
+              onClick={() => decide("rejected")}
+              className={cn(M_SOFT, "flex-1")}
+              title={!comment.trim() ? "Add a comment first" : undefined}
             >
-              {post.post_url}
-            </a>
-          )}
-        </div>
-        <div className="flex flex-wrap gap-2 border-t editorial-rule p-4">
-          {mode === "client" ? (
-            <>
-              <button
-                disabled={busy}
-                onClick={() => decide("approved")}
-                className="flex-1 rounded-sm bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
-              >
-                Approve
-              </button>
-              <button
-                disabled={busy || !comment.trim()}
-                onClick={() => decide("rejected")}
-                className="flex-1 rounded-sm bg-rose-600 px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
-              >
-                Reject
-              </button>
-            </>
+              <MessageSquareText className="h-4 w-4" /> Ask for changes
+            </button>
+            <button
+              disabled={busy}
+              onClick={() => decide("approved")}
+              className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-success-ink px-5 text-[15px] font-semibold text-white transition-colors hover:bg-[#0c5432] disabled:opacity-50"
+            >
+              <Check className="h-4 w-4" strokeWidth={3} /> Approve
+            </button>
+          </>
+        ) : (
+          <>
+            <button disabled={busy} onClick={remove} className={M_DANGER}>
+              <Trash2 className="h-4 w-4" /> Delete
+            </button>
+            <span className="flex-1" />
+            <button onClick={onClose} className={M_SOFT}>
+              Close
+            </button>
+            <button disabled={busy} onClick={saveAdmin} className={pillClass("ink", "md")}>
+              <span className="tw-pill-label relative whitespace-nowrap">Save</span>
+              <PillKnob tone="ink" size="md" icon={Check} busy={busy} />
+            </button>
+          </>
+        )
+      }
+    >
+      {mediaUrl && (
+        <div className="relative overflow-hidden rounded-[20px] bg-canvas">
+          {mediaType === "video" ? (
+            <video src={mediaUrl} className="max-h-[42vh] w-full object-contain" controls playsInline />
           ) : (
-            <>
-              <button
-                disabled={busy}
-                onClick={saveAdmin}
-                className={pillClass("ink", "md", "flex-1")}
-              >
-                <span className="tw-pill-label relative whitespace-nowrap">Save</span>
-                <PillKnob tone="ink" size="md" icon={Check} />
-              </button>
-              <button
-                disabled={busy}
-                onClick={remove}
-                className="rounded-sm border editorial-rule px-4 py-2 text-sm"
-              >
-                Delete
-              </button>
-            </>
+            <img src={mediaUrl} alt="" className="max-h-[42vh] w-full object-contain" />
           )}
-          <button onClick={onClose} className="rounded-sm border editorial-rule px-4 py-2 text-sm">
-            Close
-          </button>
+          {mode === "admin" && (
+            <label className="absolute bottom-3 right-3 inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-white/95 px-3.5 text-[13px] font-semibold text-ink shadow-[var(--shadow-card)] transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-ink hover:bg-white">
+              <input
+                type="file"
+                accept="image/*,video/*"
+                className="sr-only"
+                onChange={(e) => e.target.files?.[0] && replaceMedia(e.target.files[0])}
+              />
+              <RefreshCw className={cn("h-3.5 w-3.5", busy && "animate-spin")} />
+              {busy ? "Uploading…" : "Replace"}
+            </label>
+          )}
         </div>
+      )}
+      {extra.length > 0 && (
+        <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+          {extra.map((u) => (
+            <div key={u} className="relative shrink-0">
+              <img src={u} alt="" className="h-16 w-16 rounded-[12px] object-cover" />
+              {mode === "admin" && (
+                <button
+                  onClick={() => removeExtra(u)}
+                  aria-label="Remove from carousel"
+                  className="absolute -right-1.5 -top-1.5 grid h-6 w-6 place-items-center rounded-full bg-white text-ink-2 shadow-[var(--shadow-card)] hover:text-danger-ink"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="mt-5 space-y-4">
+        {mode === "admin" ? (
+          <>
+            <div>
+              <span className={M_LABEL}>Post type</span>
+              <ChoiceChips
+                label="Post type"
+                value={type}
+                onChange={setType}
+                options={POST_TYPES.map((t) => ({ id: t.id, label: t.label }))}
+              />
+            </div>
+            <label className="block">
+              <span className={M_LABEL}>Caption</span>
+              <textarea
+                value={caption}
+                onChange={(e) => setCaption(e.target.value)}
+                rows={4}
+                className={cn(M_FIELD, "resize-none py-3")}
+                placeholder="Write the caption the client will see"
+              />
+            </label>
+            <label className="flex h-12 cursor-pointer items-center justify-center gap-2 rounded-[14px] border-2 border-dashed border-mist text-[14px] font-medium text-ink-2 transition-colors focus-within:border-coral hover:border-coral/50 hover:bg-cream hover:text-ink">
+              <input
+                type="file"
+                multiple
+                accept="image/*,video/*"
+                className="sr-only"
+                onChange={(e) => e.target.files && addCarouselMedia(e.target.files)}
+              />
+              <ImagePlus className="h-4 w-4" aria-hidden /> Add carousel media
+            </label>
+          </>
+        ) : (
+          post.caption && (
+            <p className="whitespace-pre-line text-[15px] leading-relaxed text-ink">{post.caption}</p>
+          )
+        )}
+
+        <label className="block">
+          <span className={M_LABEL}>
+            {mode === "client" ? "Comment for the studio" : "Client comment"}
+          </span>
+          <textarea
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+            readOnly={mode === "admin"}
+            rows={3}
+            className={cn(M_FIELD, "resize-none py-3")}
+            placeholder={mode === "client" ? "Optional, required to ask for changes" : "No comment yet"}
+          />
+        </label>
+
+        {(post.posted_at || post.decided_at || post.post_url) && (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[14px] bg-canvas px-3.5 py-2.5 text-[12px] text-ink-2">
+            {post.posted_at && <span>Posted {new Date(post.posted_at).toLocaleString()}</span>}
+            {!post.posted_at && post.decided_at && (
+              <span>Decided {new Date(post.decided_at).toLocaleString()}</span>
+            )}
+            {post.post_url && (
+              <a
+                href={post.post_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-w-0 items-center gap-1 truncate font-medium text-ink underline-offset-2 hover:underline"
+              >
+                <ExternalLink className="h-3 w-3 shrink-0" /> View live post
+              </a>
+            )}
+          </div>
+        )}
       </div>
-    </div>
+    </Modal>
   );
 }
+
+const STATUS: Record<string, { label: string; cls: string }> = {
+  pending: { label: "Waiting", cls: "bg-pending-soft text-pending-ink" },
+  approved: { label: "Approved", cls: "bg-success-soft text-success-ink" },
+  rejected: { label: "Changes asked", cls: "bg-danger-soft text-danger-ink" },
+  posted: { label: "Posted", cls: "bg-[#EAF0FC] text-[#2349A3]" },
+};

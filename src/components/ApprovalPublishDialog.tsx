@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { CalendarClock, Check, Rocket, X } from "lucide-react";
+import { CalendarClock, Check, Rocket, TriangleAlert } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Modal, M_FIELD, M_LABEL, M_SOFT } from "@/components/admin/Modal";
+import { pillClass, PillKnob } from "@/components/twino/split-cta";
 import type { Company, Post, Platform } from "@/lib/types";
 import { Media } from "@/components/Media";
-import { AccountStatusBadge, PlatformBadge } from "@/components/social/PlatformBadge";
+import { AccountStatusBadge, PlatformIcon } from "@/components/social/PlatformBadge";
 import {
   publishingToast,
   publishingSuccess,
@@ -109,146 +112,133 @@ export function ApprovalPublishDialog({ post, company, onClose, onDismiss }: Pro
   }
 
   return (
-    <div
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-foreground/50 p-4"
-      onClick={onClose}
-    >
-      <div
-        className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-lg bg-background shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-start justify-between border-b editorial-rule p-5">
-          <div className="flex items-center gap-3">
-            <span className="grid h-10 w-10 place-items-center rounded-full bg-emerald-500 text-white">
-              <Check className="h-5 w-5" />
-            </span>
-            <div>
-              <p className="text-[11px] uppercase tracking-widest text-emerald-600">
-                Approval received
-              </p>
-              <h2 className="font-display text-2xl leading-tight">Client approved this post!</h2>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            aria-label="Close"
-            className="text-muted-foreground hover:text-foreground"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        <div className="grid gap-4 p-5 sm:grid-cols-[140px_1fr]">
-          <div className="h-40 overflow-hidden rounded border editorial-rule bg-foreground/5">
-            <Media post={post} className="h-full w-full object-cover" />
-          </div>
-          <div className="space-y-2 text-sm">
-            <Row label="Client" value={company?.name ?? "—"} />
-            <Row label="Platform" value={<PlatformBadge platform={post.platform} />} />
-            <Row label="Approval" value={<span className="text-emerald-600">Approved</span>} />
-            {post.caption && (
-              <p className="line-clamp-3 text-xs text-muted-foreground">{post.caption}</p>
-            )}
-          </div>
-        </div>
-
-        <div className="space-y-4 border-t editorial-rule p-5">
-          {!approvalValid && (
-            <p className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-              The content changed after approval, so this approval is no longer valid.
-            </p>
-          )}
-
-          <label className="block">
-            <span className="text-xs uppercase tracking-widest text-muted-foreground">
-              Publish to account
-            </span>
-            {loading ? (
-              <p className="mt-2 text-sm text-muted-foreground">Loading accounts…</p>
-            ) : accounts.length === 0 ? (
-              <p className="mt-2 rounded border editorial-rule px-3 py-2 text-xs text-muted-foreground">
-                No connected {post.platform} account for this client. Connect one first.
-              </p>
-            ) : (
-              <select
-                value={accountId}
-                onChange={(e) => setAccountId(e.target.value)}
-                className="mt-1.5 w-full rounded border editorial-rule bg-background px-3 py-2 text-sm"
-              >
-                {accounts.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.display_name}
-                    {a.username ? ` (@${a.username})` : ""} —{" "}
-                    {a.can_publish ? "can publish" : "no publish permission"}
-                  </option>
-                ))}
-              </select>
-            )}
-          </label>
-
-          {selected && (
-            <div className="flex flex-wrap items-center gap-2">
-              <AccountStatusBadge status={selected.status} />
-              {!selected.can_publish && (
-                <span className="text-[11px] text-amber-700">
-                  This account lacks the publishing permission.
-                </span>
-              )}
-            </div>
-          )}
-
-          <div className="rounded border editorial-rule p-3">
-            <label className="flex items-center gap-2 text-xs uppercase tracking-widest text-muted-foreground">
-              <CalendarClock className="h-3.5 w-3.5" /> Schedule instead
-            </label>
-            <div className="mt-2 flex gap-2">
-              <input
-                type="datetime-local"
-                value={scheduledFor}
-                onChange={(e) => setScheduledFor(e.target.value)}
-                className="min-w-0 flex-1 rounded border editorial-rule bg-background px-3 py-2 text-sm"
-              />
-              <button
-                type="button"
-                disabled={busy || !selected?.can_publish || !scheduledFor}
-                onClick={runSchedule}
-                className="rounded-sm border editorial-rule px-3 text-xs uppercase tracking-widest hover:bg-foreground/5 disabled:opacity-50"
-              >
-                Schedule
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap gap-2 border-t editorial-rule p-5">
-          <button
-            disabled={busy || !selected?.can_publish}
-            onClick={runPublishNow}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-sm bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
-          >
-            <Rocket className="h-4 w-4" /> {busy ? "Working…" : "Publish Now"}
-          </button>
+    <Modal
+      onClose={onClose}
+      locked={busy}
+      size="md"
+      icon={Check}
+      tone="success"
+      eyebrow="Approval received"
+      title="Your client approved this post"
+      footer={
+        <>
           <button
             disabled={busy}
             onClick={() => {
               onDismiss(post.id);
               onClose();
             }}
-            className="rounded-sm border editorial-rule px-4 py-2.5 text-sm hover:bg-foreground/5"
+            className={M_SOFT}
           >
-            Not Now
+            Not now
           </button>
+          <button
+            disabled={busy || !selected?.can_publish}
+            onClick={runPublishNow}
+            className={pillClass("coral", "md", "flex-1")}
+          >
+            <span className="tw-pill-label relative whitespace-nowrap">
+              {busy ? "Working…" : "Publish now"}
+            </span>
+            <PillKnob tone="coral" size="md" icon={Rocket} busy={busy} />
+          </button>
+        </>
+      }
+    >
+      <div className="flex gap-4 rounded-[20px] bg-canvas p-3">
+        <div className="h-28 w-24 shrink-0 overflow-hidden rounded-[14px] bg-white">
+          <Media post={post} className="h-full w-full object-cover" />
+        </div>
+        <div className="min-w-0 flex-1 py-1">
+          <p className="text-[15px] font-semibold text-ink">{company?.name ?? "Client"}</p>
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-slate">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2 py-0.5 capitalize text-ink">
+              <PlatformIcon platform={post.platform} className="h-3 w-3" />
+              {post.platform === "twitter" ? "X" : post.platform}
+            </span>
+            <span className="rounded-full bg-success-soft px-2 py-0.5 font-semibold text-success-ink">
+              Approved
+            </span>
+          </p>
+          {post.caption && (
+            <p className="mt-2 line-clamp-2 text-[13px] leading-snug text-ink-2">{post.caption}</p>
+          )}
         </div>
       </div>
-    </div>
-  );
-}
 
-function Row({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div className="flex items-center justify-between gap-3">
-      <span className="text-xs uppercase tracking-widest text-muted-foreground">{label}</span>
-      <span className="font-medium">{value}</span>
-    </div>
+      <div className="mt-5 space-y-4">
+        {!approvalValid && (
+          <p className="flex items-start gap-2 rounded-[14px] bg-pending-soft px-3.5 py-3 text-[13px] text-pending-ink">
+            <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+            The content changed after approval, so this approval is no longer valid.
+          </p>
+        )}
+
+        <div>
+          <span className={M_LABEL}>Publish to</span>
+          {loading ? (
+            <div className="h-12 animate-pulse rounded-[14px] bg-canvas" />
+          ) : accounts.length === 0 ? (
+            <p className="rounded-[14px] bg-canvas px-3.5 py-3 text-[13px] text-ink-2">
+              No connected {post.platform} account for this client yet. Connect one first.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {accounts.map((a) => (
+                <button
+                  key={a.id}
+                  type="button"
+                  aria-pressed={accountId === a.id}
+                  onClick={() => setAccountId(a.id)}
+                  className={cn(
+                    "flex w-full items-center gap-3 rounded-[16px] border px-3.5 py-3 text-left transition-colors",
+                    accountId === a.id
+                      ? "border-ink bg-white shadow-[0_0_0_3px_rgba(34,34,34,0.06)]"
+                      : "border-mist bg-[#FAFAF8] hover:border-ink/30",
+                  )}
+                >
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-canvas">
+                    <PlatformIcon platform={a.platform} className="h-4 w-4" />
+                  </span>
+                  <span className="min-w-0 flex-1 leading-tight">
+                    <span className="block truncate text-[14px] font-semibold text-ink">
+                      {a.display_name}
+                    </span>
+                    <span className="block text-[12px] text-slate">
+                      {a.username ? `@${a.username} · ` : ""}
+                      {a.can_publish ? "Can publish" : "No publishing permission"}
+                    </span>
+                  </span>
+                  <AccountStatusBadge status={a.status} />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="rounded-[18px] border border-mist p-4">
+          <span className="flex items-center gap-2 text-[13px] font-semibold text-ink">
+            <CalendarClock className="h-4 w-4 text-coral-text" /> Or schedule it
+          </span>
+          <div className="mt-3 flex gap-2">
+            <input
+              type="datetime-local"
+              aria-label="Publish date and time"
+              value={scheduledFor}
+              onChange={(e) => setScheduledFor(e.target.value)}
+              className={cn(M_FIELD, "h-11 min-w-0 flex-1")}
+            />
+            <button
+              type="button"
+              disabled={busy || !selected?.can_publish || !scheduledFor}
+              onClick={runSchedule}
+              className="h-11 rounded-full bg-ink px-4 text-[14px] font-semibold text-white transition-colors hover:bg-black disabled:opacity-40"
+            >
+              Schedule
+            </button>
+          </div>
+        </div>
+      </div>
+    </Modal>
   );
 }

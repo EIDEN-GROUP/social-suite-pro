@@ -4,7 +4,10 @@ import { CalendarClock, ExternalLink, Link2, Pencil, Rocket } from "lucide-react
 import { supabase } from "@/integrations/supabase/client";
 import type { Post } from "@/lib/types";
 import { Media } from "@/components/Media";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Modal, M_FIELD, M_LABEL, M_SOFT } from "@/components/admin/Modal";
+import { PlatformIcon } from "@/components/social/PlatformBadge";
+import { pillClass, PillKnob } from "@/components/twino/split-cta";
+import { cn } from "@/lib/utils";
 import {
   LINK_PLACEHOLDER,
   formatPostedAt,
@@ -78,110 +81,110 @@ export function MarkPostedDialog({ post, onClose, onChanged, onEditDetails }: Pr
   }
 
   return (
-    <Dialog open onOpenChange={(o) => !o && !busy && onClose()}>
-      <DialogContent className="max-w-md gap-0 overflow-hidden p-0">
-        <div className="flex gap-3 border-b editorial-rule bg-foreground/[0.02] p-4 pr-12">
-          <div className="h-16 w-16 shrink-0 overflow-hidden rounded border editorial-rule bg-foreground/5">
-            <Media post={post} className="h-full w-full object-cover" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-[10px] uppercase tracking-widest text-emerald-600">
-              {alreadyPosted ? "Posted" : "Approved by client"}
-            </p>
-            <DialogTitle className="font-display text-xl leading-tight">
-              {alreadyPosted ? "Posted details" : "Mark as posted"}
-            </DialogTitle>
-            <DialogDescription className="mt-0.5 truncate text-xs">
-              {post.platform} · {post.post_type}
-              {post.caption ? ` · ${post.caption}` : ""}
-            </DialogDescription>
-          </div>
-        </div>
-
-        <div className="space-y-4 p-4">
-          <label className="block">
-            <span className="flex items-center gap-1.5 text-xs uppercase tracking-widest text-muted-foreground">
-              <CalendarClock className="h-3.5 w-3.5" /> Posted at
+    <Modal
+      onClose={onClose}
+      locked={busy}
+      size="sm"
+      icon={Rocket}
+      tone={alreadyPosted ? "info" : "success"}
+      eyebrow={alreadyPosted ? "Already live" : "Approved by the client"}
+      title={alreadyPosted ? "Posted details" : "Mark as posted"}
+      footer={
+        <>
+          <button disabled={busy} onClick={onEditDetails} className={M_SOFT}>
+            <Pencil className="h-4 w-4" /> Edit post
+          </button>
+          <button disabled={busy} onClick={save} className={pillClass("coral", "md", "flex-1")}>
+            <span className="tw-pill-label relative whitespace-nowrap">
+              {alreadyPosted ? "Update" : "Mark as posted"}
             </span>
-            <div className="mt-1 flex gap-2">
+            <PillKnob tone="coral" size="md" icon={Rocket} busy={busy} />
+          </button>
+        </>
+      }
+    >
+      <div className="flex items-center gap-3 rounded-[18px] bg-canvas p-2.5 pr-4">
+        <div className="h-14 w-14 shrink-0 overflow-hidden rounded-[12px] bg-white">
+          <Media post={post} className="h-full w-full object-cover" />
+        </div>
+        <div className="min-w-0 leading-tight">
+          <p className="truncate text-[14px] font-semibold text-ink">
+            {post.caption?.split("\n")[0] || "Untitled post"}
+          </p>
+          <p className="mt-0.5 flex items-center gap-1.5 text-[12px] capitalize text-slate">
+            <PlatformIcon platform={post.platform} className="h-3 w-3" />
+            {post.platform === "twitter" ? "X" : post.platform} · {post.post_type}
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-5 space-y-4">
+        <label className="block">
+          <span className={M_LABEL}>When it went live</span>
+          <div className="flex gap-2">
+            <span className="relative min-w-0 flex-1">
+              <CalendarClock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate" />
               <input
                 type="datetime-local"
                 value={postedAt}
                 onChange={(e) => setPostedAt(e.target.value)}
-                className="min-w-0 flex-1 rounded border editorial-rule bg-transparent p-2 text-sm"
+                className={cn(M_FIELD, "h-12 pl-10")}
               />
-              <button
-                type="button"
-                onClick={() => setPostedAt(toLocalInputValue(new Date()))}
-                className="rounded border editorial-rule px-3 text-xs uppercase tracking-widest hover:bg-foreground/5"
-              >
-                Now
-              </button>
-            </div>
-          </label>
-
-          <label className="block">
-            <span className="flex items-center gap-1.5 text-xs uppercase tracking-widest text-muted-foreground">
-              <Link2 className="h-3.5 w-3.5" /> Link to the live post
             </span>
+            <button
+              type="button"
+              onClick={() => setPostedAt(toLocalInputValue(new Date()))}
+              className="h-12 rounded-full bg-[#F0EEEA] px-4 text-[14px] font-semibold text-ink transition-colors hover:bg-mist"
+            >
+              Now
+            </button>
+          </div>
+        </label>
+
+        <label className="block">
+          <span className={M_LABEL}>Link to the live post</span>
+          <span className="relative block">
+            <Link2 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate" />
             <input
               type="url"
               value={postUrl}
               onChange={(e) => setPostUrl(e.target.value)}
               placeholder={LINK_PLACEHOLDER[post.platform]}
-              className="mt-1 w-full rounded border editorial-rule bg-transparent p-2 text-sm"
+              className={cn(M_FIELD, "h-12 pl-10")}
             />
-            <span className="mt-1 block text-[11px] text-muted-foreground">
-              The client sees this as a "your post is live" notice with an Open button.
+          </span>
+          <span className="mt-1.5 block text-[12px] text-slate">
+            Your client sees a &ldquo;your post is live&rdquo; notice with an Open button.
+          </span>
+        </label>
+
+        {alreadyPosted && post.posted_at && (
+          <div className="flex items-center justify-between gap-2 rounded-[14px] bg-[#EAF0FC] px-3.5 py-2.5 text-[13px] text-[#2349A3]">
+            <span>
+              Live since {formatPostedAt(post.posted_at)} ({postedAgo(post.posted_at)})
             </span>
-          </label>
-
-          {alreadyPosted && post.posted_at && (
-            <p className="flex items-center justify-between gap-2 rounded border editorial-rule bg-sky-500/5 px-3 py-2 text-xs text-muted-foreground">
-              <span>
-                Went live {formatPostedAt(post.posted_at)} ({postedAgo(post.posted_at)})
-              </span>
-              {post.post_url && (
-                <a
-                  href={post.post_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-sky-700 hover:underline"
-                >
-                  Open <ExternalLink className="h-3 w-3" />
-                </a>
-              )}
-            </p>
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 border-t editorial-rule p-4">
+            {post.post_url && (
+              <a
+                href={post.post_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex shrink-0 items-center gap-1 font-semibold hover:underline"
+              >
+                Open <ExternalLink className="h-3 w-3" />
+              </a>
+            )}
+          </div>
+        )}
+        {alreadyPosted && (
           <button
             disabled={busy}
-            onClick={save}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-sm bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
+            onClick={unmark}
+            className="w-full rounded-full py-2 text-center text-[13px] font-medium text-slate transition-colors hover:bg-danger-soft hover:text-danger-ink"
           >
-            <Rocket className="h-4 w-4" />
-            {alreadyPosted ? "Update" : "Mark as posted"}
+            Not posted yet? Move it back to approved
           </button>
-          <button
-            disabled={busy}
-            onClick={onEditDetails}
-            className="inline-flex items-center gap-1.5 rounded-sm border editorial-rule px-3 py-2 text-sm hover:bg-foreground/5"
-          >
-            <Pencil className="h-3.5 w-3.5" /> Edit post
-          </button>
-          {alreadyPosted && (
-            <button
-              disabled={busy}
-              onClick={unmark}
-              className="w-full text-center text-[11px] uppercase tracking-widest text-muted-foreground hover:text-rose-600"
-            >
-              Not posted yet - move back to approved
-            </button>
-          )}
-        </div>
-      </DialogContent>
-    </Dialog>
+        )}
+      </div>
+    </Modal>
   );
 }
