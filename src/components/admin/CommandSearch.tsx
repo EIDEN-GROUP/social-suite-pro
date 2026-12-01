@@ -267,7 +267,7 @@ function Palette({ onClose }: { onClose: () => void }) {
             aria-controls="cmd-results"
             aria-activedescendant={hits[active] ? `cmd-${hits[active].id}` : undefined}
             style={{ outline: "none" }}
-            className="h-16 min-w-0 flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-slate"
+            className="tw-bare h-16 min-w-0 flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-slate"
           />
           <kbd className="hidden rounded-[6px] border border-mist px-1.5 py-0.5 font-mono text-[11px] text-slate sm:block">
             Esc

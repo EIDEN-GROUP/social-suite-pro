@@ -295,7 +295,7 @@ export function AdminHome({ view }: { view: "dashboard" | "clients" }) {
                   value={form.slug}
                   onChange={(e) => setForm({ ...form, slug: e.target.value })}
                   placeholder="atelier-nacre"
-                  className="h-full min-w-0 flex-1 bg-transparent pr-3.5 font-mono text-[14px] text-ink outline-none placeholder:text-slate"
+                  className="tw-bare h-full min-w-0 flex-1 bg-transparent pr-3.5 font-mono text-[14px] text-ink outline-none placeholder:text-slate"
                 />
               </span>
             </label>

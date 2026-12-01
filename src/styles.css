@@ -1459,3 +1459,10 @@ div:has(> .tw-compare:focus-visible) {
     transform: none !important;
   }
 }
+
+/* Fields whose wrapper already shows focus (focus-within) opt out of the ring. */
+.twino input.tw-bare.tw-bare:focus-visible,
+.twino textarea.tw-bare.tw-bare:focus-visible {
+  outline: none;
+  box-shadow: none;
+}

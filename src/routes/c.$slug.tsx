@@ -17,6 +17,9 @@ import { Media } from "@/components/Media";
 import { ApprovalRoom } from "@/components/client/ApprovalRoom";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import lunjaWordmark from "@/assets/lunja-wordmark-white.png";
+import { artUrl } from "@/components/twino/art";
+import { TwinoLogo } from "@/components/twino/logo";
+import { pillClass, PillKnob } from "@/components/twino/split-cta";
 import {
   Lock,
   Eye,
@@ -377,169 +380,149 @@ function prettyName(slug: string) {
  */
 function StudioLogin({ slug, branding, pw, setPw, submitting, onSubmit }: LoginProps) {
   const [show, setShow] = useState(false);
-  const accent = branding?.accent_color || "#f2683c";
+  const accent = branding?.accent_color || "#FF5A36";
   const logo = branding?.logo_url || branding?.profile_pic_url || null;
   const brandName = branding?.name || prettyName(slug);
   const initials = (branding?.name || slug).slice(0, 2).toUpperCase();
+  const scene = artUrl("cta-scene");
+
+  const Avatar = ({ size }: { size: string }) => (
+    <span
+      className={`grid shrink-0 place-items-center overflow-hidden rounded-full bg-ink font-bold text-white ring-[3px] ring-offset-2 ring-offset-white ${size}`}
+      style={{ ["--tw-ring-color" as string]: accent }}
+    >
+      {logo ? <img src={logo} alt="" className="h-full w-full object-cover" /> : initials}
+    </span>
+  );
 
   return (
-    <main className="studio-auth grid min-h-screen grid-cols-1 lg:grid-cols-[1.1fr_1fr]">
-      {/* MOBILE HERO — a compact branded stage with a live phone, shown only on
-          small screens where the full left stage is hidden. */}
-      <section className="relative overflow-hidden bg-[#2e1d3f] px-6 pb-7 pt-10 text-white lg:hidden">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -left-16 -top-20 h-64 w-64 rounded-full opacity-70"
-          style={{ background: `radial-gradient(circle at 50% 50%, ${accent}, ${accent}00 70%)` }}
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-[0.05] [background-image:radial-gradient(#fff_1px,transparent_1px)] [background-size:20px_20px]"
-        />
-        <div className="relative z-10 flex items-center gap-3">
-          <span
-            className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-2xl text-base font-bold text-white ring-1 ring-white/15"
-            style={{ background: logo ? "rgba(255,255,255,0.1)" : accent }}
-          >
-            {logo ? <img src={logo} alt="" className="h-full w-full object-cover" /> : initials}
-          </span>
-          <div className="min-w-0">
-            <p className="lj-serif truncate text-xl leading-tight">{brandName}</p>
-            <p className="text-xs text-white/60">The approval room</p>
-          </div>
-        </div>
-        <h2 className="lj-serif relative z-10 mt-5 text-3xl leading-[1.08]">
-          Your content, <span style={{ color: accent }}>ready to review.</span>
-        </h2>
-        <div className="relative z-10 mx-auto mt-6 h-44 w-[232px] overflow-hidden">
-          <div className="studio-float">
-            <PhoneFrame w={232} h={420}>
-              <FeedScreen accent={accent} brandName={brandName} logo={logo} initials={initials} />
-            </PhoneFrame>
-          </div>
-          {/* fade the clipped bottom into the stage */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#2e1d3f] to-transparent" />
-          <div className="studio-pop absolute right-1 top-3 flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[10px] font-bold text-[#1f142e] shadow-lg">
-            <span className="grid h-4 w-4 place-items-center rounded-full bg-[#16b981] text-white">
-              <Check className="h-3 w-3" />
+    <main className="twino min-h-screen bg-[#FBFAF8] text-ink lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+      {/* Photo stage: desktop left panel, phone banner */}
+      <section className="relative h-[230px] overflow-hidden rounded-b-[32px] bg-[#FF9C7F] sm:h-[300px] lg:m-4 lg:h-auto lg:rounded-[32px]">
+        {scene && (
+          <img
+            src={scene}
+            alt="Friends laughing over a post on a phone at a coral table"
+            className="absolute inset-0 h-full w-full object-cover object-[62%_40%]"
+          />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-ink/55 via-ink/5 to-ink/25" />
+
+        <div className="relative flex h-full flex-col justify-between p-5 sm:p-7 lg:p-9">
+          <div className="flex items-center gap-3">
+            <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-[14px] bg-white text-[13px] font-bold text-ink shadow-[var(--shadow-card)]">
+              {logo ? <img src={logo} alt="" className="h-full w-full object-cover" /> : initials}
             </span>
-            Approved
+            <div className="leading-tight text-white">
+              <p className="text-[16px] font-semibold drop-shadow">{brandName}</p>
+              <p className="text-[12px] text-white/85">Approval room</p>
+            </div>
+          </div>
+
+          {/* floating review cards */}
+          <div className="hidden lg:block">
+            <div className="studio-float mb-3 ml-auto flex w-fit items-center gap-2.5 rounded-[16px] bg-white py-2 pl-2 pr-4 shadow-[var(--shadow-floating)]">
+              <span className="grid h-8 w-8 place-items-center rounded-full bg-success-soft text-success-ink">
+                <Check className="h-4 w-4" strokeWidth={3} />
+              </span>
+              <span className="leading-tight">
+                <span className="block text-[13px] font-semibold text-ink">Approved</span>
+                <span className="block text-[11px] text-slate">Reel · just now</span>
+              </span>
+            </div>
+            <div
+              className="studio-float flex w-fit items-center gap-2.5 rounded-[16px] bg-white py-2 pl-2 pr-4 shadow-[var(--shadow-floating)]"
+              style={{ animationDelay: "-2.5s" }}
+            >
+              <span className="grid h-8 w-8 place-items-center rounded-full bg-coral-soft text-coral-text">
+                <MessageCircle className="h-4 w-4" />
+              </span>
+              <span className="leading-tight">
+                <span className="block text-[13px] font-semibold text-ink">&ldquo;Can we brighten the logo?&rdquo;</span>
+                <span className="block text-[11px] text-slate">Your comment, on the post</span>
+              </span>
+            </div>
+          </div>
+
+          <div className="hidden text-white lg:block">
+            <p className="font-display text-[2.6rem] leading-[1.02] tracking-[-0.03em] drop-shadow-sm xl:text-[3.2rem]">
+              Your content,
+              <br />
+              ready for your yes.
+            </p>
+            <p className="mt-3 max-w-md text-[15px] leading-relaxed text-white/90">
+              See every post exactly as it will appear, then approve or ask for changes in one tap.
+            </p>
           </div>
         </div>
       </section>
 
-      {/* LEFT — deep-aubergine brand stage with the live demo phone */}
-      <section className="relative hidden flex-col justify-between overflow-hidden bg-[#2e1d3f] p-10 text-white lg:flex xl:p-14">
-        {/* layered accent glows (transform/opacity only — no animated blur) */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -left-24 -top-24 h-[30rem] w-[30rem] rounded-full opacity-70"
-          style={{ background: `radial-gradient(circle at 50% 50%, ${accent}, ${accent}00 70%)` }}
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -bottom-32 -right-16 h-[26rem] w-[26rem] rounded-full opacity-50"
-          style={{ background: `radial-gradient(circle at 50% 50%, #6d5bd0, #6d5bd000 70%)` }}
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-[0.05] [background-image:radial-gradient(#fff_1px,transparent_1px)] [background-size:22px_22px]"
-        />
-
-        <div className="relative z-10 flex items-center gap-3">
-          {logo ? (
-            <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-2xl bg-white/10 ring-1 ring-white/15">
-              <img src={logo} alt="" className="h-full w-full object-cover" />
-            </span>
-          ) : null}
-          <div className="min-w-0">
-            <p className="lj-serif truncate text-2xl leading-tight">{brandName}</p>
-            <p className="mt-0.5 text-sm text-white/65">The approval room</p>
-          </div>
-        </div>
-
-        <div className="relative z-10 max-w-md">
-          <h2 className="lj-serif text-4xl leading-[1.05] xl:text-5xl">
-            Your content,
-            <br />
-            <span style={{ color: accent }}>ready to review.</span>
-          </h2>
-          <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-white/70">
-            Swipe through every post, reel and story in a true-to-life preview - then approve or
-            request changes in a tap.
-          </p>
-        </div>
-
-        <StudioDemo accent={accent} brandName={brandName} logo={logo} initials={initials} />
-
-        <div className="relative z-10 flex items-center gap-2 text-xs text-white/55">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/10">
-            <Lock className="h-3.5 w-3.5" /> Private &amp; secure
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/10">
-            <Check className="h-3.5 w-3.5" /> No account needed
-          </span>
-        </div>
-      </section>
-
-      {/* RIGHT — sign-in panel */}
-      <section className="relative flex flex-col justify-center p-8 sm:p-12 lg:p-16">
-        <div className="mx-auto w-full max-w-sm">
-          <span
-            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wide"
-            style={{ background: `${accent}1a`, color: accent }}
-          >
-            <span className="h-1.5 w-1.5 rounded-full" style={{ background: accent }} />
-            Welcome back
-          </span>
-          <h1 className="lj-serif mt-4 text-4xl leading-tight text-[#1f142e] sm:text-[2.75rem]">
+      {/* Sign-in */}
+      <section className="relative flex flex-col px-5 pb-10 sm:px-10 lg:justify-center lg:px-16">
+        <div className="mx-auto -mt-10 w-full max-w-[400px] rounded-[28px] bg-white p-6 shadow-[var(--shadow-floating)] sm:p-8 lg:mt-0 lg:bg-transparent lg:p-0 lg:shadow-none">
+          <Avatar size="h-16 w-16 text-lg" />
+          <h1 className="mt-5 font-display text-[2rem] leading-[1.08] tracking-[-0.03em] text-ink">
             Log in to {brandName}
           </h1>
-          <p className="mt-3 text-[15px] text-[#6b5f78]">
+          <p className="mt-2 text-[15px] leading-relaxed text-ink-2">
             Enter the password your studio shared to open your approval room.
           </p>
 
-          <form onSubmit={onSubmit} className="mt-8">
-            <label className="block text-xs font-semibold uppercase tracking-wide text-[#6b5f78]">
-              Workspace password
+          <form onSubmit={onSubmit} className="mt-7">
+            <label htmlFor="room-pw" className="mb-1.5 block text-[13px] font-medium text-ink-2">
+              Room password
             </label>
-            <div className="studio-field mt-2 flex items-center gap-3 rounded-2xl bg-[#f5f3f8] px-4 py-3.5">
-              <Lock className="h-5 w-5 shrink-0 text-[#a397b0]" />
+            <div className="flex h-14 items-center gap-3 rounded-[16px] border border-mist bg-[#FAFAF8] pl-4 pr-1.5 transition-[border-color,box-shadow,background-color] focus-within:border-ink focus-within:bg-white focus-within:shadow-[0_0_0_4px_rgba(34,34,34,0.06)]">
+              <Lock className="h-5 w-5 shrink-0 text-slate" />
               <input
+                id="room-pw"
                 type={show ? "text" : "password"}
                 autoFocus
+                autoComplete="current-password"
                 value={pw}
                 onChange={(e) => setPw(e.target.value)}
-                placeholder="••••••••••"
-                className="w-full bg-transparent text-base text-[#1f142e] outline-none placeholder:text-[#b6acc0]"
+                placeholder="Your password"
+                style={{ outline: "none" }}
+                className="tw-bare h-full min-w-0 flex-1 bg-transparent text-[16px] text-ink placeholder:text-slate"
               />
               <button
                 type="button"
                 onClick={() => setShow((s) => !s)}
-                className="shrink-0 text-[#a397b0] transition hover:text-[#1f142e]"
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-[12px] text-slate transition-colors hover:bg-canvas hover:text-ink"
                 aria-label={show ? "Hide password" : "Show password"}
               >
                 {show ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
               </button>
             </div>
 
-            <button
-              disabled={submitting || !pw}
-              className="group mt-7 flex w-full items-center justify-center gap-2 rounded-2xl py-4 text-sm font-bold uppercase tracking-wide text-white shadow-lg transition hover:brightness-105 active:scale-[0.99] disabled:opacity-50"
-              style={{ background: accent, boxShadow: `0 18px 40px -16px ${accent}` }}
-            >
-              {submitting ? "Signing in…" : "Enter approval room"}
-              {!submitting && (
-                <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
-              )}
+            <button disabled={submitting || !pw} className={pillClass("coral", "lg", "mt-5 w-full")}>
+              <span className="tw-pill-label relative whitespace-nowrap">
+                {submitting ? "Opening…" : "Enter approval room"}
+              </span>
+              <PillKnob tone="coral" size="lg" busy={submitting} />
             </button>
           </form>
 
-          <p className="mt-8 text-center text-sm text-[#6b5f78]">
-            Don&apos;t have the password?{" "}
-            <span className="font-semibold text-[#1f142e]">Ask your studio.</span>
+          <div className="mt-6 flex flex-wrap gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-canvas px-3 py-1.5 text-[12px] font-medium text-ink-2">
+              <Lock className="h-3.5 w-3.5" /> Private link
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-canvas px-3 py-1.5 text-[12px] font-medium text-ink-2">
+              <Check className="h-3.5 w-3.5" strokeWidth={2.5} /> No account needed
+            </span>
+          </div>
+
+          <p className="mt-7 text-[14px] text-slate">
+            No password? <span className="font-semibold text-ink">Ask your studio for it.</span>
           </p>
         </div>
+
+        <p className="mx-auto mt-10 flex items-center gap-2 text-[12px] text-slate lg:absolute lg:bottom-8 lg:left-1/2 lg:-translate-x-1/2">
+          Powered by
+          <span className="text-[16px] text-ink">
+            <TwinoLogo />
+          </span>
+        </p>
       </section>
     </main>
   );
