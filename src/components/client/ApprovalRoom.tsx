@@ -9,6 +9,8 @@ import {
   Clock,
   ExternalLink,
   Lock,
+  LogOut,
+  Maximize2,
   Pencil,
   Send,
   Users,
@@ -21,6 +23,8 @@ import { PhonePreview } from "@/components/PhonePreview";
 import { PostViewer } from "@/components/client/PostViewer";
 import { Media } from "@/components/Media";
 import { cn } from "@/lib/utils";
+import { PlatformIcon } from "@/components/social/PlatformBadge";
+import { artUrl } from "@/components/twino/art";
 import { formatPostedAt, postedAgo } from "@/lib/posted";
 
 type Filter = "all" | "pending" | "approved" | "rejected" | "posted";
@@ -219,13 +223,54 @@ export function ApprovalRoom({ company, posts, highlights, snapshot, onDecide, o
     }
   }
 
+  const reviewed = counts.approved + counts.rejected + counts.posted;
+  const total = posts.length || 1;
+  const platformLabel = PLATFORMS.find((p) => p.id === platform)?.label ?? platform;
+  const platformPending = platformPosts.filter((p) => p.status === "pending").length;
+  const logo = company.profile_pic_url;
+  const roomBg = artUrl("hero-bg");
+
   const phone = (
-    <div className="flex h-full w-full flex-col items-center justify-center gap-2.5">
+    <div className="flex h-full w-full flex-col items-center justify-center gap-3">
+      <div
+        role="group"
+        aria-label="Platform"
+        className="flex max-w-full gap-1.5 overflow-x-auto rounded-full bg-white/85 p-1 shadow-[0_8px_24px_-14px_rgba(34,34,34,0.4)] backdrop-blur-sm [scrollbar-width:none]"
+      >
+        {PLATFORMS.map((p) => {
+          const n = platformCounts.get(p.id) ?? 0;
+          const active = platform === p.id;
+          return (
+            <button
+              key={p.id}
+              type="button"
+              aria-pressed={active}
+              aria-label={`${p.label}, ${n} posts`}
+              title={p.label}
+              onClick={() => {
+                setPlatform(p.id);
+                setSelectedId(null);
+              }}
+              className={cn(
+                "flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors duration-200",
+                active ? "bg-ink text-white" : "text-ink-2 hover:bg-canvas",
+                n === 0 && !active && "opacity-50",
+              )}
+            >
+              <span className={cn("grid h-6 w-6 place-items-center rounded-full", active && "bg-white")}>
+                <PlatformIcon platform={p.id} className="h-3.5 w-3.5" />
+              </span>
+              <span className="hidden 2xl:inline">{p.label}</span>
+              <span className={cn("tabular-nums", active ? "text-white/70" : "text-slate")}>{n}</span>
+            </button>
+          );
+        })}
+      </div>
       <div
         key={platform}
         className="animate-device-in mx-auto w-full"
         style={{
-          maxWidth: "min(calc(100vw - 28px), 372px, calc((100dvh - 158px) * 0.4615 + 24px))",
+          maxWidth: "min(calc(100vw - 28px), 360px, calc((100dvh - 330px) * 0.4615 + 24px))",
         }}
       >
         <PhonePreview
@@ -240,112 +285,100 @@ export function ApprovalRoom({ company, posts, highlights, snapshot, onDecide, o
           frameClassName="max-w-none"
         />
       </div>
-      <p className="text-[11px] font-medium text-ink-soft/70">
-        Live preview · tap any tile to review
+      <p className="rounded-full bg-white/80 px-3 py-1 text-[12px] font-medium text-ink-2 backdrop-blur-sm">
+        Tap any post to review it
       </p>
     </div>
   );
 
+  const st = selected ? (ROOM_STATUS[selected.status] ?? ROOM_STATUS.pending) : null;
+
   return (
-    <div className="flex h-[100dvh] flex-col overflow-hidden bg-[#F7F7F8] text-[#111827]">
+    <div className="twino flex h-[100dvh] flex-col overflow-hidden bg-[#FBFAF8] text-ink">
       {/* ---------- Header ---------- */}
-      <header className="z-40 h-14 shrink-0 border-b border-gray-200 bg-[#F7F7F8]/95 backdrop-blur">
-        <div className="mx-auto flex h-full max-w-[1520px] items-center justify-between gap-2 px-4 sm:px-6">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span className="truncate text-[15px] font-extrabold tracking-tight text-gray-950">
-              {company.name}
+      <header className="z-40 h-16 shrink-0 border-b border-[#ECEBE7] bg-white">
+        <div className="mx-auto flex h-full max-w-[1560px] items-center justify-between gap-3 px-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-ink text-[12px] font-bold uppercase text-white ring-2 ring-coral/40 ring-offset-2">
+              {logo ? <img src={logo} alt="" className="h-full w-full object-cover" /> : company.name.slice(0, 2)}
             </span>
+            <div className="min-w-0 leading-tight">
+              <p className="truncate text-[15px] font-semibold text-ink">{company.name}</p>
+              <p className="text-[12px] text-slate">Approval room</p>
+            </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-            {snapshot && (snapshot.followers != null || snapshot.posts > 0) && (
-              <div
-                className="hidden items-center gap-2 rounded-full border border-gray-200 bg-white px-3.5 py-1 text-[12.5px] font-medium text-gray-500 lg:flex"
-                title={
-                  snapshot.handles.length
-                    ? snapshot.handles
-                        .map(
-                          (h) =>
-                            `${h.platform}${h.username ? ` @${h.username}` : ""}${
-                              h.followers != null ? ` · ${formatCount(h.followers)}` : ""
-                            }`,
-                        )
-                        .join("\n")
-                    : undefined
-                }
-              >
-                <Users className="h-3.5 w-3.5 text-gray-400" />
-                {snapshot.followers != null ? (
-                  <span>
-                    <strong className="font-bold text-gray-900">
-                      {formatCount(snapshot.followers)}
-                    </strong>{" "}
-                    followers
-                  </span>
-                ) : (
-                  <span className="text-gray-400">Audience</span>
-                )}
-                <span className="text-gray-300">·</span>
-                <span>
-                  <strong className="font-bold text-gray-900">{snapshot.posts}</strong> pieces
+          {/* review progress */}
+          <div className="hidden min-w-0 flex-1 items-center justify-center md:flex">
+            <div className="w-full max-w-[420px]">
+              <div className="flex items-baseline justify-between text-[12px]">
+                <span className="font-semibold text-ink">
+                  {reviewed} of {posts.length} reviewed
                 </span>
-                <span className="text-gray-300">·</span>
-                <span>
-                  <strong className="font-bold text-sky-600">{snapshot.published}</strong> live
+                <span className="text-slate">
+                  {counts.pending > 0 ? `${counts.pending} waiting for you` : "All caught up"}
                 </span>
               </div>
-            )}
-            <div className="hidden items-center gap-2 rounded-full border border-gray-200 bg-white px-3.5 py-1 text-[12.5px] font-medium text-gray-500 md:flex">
-              <span>
-                <strong className="font-bold text-gray-900">{counts.pending}</strong> pending
-              </span>
-              <span className="text-gray-300">·</span>
-              <span>
-                <strong className="font-bold text-emerald-600">{counts.approved}</strong> approved
-              </span>
-              <span className="text-gray-300">·</span>
-              <span>
-                <strong className="font-bold text-rose-600">{counts.rejected}</strong> changes
-              </span>
-              <span className="text-gray-300">·</span>
-              <span>
-                <strong className="font-bold text-sky-600">{counts.posted}</strong> posted
-              </span>
+              <div className="mt-1.5 flex h-2 overflow-hidden rounded-full bg-canvas">
+                {(
+                  [
+                    ["posted", counts.posted],
+                    ["approved", counts.approved],
+                    ["rejected", counts.rejected],
+                  ] as const
+                ).map(([k, n]) =>
+                  n > 0 ? (
+                    <span
+                      key={k}
+                      title={`${n} ${ROOM_STATUS[k].label.toLowerCase()}`}
+                      className={cn("h-full transition-[width] duration-700", ROOM_STATUS[k].bar)}
+                      style={{ width: `${(n / total) * 100}%` }}
+                    />
+                  ) : null,
+                )}
+              </div>
             </div>
+          </div>
 
+          <div className="flex shrink-0 items-center gap-2">
+            {snapshot && snapshot.followers != null && (
+              <span className="hidden items-center gap-1.5 rounded-full bg-canvas px-3 py-1.5 text-[12px] text-ink-2 xl:inline-flex">
+                <Users className="h-3.5 w-3.5" />
+                <strong className="font-semibold text-ink">{formatCount(snapshot.followers)}</strong>{" "}
+                followers
+              </span>
+            )}
             <div className="relative" ref={bellRef}>
               <button
                 type="button"
                 aria-label="Activity"
                 aria-expanded={bellOpen}
                 onClick={() => setBellOpen((v) => !v)}
-                className="relative flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-700 transition hover:bg-gray-50"
+                className="relative grid h-10 w-10 place-items-center rounded-full border border-[#E4E2DD] bg-white text-ink-2 transition-colors hover:text-ink"
               >
-                <Bell className="h-4 w-4" />
+                <Bell className="h-[18px] w-[18px]" />
                 {unseenPosted.length > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-sky-500 px-1 text-[10px] font-bold text-white ring-2 ring-[#F7F7F8]">
+                  <span className="absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-coral-strong px-1 text-[10px] font-bold text-white ring-2 ring-white">
                     {unseenPosted.length}
                   </span>
                 )}
               </button>
               {bellOpen && (
-                <div className="animate-platform-in absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-24px)] rounded-2xl border border-gray-200 bg-white py-2 shadow-xl">
-                  <div className="flex items-center justify-between gap-2 border-b border-gray-100 px-4 py-2">
-                    <span className="text-xs font-bold text-gray-900">Approval Room Activity</span>
+                <div className="tw-menu absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-24px)] overflow-hidden rounded-[20px] border border-[#E4E2DC] bg-white shadow-[0_24px_48px_-20px_rgba(34,34,34,0.35)]">
+                  <div className="flex items-center justify-between gap-2 border-b border-[#F0EFEB] px-4 py-3">
+                    <span className="text-[14px] font-semibold text-ink">What went live</span>
                     <button
                       type="button"
                       onClick={markAllRead}
                       disabled={unseenPosted.length === 0}
-                      className="text-[11px] font-semibold text-indigo-600 transition hover:text-indigo-700 disabled:opacity-40"
+                      className="text-[12px] font-semibold text-coral-text hover:underline disabled:opacity-40"
                     >
                       Mark all read
                     </button>
                   </div>
-                  <div className="max-h-64 overflow-y-auto overscroll-contain">
+                  <div className="max-h-72 overflow-y-auto overscroll-contain p-1.5">
                     {postedItems.length === 0 ? (
-                      <p className="px-4 py-6 text-center text-xs text-gray-400">
-                        Nothing published yet.
-                      </p>
+                      <p className="px-4 py-8 text-center text-[13px] text-slate">Nothing published yet.</p>
                     ) : (
                       postedItems.map((p) => (
                         <a
@@ -353,23 +386,21 @@ export function ApprovalRoom({ company, posts, highlights, snapshot, onDecide, o
                           href={p.post_url ?? undefined}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex items-start gap-2.5 px-4 py-2.5 transition hover:bg-gray-50"
+                          className="flex items-center gap-3 rounded-[12px] p-2 transition-colors hover:bg-canvas"
                         >
-                          <span
-                            className={cn(
-                              "mt-1.5 h-2 w-2 shrink-0 rounded-full",
-                              seenIds.includes(p.id) ? "bg-gray-300" : "bg-sky-500",
+                          <span className="relative h-10 w-10 shrink-0 overflow-hidden rounded-[10px] bg-canvas">
+                            <Media post={p} className="h-full w-full object-cover" />
+                            {!seenIds.includes(p.id) && (
+                              <span className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-coral ring-2 ring-white" />
                             )}
-                          />
-                          <span className="min-w-0">
-                            <span className="block truncate text-xs font-medium text-gray-800">
+                          </span>
+                          <span className="min-w-0 leading-tight">
+                            <span className="block truncate text-[13px] font-medium text-ink">
                               {p.caption ? p.caption.slice(0, 48) : `A ${p.post_type} went live`}
                             </span>
-                            <span className="mt-0.5 block text-[11px] text-gray-400">
-                              {p.posted_at
-                                ? `${formatPostedAt(p.posted_at)} · ${postedAgo(p.posted_at)}`
-                                : ""}{" "}
-                              · {PLATFORMS.find((x) => x.id === p.platform)?.label}
+                            <span className="mt-0.5 block text-[11px] text-slate">
+                              {p.posted_at ? postedAgo(p.posted_at) : ""} ·{" "}
+                              {PLATFORMS.find((x) => x.id === p.platform)?.label}
                             </span>
                           </span>
                         </a>
@@ -379,294 +410,277 @@ export function ApprovalRoom({ company, posts, highlights, snapshot, onDecide, o
                 </div>
               )}
             </div>
-
             <button
               type="button"
               onClick={onLogout}
-              className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-[12px] font-medium text-gray-700 transition hover:bg-gray-50"
+              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#F0EEEA] px-4 text-[13px] font-semibold text-ink transition-colors hover:bg-mist"
             >
-              Sign out
+              <LogOut className="h-4 w-4" />
+              <span className="hidden sm:inline">Sign out</span>
             </button>
           </div>
         </div>
       </header>
 
       {/* ---------- Mobile segmented switcher ---------- */}
-      <div className="flex h-[46px] shrink-0 items-center border-b border-gray-200 bg-white px-3.5 lg:hidden">
-        <div className="mx-auto grid w-full max-w-sm grid-cols-2 rounded-xl border border-gray-200/60 bg-[#F2F3F5] p-0.5">
+      <div className="flex h-14 shrink-0 items-center border-b border-[#ECEBE7] bg-white px-3.5 lg:hidden">
+        <div className="mx-auto grid w-full max-w-sm grid-cols-2 rounded-full bg-[#EDEBE6] p-1">
           {(["phone", "review"] as const).map((id) => (
             <button
               key={id}
               type="button"
+              aria-pressed={mobilePane === id}
               onClick={() => setMobilePane(id)}
               className={cn(
-                "flex items-center justify-center gap-1.5 rounded-[10px] px-3 py-1.5 text-[12px] transition",
-                mobilePane === id
-                  ? "bg-white font-bold text-gray-900 shadow-sm"
-                  : "font-semibold text-gray-500",
+                "flex h-9 items-center justify-center gap-1.5 rounded-full text-[13px] font-semibold transition-colors",
+                mobilePane === id ? "bg-white text-ink shadow-[0_2px_10px_-3px_rgba(34,34,34,0.25)]" : "text-ink-2",
               )}
             >
-              {id === "phone" ? "Feed Preview" : "Review & Approve"}
+              {id === "phone" ? "Feed preview" : `Review${platformPending ? ` · ${platformPending}` : ""}`}
             </button>
           ))}
         </div>
       </div>
 
       {/* ---------- Workspace ---------- */}
-      <main className="mx-auto flex min-h-0 w-full max-w-[1520px] flex-1 flex-col overflow-hidden lg:flex-row">
-        {/* Left: device (fixed in place; the review pane scrolls) */}
+      <main className="mx-auto flex min-h-0 w-full max-w-[1560px] flex-1 flex-col overflow-hidden lg:flex-row lg:gap-5 lg:p-5">
+        {/* Left: the phone in the coral room */}
         <section
           className={cn(
-            "min-h-0 w-full flex-1 shrink-0 items-center justify-center overflow-hidden bg-[#F7F7F8] px-3 py-2 lg:flex lg:flex-none lg:w-[43%] lg:border-r lg:border-gray-200",
+            "relative min-h-0 w-full flex-1 shrink-0 items-center justify-center overflow-hidden bg-[#FFE3D8] px-3 py-3 lg:flex lg:w-[42%] lg:flex-none lg:rounded-[28px]",
             mobilePane === "phone" ? "flex" : "hidden",
           )}
         >
-          {phone}
+          {roomBg && (
+            <img
+              src={roomBg}
+              alt=""
+              aria-hidden
+              className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[70%_60%] opacity-90"
+            />
+          )}
+          <div aria-hidden className="pointer-events-none absolute inset-0 bg-white/25" />
+          <div className="relative h-full w-full">{phone}</div>
         </section>
 
-        {/* Right: workspace */}
+        {/* Right: review */}
         <section
           className={cn(
-            "min-h-0 w-full flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 py-5 sm:px-7 lg:w-[57%]",
+            "min-h-0 w-full flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6 lg:w-[58%] lg:px-1 lg:py-0",
             mobilePane === "review" ? "block" : "hidden lg:block",
           )}
         >
-          {/* Platform + filters */}
-          <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
-            <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
-              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-gray-500">
-                Tap any post to approve or request changes
+          {/* Title + filters */}
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h1 className="flex items-center gap-2.5 font-display text-[1.8rem] leading-tight tracking-[-0.03em] text-ink">
+                <PlatformIcon platform={platform} className="h-6 w-6" />
+                Review {platformLabel}
+              </h1>
+              <p className="mt-0.5 text-[14px] text-slate">
+                {platformPending > 0
+                  ? `${platformPending} post${platformPending > 1 ? "s" : ""} waiting for your yes`
+                  : "Nothing waiting here. Nice work."}
               </p>
-              <div className="flex items-center gap-1 overflow-x-auto text-[11.5px]">
-                {FILTERS.map((f) => {
-                  const n =
-                    f.id === "all"
-                      ? platformPosts.length
-                      : platformPosts.filter((p) => p.status === f.id).length;
-                  return (
-                    <button
-                      key={f.id}
-                      type="button"
-                      onClick={() => setFilter(f.id)}
-                      className={cn(
-                        "shrink-0 rounded-lg px-2.5 py-1 font-medium transition",
-                        filter === f.id
-                          ? "bg-gray-900 font-semibold text-white"
-                          : "text-gray-600 hover:bg-gray-100",
-                      )}
-                    >
-                      {f.label}
-                      {f.id === "all" ? ` (${n})` : n > 0 ? ` ${n}` : ""}
-                    </button>
-                  );
-                })}
-              </div>
             </div>
-
-            <div className="inline-flex w-full flex-wrap items-center gap-1 rounded-full border border-gray-200 bg-[#F7F7F8] p-1 sm:w-auto">
-              {PLATFORMS.map((p) => {
-                const n = platformCounts.get(p.id) ?? 0;
-                const active = platform === p.id;
+            <div role="group" aria-label="Show" className="flex max-w-full gap-1 overflow-x-auto rounded-full bg-[#EDEBE6] p-1 [scrollbar-width:none]">
+              {FILTERS.map((f) => {
+                const n =
+                  f.id === "all"
+                    ? platformPosts.length
+                    : platformPosts.filter((p) => p.status === f.id).length;
+                const on = filter === f.id;
                 return (
                   <button
-                    key={p.id}
+                    key={f.id}
                     type="button"
-                    onClick={() => {
-                      setPlatform(p.id);
-                      setSelectedId(null);
-                    }}
+                    aria-pressed={on}
+                    onClick={() => setFilter(f.id)}
                     className={cn(
-                      "rounded-full px-4 py-1.5 text-[11.5px] font-bold uppercase tracking-wider transition-all duration-300 active:scale-[0.97]",
-                      active
-                        ? "bg-[#111827] text-white shadow-sm"
-                        : "font-semibold text-gray-600 hover:text-gray-900",
+                      "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-[background-color,color,box-shadow]",
+                      on ? "bg-white text-ink shadow-[0_2px_10px_-3px_rgba(34,34,34,0.25)]" : "text-ink-2 hover:text-ink",
                     )}
                   >
-                    {p.label} <span className="ml-0.5 opacity-70">{n}</span>
+                    {f.id !== "all" && <span className={cn("h-2 w-2 rounded-full", ROOM_STATUS[f.id]?.bar)} />}
+                    {f.id === "pending" ? "Waiting" : f.label}
+                    <span className={cn("rounded-full px-1.5 text-[11px] tabular-nums", on ? "bg-coral-soft text-coral-text" : "bg-black/5")}>
+                      {n}
+                    </span>
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Studio card */}
-          {selected ? (
+          {platformPending === 0 && platformPosts.length > 0 && filter === "all" && (
+            <div className="flex items-center gap-3 rounded-[20px] bg-success-soft px-4 py-3 text-[14px] text-success-ink">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-success-ink text-white">
+                <Check className="h-4 w-4" strokeWidth={3} />
+              </span>
+              You&rsquo;ve reviewed every {platformLabel} post. Your studio has been notified.
+            </div>
+          )}
+
+          {/* Review card */}
+          {selected && st ? (
             <div
               key={`studio-${platform}-${selected.id}`}
-              className="animate-platform-in overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm"
+              className="animate-platform-in overflow-hidden rounded-[24px] border border-[#ECEBE7] bg-white"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 bg-gray-50/70 px-5 py-3">
-                <div className="flex items-center gap-2">
-                  <span className="rounded-md bg-gray-900 px-2 py-0.5 text-[11px] font-bold tracking-wide text-white">
-                    POST #{Math.max(1, selectedIndex + 1)} OF {Math.max(1, filtered.length)}
+              <div className="flex items-center justify-between gap-2 px-5 pb-0 pt-4">
+                <div className="flex items-center gap-2 text-[13px] text-slate">
+                  <span className="font-semibold text-ink">
+                    Post {Math.max(1, selectedIndex + 1)} of {Math.max(1, filtered.length)}
                   </span>
-                  <span className="rounded-md border border-indigo-100 bg-indigo-50 px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider text-indigo-700">
-                    {selected.post_type}
-                  </span>
-                  <span className="hidden text-xs font-medium text-gray-400 sm:inline">
-                    · {PLATFORMS.find((p) => p.id === selected.platform)?.label}
+                  <span aria-hidden>·</span>
+                  <span className="capitalize">{selected.post_type}</span>
+                  <span className={cn("ml-1 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold", st.chip)}>
+                    <span className={cn("h-1.5 w-1.5 rounded-full", st.bar)} />
+                    {st.label}
                   </span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span
-                    className={cn(
-                      "inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold",
-                      STATUS[selected.status]?.pill,
-                    )}
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => step(-1)}
+                    disabled={selectedIndex <= 0}
+                    className="grid h-9 w-9 place-items-center rounded-full border border-[#E4E2DD] text-ink-2 transition-colors hover:bg-ink hover:text-white disabled:pointer-events-none disabled:opacity-35"
+                    aria-label="Previous post"
                   >
-                    {STATUS[selected.status]?.label}
-                  </span>
-                  <div className="ml-1 flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => step(-1)}
-                      disabled={selectedIndex <= 0}
-                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-600 transition hover:bg-gray-50 disabled:opacity-40"
-                      aria-label="Previous"
-                    >
-                      <ChevronLeft className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => step(1)}
-                      disabled={selectedIndex >= filtered.length - 1}
-                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-600 transition hover:bg-gray-50 disabled:opacity-40"
-                      aria-label="Next"
-                    >
-                      <ChevronRight className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => step(1)}
+                    disabled={selectedIndex >= filtered.length - 1}
+                    className="grid h-9 w-9 place-items-center rounded-full border border-[#E4E2DD] text-ink-2 transition-colors hover:bg-ink hover:text-white disabled:pointer-events-none disabled:opacity-35"
+                    aria-label="Next post"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-5 p-5 xl:grid-cols-12">
-                <div className="flex flex-col gap-3 xl:col-span-5">
-                  <div className="relative mx-auto aspect-square w-full max-w-[320px] overflow-hidden rounded-xl border border-gray-200 bg-gray-100 xl:max-w-none">
-                    <Media post={selected} className="h-full w-full object-cover" />
-                  </div>
-                  {selected.scheduled_at && (
-                    <div className="flex items-center justify-between rounded-xl border border-gray-200 bg-[#F7F7F8] px-3.5 py-2.5 text-xs">
-                      <div>
-                        <span className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                          Scheduled publish
-                        </span>
-                        <span className="mt-0.5 block font-semibold text-gray-800">
-                          {formatPostedAt(selected.scheduled_at)}
-                        </span>
-                      </div>
-                      <span className="rounded border border-gray-200 bg-white px-2 py-0.5 text-[10.5px] font-semibold text-gray-600">
-                        Auto-queue
-                      </span>
-                    </div>
-                  )}
-                </div>
+              <div className="grid grid-cols-1 gap-5 p-5 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
+                <button
+                  type="button"
+                  onClick={() => setDetailOpen(true)}
+                  className="group relative mx-auto aspect-[4/5] w-full max-w-[340px] overflow-hidden rounded-[20px] bg-canvas xl:max-w-none"
+                  aria-label="Open the post full size"
+                >
+                  <Media post={selected} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+                  <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-[12px] font-semibold text-ink opacity-0 shadow-[var(--shadow-card)] transition-opacity group-hover:opacity-100">
+                    <Maximize2 className="h-3.5 w-3.5" /> View full size
+                  </span>
+                </button>
 
-                <div className="flex flex-col justify-between gap-4 xl:col-span-7">
+                <div className="flex min-w-0 flex-col gap-4">
                   <div>
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
-                      Caption & hashtags
-                    </span>
-                    <p className="mt-1.5 max-h-48 overflow-y-auto whitespace-pre-line rounded-xl border border-gray-200 bg-[#F7F7F8] p-3 text-[12.5px] leading-relaxed text-gray-700">
-                      {selected.caption || "No caption"}
+                    <p className="mb-1.5 text-[13px] font-medium text-ink-2">Caption</p>
+                    <p className="max-h-44 overflow-y-auto whitespace-pre-line rounded-[16px] bg-canvas p-3.5 text-[14px] leading-relaxed text-ink">
+                      {selected.caption || <span className="text-slate">No caption</span>}
                     </p>
                   </div>
 
-                  <div>
-                    <label
-                      htmlFor="client-note"
-                      className="text-[11px] font-bold uppercase tracking-wider text-gray-400"
-                    >
-                      {selected.status === "posted" ? "Posted" : "Note for the studio"}
-                    </label>
-                    {selected.status === "posted" ? (
-                      <div className="mt-2 rounded-xl border border-sky-200 bg-sky-50 p-3">
-                        <p className="flex items-center gap-2 text-sm font-semibold text-sky-800">
-                          <BadgeCheck className="h-4 w-4" /> This post is live
-                        </p>
-                        {selected.posted_at && (
-                          <p className="mt-0.5 text-xs text-sky-700">
-                            {formatPostedAt(selected.posted_at)} · {postedAgo(selected.posted_at)}
-                          </p>
-                        )}
-                        {selected.post_url && (
-                          <a
-                            href={selected.post_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-sky-500"
-                          >
-                            <ExternalLink className="h-3.5 w-3.5" /> Open post
-                          </a>
-                        )}
-                        {selected.client_comment && (
-                          <p className="mt-2 text-xs text-sky-700/80">{selected.client_comment}</p>
-                        )}
-                      </div>
-                    ) : (
-                      <>
-                        <div className="mt-2 mb-2 flex flex-wrap gap-1.5">
-                          {QUICK_CHIPS.map((c) => (
-                            <button
-                              key={c}
-                              type="button"
-                              onClick={() => setNote((n) => (n ? `${n}, ${c}` : c))}
-                              className="rounded-md bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-600 transition hover:bg-gray-200/80"
-                            >
-                              + {c}
-                            </button>
-                          ))}
-                        </div>
-                        <textarea
-                          id="client-note"
-                          value={note}
-                          onChange={(e) => setNote(e.target.value)}
-                          rows={2}
-                          placeholder="Write a note… (required to request changes)"
-                          className="w-full resize-none rounded-xl border border-gray-200 bg-white px-3 py-2 text-[12.5px] text-gray-800 placeholder-gray-400 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
-                        />
-                      </>
-                    )}
-                  </div>
+                  {selected.scheduled_at && (
+                    <p className="flex items-center gap-2 rounded-[14px] bg-[#EAF0FC] px-3.5 py-2.5 text-[13px] text-[#2349A3]">
+                      <Clock className="h-4 w-4" /> Planned for {formatPostedAt(selected.scheduled_at)}
+                    </p>
+                  )}
 
-                  <div className="flex flex-col gap-2.5">
-                    <div className="flex flex-wrap items-center gap-2">
+                  {selected.status === "posted" ? (
+                    <div className="rounded-[18px] bg-[#EAF0FC] p-4">
+                      <p className="flex items-center gap-2 text-[15px] font-semibold text-[#2349A3]">
+                        <BadgeCheck className="h-5 w-5" /> This post is live
+                      </p>
+                      {selected.posted_at && (
+                        <p className="mt-1 text-[13px] text-[#2349A3]/80">
+                          {formatPostedAt(selected.posted_at)} · {postedAgo(selected.posted_at)}
+                        </p>
+                      )}
+                      {selected.post_url && (
+                        <a
+                          href={selected.post_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-3 inline-flex h-10 items-center gap-1.5 rounded-full bg-[#2349A3] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#1b3a85]"
+                        >
+                          <ExternalLink className="h-4 w-4" /> Open the live post
+                        </a>
+                      )}
+                    </div>
+                  ) : (
+                    <div>
+                      <label htmlFor="client-note" className="mb-1.5 block text-[13px] font-medium text-ink-2">
+                        Note for your studio
+                      </label>
+                      <div className="mb-2 flex flex-wrap gap-1.5">
+                        {QUICK_CHIPS.map((c) => (
+                          <button
+                            key={c}
+                            type="button"
+                            onClick={() => setNote((n) => (n ? `${n}, ${c}` : c))}
+                            className="h-8 rounded-full border border-[#E4E2DD] px-3 text-[12px] font-medium text-ink-2 transition-colors hover:border-coral hover:bg-coral-soft hover:text-coral-text"
+                          >
+                            + {c}
+                          </button>
+                        ))}
+                      </div>
+                      <textarea
+                        id="client-note"
+                        value={note}
+                        onChange={(e) => setNote(e.target.value)}
+                        rows={3}
+                        placeholder="Optional for approval, needed to ask for changes"
+                        className="w-full resize-none rounded-[16px] border border-mist bg-[#FAFAF8] px-3.5 py-3 text-[14px] text-ink outline-none transition-[border-color,background-color,box-shadow] placeholder:text-slate focus:border-ink focus:bg-white focus:shadow-[0_0_0_4px_rgba(34,34,34,0.06)]"
+                      />
+                    </div>
+                  )}
+
+                  {selected.status !== "posted" && (
+                    <div className="mt-auto flex flex-wrap gap-2">
                       <button
                         type="button"
-                        disabled={busy || selected.status === "posted"}
+                        disabled={busy}
                         onClick={() => decide("approved")}
-                        className="flex min-w-[135px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-[13px] font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-50"
+                        className="group inline-flex h-14 min-w-[160px] flex-1 items-center justify-between gap-3 rounded-full bg-success-ink pl-6 pr-1.5 text-[16px] font-semibold text-white shadow-[0_14px_28px_-14px_rgba(17,104,63,0.8)] transition-[background-color,transform] hover:bg-[#0c5432] active:scale-[0.98] disabled:opacity-50"
                       >
-                        <Check className="h-4 w-4" /> Approve
+                        {selected.status === "approved" ? "Approved" : "Approve"}
+                        <span className="grid h-11 w-11 place-items-center rounded-full bg-white text-success-ink transition-transform duration-300 group-hover:rotate-[-8deg] group-hover:scale-105">
+                          <Check className="h-5 w-5" strokeWidth={3} />
+                        </span>
                       </button>
                       <button
                         type="button"
-                        disabled={busy || selected.status === "posted"}
+                        disabled={busy}
                         onClick={() => decide("rejected")}
-                        className="flex min-w-[150px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-[13px] font-semibold text-rose-600 transition hover:bg-rose-50 disabled:opacity-50"
+                        title={!note.trim() ? "Add a note first" : undefined}
+                        className="inline-flex h-14 min-w-[160px] flex-1 items-center justify-center gap-2 rounded-full bg-[#F0EEEA] px-5 text-[15px] font-semibold text-ink transition-colors hover:bg-danger-soft hover:text-danger-ink disabled:opacity-50"
                       >
-                        <Pencil className="h-4 w-4" /> Request changes
+                        <Pencil className="h-4 w-4" /> Ask for changes
                       </button>
                     </div>
-                    <div className="flex items-center justify-between border-t border-gray-100 pt-1 text-[11px] text-gray-400">
-                      <span className="inline-flex items-center gap-1.5">
-                        <Clock className="h-3 w-3" />
-                        {selected.decided_at
-                          ? `Last decision ${postedAgo(selected.decided_at)}`
-                          : "Awaiting your review"}
-                      </span>
-                      <span className="hidden items-center gap-1 sm:inline-flex">
-                        <Lock className="h-3 w-3" /> Private &amp; secure
-                      </span>
-                    </div>
+                  )}
+
+                  <div className="flex items-center justify-between text-[12px] text-slate">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Clock className="h-3.5 w-3.5" />
+                      {selected.decided_at
+                        ? `Last decision ${postedAgo(selected.decided_at)}`
+                        : "Waiting for your review"}
+                    </span>
+                    <span className="hidden items-center gap-1 sm:inline-flex">
+                      <Lock className="h-3.5 w-3.5" /> Private to you and your studio
+                    </span>
                   </div>
                 </div>
               </div>
             </div>
           ) : (
-            <div className="rounded-2xl border border-gray-200 bg-white p-12 text-center shadow-sm">
-              <p className="text-lg font-bold text-gray-900">Nothing to review here</p>
-              <p className="mt-1 text-sm text-gray-500">
-                No {filter !== "all" ? filter : ""} {platform} posts right now.
+            <div className="rounded-[24px] border border-[#ECEBE7] bg-white px-6 py-14 text-center">
+              <p className="font-display text-xl text-ink">Nothing to review here</p>
+              <p className="mt-1 text-[14px] text-slate">
+                No {filter !== "all" ? (ROOM_STATUS[filter]?.label ?? filter).toLowerCase() : ""} {platformLabel} posts right now.
               </p>
             </div>
           )}
@@ -674,54 +688,51 @@ export function ApprovalRoom({ company, posts, highlights, snapshot, onDecide, o
           {/* Queue */}
           <div
             key={`queue-${platform}-${filter}`}
-            className="animate-platform-in rounded-2xl border border-gray-200 bg-white p-4 shadow-sm"
+            className="animate-platform-in rounded-[24px] border border-[#ECEBE7] bg-white p-4 sm:p-5"
           >
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <h3 className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
-                  {PLATFORMS.find((p) => p.id === platform)?.label} queue ({filtered.length})
-                </h3>
-              </div>
-              <div className="flex items-center gap-3 text-[11px] text-gray-500">
-                <span className="flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-full bg-sky-500" /> Posted
-                </span>
-                <span className="flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500" /> Approved
-                </span>
-                <span className="flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-full bg-amber-400" /> Pending
-                </span>
-                <span className="flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-full bg-rose-500" /> Changes
-                </span>
+              <p className="text-[15px] font-semibold text-ink">
+                {platformLabel} queue <span className="font-normal text-slate">({filtered.length})</span>
+              </p>
+              <div className="flex flex-wrap items-center gap-3 text-[12px] text-ink-2">
+                {(["pending", "approved", "rejected", "posted"] as const).map((k) => (
+                  <span key={k} className="inline-flex items-center gap-1.5">
+                    <span className={cn("h-2 w-2 rounded-full", ROOM_STATUS[k].bar)} /> {ROOM_STATUS[k].label}
+                  </span>
+                ))}
               </div>
             </div>
             {filtered.length === 0 ? (
-              <p className="py-6 text-center text-xs text-gray-400">No posts in this filter.</p>
+              <p className="py-8 text-center text-[13px] text-slate">No posts in this filter.</p>
             ) : (
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-9">
-                {filtered.map((p, i) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedId(p.id);
-                      setDetailOpen(true);
-                    }}
-                    className={cn(
-                      "group relative aspect-square overflow-hidden rounded-lg border-2 transition",
-                      selected?.id === p.id
-                        ? "border-gray-900"
-                        : "border-transparent hover:border-gray-300",
-                    )}
-                  >
-                    <Media post={p} className="h-full w-full object-cover" />
-                    <span className="absolute left-1 top-1 rounded bg-black/60 px-1 text-[9px] font-bold text-white">
-                      {i + 1}
-                    </span>
-                  </button>
-                ))}
+              <div className="grid grid-cols-4 gap-2.5 sm:grid-cols-6 xl:grid-cols-8">
+                {filtered.map((p, i) => {
+                  const ps = ROOM_STATUS[p.status] ?? ROOM_STATUS.pending;
+                  const on = selected?.id === p.id;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => setSelectedId(p.id)}
+                      onDoubleClick={() => {
+                        setSelectedId(p.id);
+                        setDetailOpen(true);
+                      }}
+                      aria-label={`Post ${i + 1}, ${ps.label}`}
+                      aria-pressed={on}
+                      className={cn(
+                        "group relative aspect-square overflow-hidden rounded-[14px] transition-[box-shadow,transform] duration-200",
+                        on ? "ring-[3px] ring-ink ring-offset-2" : "hover:-translate-y-0.5",
+                      )}
+                    >
+                      <Media post={p} className="h-full w-full object-cover" />
+                      <span className="absolute left-1.5 top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-white/95 px-1 text-[10px] font-bold text-ink">
+                        {i + 1}
+                      </span>
+                      <span className={cn("absolute bottom-1.5 right-1.5 h-3 w-3 rounded-full ring-2 ring-white", ps.bar)} />
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -746,33 +757,27 @@ export function ApprovalRoom({ company, posts, highlights, snapshot, onDecide, o
       )}
 
       {/* ---------- Mobile bottom sheet ---------- */}
-      {detailOpen && selected && (
+      {detailOpen && selected && st && (
         <div className="fixed inset-0 z-50 lg:hidden" onClick={() => setDetailOpen(false)}>
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" />
+          <div className="tw-modal-backdrop absolute inset-0 bg-ink/45 backdrop-blur-[3px]" />
           <div
-            className="absolute inset-x-0 bottom-0 flex max-h-[85dvh] flex-col rounded-t-3xl border-t border-gray-200 bg-white shadow-[0_-12px_40px_-8px_rgba(17,24,39,0.18)]"
+            className="tw-modal absolute inset-x-0 bottom-0 flex max-h-[88dvh] flex-col rounded-t-[28px] bg-white shadow-[0_-12px_40px_-8px_rgba(34,34,34,0.25)]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="shrink-0 border-b border-gray-100 px-4 pb-2 pt-2.5">
-              <div className="mx-auto mb-2.5 h-1 w-10 rounded-full bg-gray-300" />
+            <div className="shrink-0 px-5 pb-3 pt-2.5">
+              <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-mist" />
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="rounded bg-gray-900 px-2 py-0.5 text-[10.5px] font-bold text-white">
-                    POST #{Math.max(1, selectedIndex + 1)}
-                  </span>
-                  <span
-                    className={cn(
-                      "rounded-full border px-2 py-0.5 text-[11px] font-semibold",
-                      STATUS[selected.status]?.pill,
-                    )}
-                  >
-                    {STATUS[selected.status]?.label}
+                <div className="flex items-center gap-2 text-[13px]">
+                  <span className="font-semibold text-ink">Post {Math.max(1, selectedIndex + 1)}</span>
+                  <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold", st.chip)}>
+                    <span className={cn("h-1.5 w-1.5 rounded-full", st.bar)} />
+                    {st.label}
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setDetailOpen(false)}
-                  className="flex h-7 w-7 items-center justify-center rounded-full bg-gray-100 text-gray-600"
+                  className="grid h-9 w-9 place-items-center rounded-full bg-canvas text-ink-2"
                   aria-label="Close"
                 >
                   <X className="h-4 w-4" />
@@ -780,31 +785,31 @@ export function ApprovalRoom({ company, posts, highlights, snapshot, onDecide, o
               </div>
             </div>
 
-            <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-4">
+            <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-5 pb-4">
               <div className="flex items-start gap-3">
-                <span className="h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-gray-200">
+                <span className="h-24 w-20 shrink-0 overflow-hidden rounded-[14px] bg-canvas">
                   <Media post={selected} className="h-full w-full object-cover" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
-                    {selected.post_type} ·{" "}
-                    {PLATFORMS.find((p) => p.id === selected.platform)?.label}
+                  <p className="flex items-center gap-1.5 text-[12px] capitalize text-slate">
+                    <PlatformIcon platform={selected.platform} className="h-3.5 w-3.5" />
+                    {selected.post_type}
                   </p>
-                  <p className="mt-1 max-h-28 overflow-y-auto whitespace-pre-line text-[12.5px] leading-relaxed text-gray-700">
-                    {selected.caption || "No caption"}
+                  <p className="mt-1 max-h-28 overflow-y-auto whitespace-pre-line text-[14px] leading-relaxed text-ink">
+                    {selected.caption || <span className="text-slate">No caption</span>}
                   </p>
                 </div>
               </div>
 
               {selected.status !== "posted" && (
                 <>
-                  <div className="flex items-center gap-1.5 overflow-x-auto">
+                  <div className="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none]">
                     {QUICK_CHIPS.map((c) => (
                       <button
                         key={c}
                         type="button"
                         onClick={() => setNote((n) => (n ? `${n}, ${c}` : c))}
-                        className="shrink-0 rounded-lg bg-gray-100 px-2.5 py-1 text-[11px] font-medium text-gray-700"
+                        className="h-8 shrink-0 rounded-full border border-[#E4E2DD] px-3 text-[12px] font-medium text-ink-2"
                       >
                         + {c}
                       </button>
@@ -813,48 +818,47 @@ export function ApprovalRoom({ company, posts, highlights, snapshot, onDecide, o
                   <textarea
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
-                    rows={2}
-                    placeholder="Optional note… (required to request changes)"
-                    className="w-full resize-none rounded-xl border border-gray-200 px-3 py-2 text-xs text-gray-800 placeholder-gray-400 outline-none focus:border-indigo-500"
+                    rows={3}
+                    aria-label="Note for your studio"
+                    placeholder="Optional for approval, needed to ask for changes"
+                    className="w-full resize-none rounded-[16px] border border-mist bg-[#FAFAF8] px-3.5 py-3 text-[15px] text-ink outline-none placeholder:text-slate focus:border-ink focus:bg-white"
                   />
                 </>
               )}
             </div>
 
             {selected.status !== "posted" ? (
-              <div className="flex shrink-0 items-center gap-2 border-t border-gray-200 bg-gray-50 p-3.5">
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => decide("approved")}
-                  className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2.5 text-xs font-bold text-white disabled:opacity-50"
-                >
-                  <Check className="h-4 w-4" /> Approve
-                </button>
+              <div className="flex shrink-0 items-center gap-2 border-t border-[#F0EFEB] bg-[#FCFCFB] p-4 pb-[max(16px,env(safe-area-inset-bottom))]">
                 <button
                   type="button"
                   disabled={busy}
                   onClick={() => decide("rejected")}
-                  className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3 py-2.5 text-xs font-bold text-rose-600 disabled:opacity-50"
+                  className="inline-flex h-12 flex-1 items-center justify-center gap-1.5 rounded-full bg-[#F0EEEA] text-[14px] font-semibold text-ink disabled:opacity-50"
                 >
-                  <Send className="h-4 w-4" /> Request changes
+                  <Send className="h-4 w-4" /> Changes
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => decide("approved")}
+                  className="inline-flex h-12 flex-[1.4] items-center justify-center gap-1.5 rounded-full bg-success-ink text-[15px] font-semibold text-white disabled:opacity-50"
+                >
+                  <Check className="h-4 w-4" strokeWidth={3} /> Approve
                 </button>
               </div>
             ) : (
-              <div className="shrink-0 border-t border-gray-200 bg-gray-50 p-3.5">
+              <div className="shrink-0 border-t border-[#F0EFEB] bg-[#FCFCFB] p-4">
                 {selected.post_url ? (
                   <a
                     href={selected.post_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-sky-600 px-3 py-2.5 text-xs font-bold text-white"
+                    className="flex h-12 w-full items-center justify-center gap-1.5 rounded-full bg-[#2349A3] text-[14px] font-semibold text-white"
                   >
-                    <ExternalLink className="h-4 w-4" /> Open live post
+                    <ExternalLink className="h-4 w-4" /> Open the live post
                   </a>
                 ) : (
-                  <p className="text-center text-xs text-gray-500">
-                    This post is live on {selected.platform}.
-                  </p>
+                  <p className="text-center text-[13px] text-slate">This post is live on {selected.platform}.</p>
                 )}
               </div>
             )}
@@ -864,3 +868,10 @@ export function ApprovalRoom({ company, posts, highlights, snapshot, onDecide, o
     </div>
   );
 }
+
+const ROOM_STATUS: Record<string, { label: string; chip: string; bar: string }> = {
+  pending: { label: "Waiting", chip: "bg-pending-soft text-pending-ink", bar: "bg-pending" },
+  approved: { label: "Approved", chip: "bg-success-soft text-success-ink", bar: "bg-success" },
+  rejected: { label: "Changes", chip: "bg-danger-soft text-danger-ink", bar: "bg-[#D9435F]" },
+  posted: { label: "Posted", chip: "bg-[#EAF0FC] text-[#2349A3]", bar: "bg-[#3567D6]" },
+};

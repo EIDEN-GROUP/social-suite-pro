@@ -14,6 +14,7 @@ import type { Post } from "@/lib/types";
 import { PLATFORMS } from "@/lib/types";
 import { formatPostedAt, postedAgo } from "@/lib/posted";
 import { cn } from "@/lib/utils";
+import { PlatformIcon } from "@/components/social/PlatformBadge";
 
 const QUICK_CHIPS = ["Adjust crop", "Update copy", "Ready to publish", "Loved it"];
 
@@ -82,26 +83,28 @@ export function PostViewer({
   const isPosted = post.status === "posted";
   const platformLabel = PLATFORMS.find((p) => p.id === post.platform)?.label ?? post.platform;
 
+  const st = VIEW_STATUS[post.status] ?? VIEW_STATUS.pending!;
+
   return (
     <div
-      className="fixed inset-0 z-[70] hidden items-center justify-center bg-black/70 p-5 backdrop-blur-sm lg:flex xl:p-8"
+      className="tw-modal-backdrop fixed inset-0 z-[70] hidden items-center justify-center bg-ink/70 p-5 backdrop-blur-[4px] lg:flex xl:p-8"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label={`Post ${index + 1} of ${total}`}
     >
       <div
-        className="flex max-h-[92vh] w-full max-w-[1120px] overflow-hidden rounded-2xl bg-white shadow-2xl"
+        className="tw-modal flex max-h-[92vh] w-full max-w-[1120px] overflow-hidden rounded-[28px] bg-white shadow-[0_40px_100px_-30px_rgba(0,0,0,0.6)]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Media — shrink-wrapped to its native aspect so there are no black bars */}
-        <div className="relative flex shrink-0 items-center justify-center">
+        {/* Media, shrink-wrapped to its native aspect */}
+        <div className="relative flex shrink-0 items-center justify-center bg-[#111]">
           {current ? (
             currentIsVideo ? (
               <video
                 key={current}
                 src={current}
-                className="block max-h-[92vh] max-w-[min(64vw,860px)] object-contain"
+                className="block max-h-[92vh] max-w-[min(62vw,820px)] object-contain"
                 controls
                 autoPlay
                 muted
@@ -114,11 +117,11 @@ export function PostViewer({
                 key={current}
                 src={current}
                 alt={post.caption ? post.caption.slice(0, 120) : "Post preview"}
-                className="block max-h-[92vh] max-w-[min(64vw,860px)] object-contain"
+                className="block max-h-[92vh] max-w-[min(62vw,820px)] object-contain"
               />
             )
           ) : (
-            <div className="grid h-72 w-96 place-items-center bg-[#0b0b0d] text-sm text-white/50">
+            <div className="grid h-72 w-96 place-items-center text-sm text-white/50">
               No media for this post
             </div>
           )}
@@ -128,20 +131,20 @@ export function PostViewer({
               <button
                 type="button"
                 onClick={() => setMediaIndex((i) => (i - 1 + media.length) % media.length)}
-                className="absolute left-3 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white transition hover:bg-black/70"
+                className="absolute left-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-ink shadow transition-colors hover:bg-white"
                 aria-label="Previous media"
               >
-                <ChevronLeft className="h-4 w-4" />
+                <ChevronLeft className="h-5 w-5" />
               </button>
               <button
                 type="button"
                 onClick={() => setMediaIndex((i) => (i + 1) % media.length)}
-                className="absolute right-3 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white transition hover:bg-black/70"
+                className="absolute right-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-ink shadow transition-colors hover:bg-white"
                 aria-label="Next media"
               >
-                <ChevronRight className="h-4 w-4" />
+                <ChevronRight className="h-5 w-5" />
               </button>
-              <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1.5">
+              <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1.5 rounded-full bg-black/40 px-2 py-1.5">
                 {media.map((m, i) => (
                   <button
                     key={m}
@@ -155,7 +158,7 @@ export function PostViewer({
                   />
                 ))}
               </div>
-              <span className="absolute left-3 top-3 rounded bg-black/55 px-2 py-0.5 text-[10.5px] font-semibold text-white">
+              <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-0.5 text-[12px] font-semibold text-ink">
                 {mediaIndex + 1} / {media.length}
               </span>
             </>
@@ -163,92 +166,75 @@ export function PostViewer({
         </div>
 
         {/* Details + actions */}
-        <div className="flex min-w-0 flex-1 flex-col">
-          <div className="flex items-center justify-between gap-2 border-b border-gray-100 bg-gray-50/70 px-4 py-3">
-            <div className="flex min-w-0 items-center gap-2">
-              <span className="rounded-md bg-gray-900 px-2 py-0.5 text-[11px] font-bold tracking-wide text-white">
-                POST #{Math.max(1, index + 1)} OF {Math.max(1, total)}
-              </span>
-              <span className="rounded-md border border-indigo-100 bg-indigo-50 px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider text-indigo-700">
-                {post.post_type}
-              </span>
-              <span className="hidden truncate text-xs font-medium text-gray-400 sm:inline">
-                · {platformLabel}
-              </span>
+        <div className="flex min-w-[340px] flex-1 flex-col">
+          <div className="flex items-center justify-between gap-2 px-6 pb-3 pt-5">
+            <div className="min-w-0 leading-tight">
+              <p className="flex items-center gap-1.5 text-[13px] capitalize text-slate">
+                <PlatformIcon platform={post.platform} className="h-3.5 w-3.5" />
+                {platformLabel} · {post.post_type}
+              </p>
+              <p className="mt-1 font-display text-[1.35rem] text-ink">
+                Post {Math.max(1, index + 1)} of {Math.max(1, total)}
+              </p>
             </div>
-            <div className="flex shrink-0 items-center gap-1.5">
-              <span
-                className={cn(
-                  "inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold",
-                  STATUS_PILL[post.status],
-                )}
+            <div className="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                onClick={onPrev}
+                disabled={index <= 0}
+                className="grid h-10 w-10 place-items-center rounded-full border border-[#E4E2DD] text-ink-2 transition-colors hover:bg-ink hover:text-white disabled:pointer-events-none disabled:opacity-35"
+                aria-label="Previous post"
               >
-                {STATUS_LABEL[post.status] ?? post.status}
-              </span>
-              <div className="ml-1 flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={onPrev}
-                  disabled={index <= 0}
-                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-600 transition hover:bg-gray-50 disabled:opacity-40"
-                  aria-label="Previous post"
-                >
-                  <ChevronLeft className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={onNext}
-                  disabled={index >= total - 1}
-                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-600 transition hover:bg-gray-50 disabled:opacity-40"
-                  aria-label="Next post"
-                >
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </button>
-              </div>
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={onNext}
+                disabled={index >= total - 1}
+                className="grid h-10 w-10 place-items-center rounded-full border border-[#E4E2DD] text-ink-2 transition-colors hover:bg-ink hover:text-white disabled:pointer-events-none disabled:opacity-35"
+                aria-label="Next post"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
               <button
                 type="button"
                 onClick={onClose}
-                className="ml-1 flex h-7 w-7 items-center justify-center rounded-lg bg-gray-100 text-gray-600 transition hover:bg-gray-200"
+                className="ml-1 grid h-10 w-10 place-items-center rounded-full bg-canvas text-ink-2 transition-colors hover:bg-mist hover:text-ink"
                 aria-label="Close"
               >
-                <X className="h-4 w-4" />
+                <X className="h-[18px] w-[18px]" />
               </button>
             </div>
           </div>
 
-          <div className="flex-1 space-y-4 overflow-y-auto overscroll-contain p-4">
+          <div className="px-6">
+            <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold", st.chip)}>
+              <span className={cn("h-1.5 w-1.5 rounded-full", st.dot)} />
+              {st.label}
+            </span>
+          </div>
+
+          <div className="flex-1 space-y-4 overflow-y-auto overscroll-contain px-6 py-4">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
-                Caption &amp; hashtags
-              </p>
-              <p className="mt-1.5 max-h-40 overflow-y-auto whitespace-pre-line rounded-xl border border-gray-200 bg-[#F7F7F8] p-3 text-[12.5px] leading-relaxed text-gray-700">
-                {post.caption || "No caption"}
+              <p className="mb-1.5 text-[13px] font-medium text-ink-2">Caption</p>
+              <p className="max-h-44 overflow-y-auto whitespace-pre-line rounded-[16px] bg-canvas p-3.5 text-[14px] leading-relaxed text-ink">
+                {post.caption || <span className="text-slate">No caption</span>}
               </p>
             </div>
 
             {post.scheduled_at && (
-              <div className="flex items-center justify-between rounded-xl border border-gray-200 bg-[#F7F7F8] px-3.5 py-2.5 text-xs">
-                <div>
-                  <span className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                    Scheduled publish
-                  </span>
-                  <span className="mt-0.5 block font-semibold text-gray-800">
-                    {formatPostedAt(post.scheduled_at)}
-                  </span>
-                </div>
-                <span className="rounded border border-gray-200 bg-white px-2 py-0.5 text-[10.5px] font-semibold text-gray-600">
-                  Auto-queue
-                </span>
-              </div>
+              <p className="flex items-center gap-2 rounded-[14px] bg-[#EAF0FC] px-3.5 py-2.5 text-[13px] text-[#2349A3]">
+                <Clock className="h-4 w-4" /> Planned for {formatPostedAt(post.scheduled_at)}
+              </p>
             )}
 
             {isPosted ? (
-              <div className="rounded-xl border border-sky-200 bg-sky-50 p-3">
-                <p className="flex items-center gap-2 text-sm font-semibold text-sky-800">
-                  <BadgeCheck className="h-4 w-4" /> This post is live
+              <div className="rounded-[18px] bg-[#EAF0FC] p-4">
+                <p className="flex items-center gap-2 text-[15px] font-semibold text-[#2349A3]">
+                  <BadgeCheck className="h-5 w-5" /> This post is live
                 </p>
                 {post.posted_at && (
-                  <p className="mt-0.5 text-xs text-sky-700">
+                  <p className="mt-1 text-[13px] text-[#2349A3]/80">
                     {formatPostedAt(post.posted_at)} · {postedAgo(post.posted_at)}
                   </p>
                 )}
@@ -257,30 +243,27 @@ export function PostViewer({
                     href={post.post_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-sky-500"
+                    className="mt-3 inline-flex h-10 items-center gap-1.5 rounded-full bg-[#2349A3] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#1b3a85]"
                   >
-                    <ExternalLink className="h-3.5 w-3.5" /> Open post
+                    <ExternalLink className="h-4 w-4" /> Open the live post
                   </a>
                 )}
                 {post.client_comment && (
-                  <p className="mt-2 text-xs text-sky-700/80">{post.client_comment}</p>
+                  <p className="mt-2 text-[13px] text-[#2349A3]/80">{post.client_comment}</p>
                 )}
               </div>
             ) : (
               <div>
-                <label
-                  htmlFor="viewer-note"
-                  className="text-[11px] font-bold uppercase tracking-wider text-gray-400"
-                >
-                  Note for the studio
+                <label htmlFor="viewer-note" className="mb-1.5 block text-[13px] font-medium text-ink-2">
+                  Note for your studio
                 </label>
-                <div className="mb-2 mt-2 flex flex-wrap gap-1.5">
+                <div className="mb-2 flex flex-wrap gap-1.5">
                   {QUICK_CHIPS.map((c) => (
                     <button
                       key={c}
                       type="button"
                       onClick={() => onNoteChange(note ? `${note}, ${c}` : c)}
-                      className="rounded-md bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-600 transition hover:bg-gray-200/80"
+                      className="h-8 rounded-full border border-[#E4E2DD] px-3 text-[12px] font-medium text-ink-2 transition-colors hover:border-coral hover:bg-coral-soft hover:text-coral-text"
                     >
                       + {c}
                     </button>
@@ -291,43 +274,44 @@ export function PostViewer({
                   value={note}
                   onChange={(e) => onNoteChange(e.target.value)}
                   rows={3}
-                  placeholder="Write a note... (required to request changes)"
-                  className="w-full resize-none rounded-xl border border-gray-200 bg-white px-3 py-2 text-[12.5px] text-gray-800 placeholder-gray-400 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                  placeholder="Optional for approval, needed to ask for changes"
+                  className="w-full resize-none rounded-[16px] border border-mist bg-[#FAFAF8] px-3.5 py-3 text-[14px] text-ink outline-none transition-[border-color,background-color,box-shadow] placeholder:text-slate focus:border-ink focus:bg-white focus:shadow-[0_0_0_4px_rgba(34,34,34,0.06)]"
                 />
               </div>
             )}
           </div>
 
-          <div className="shrink-0 border-t border-gray-100 p-4">
+          <div className="shrink-0 border-t border-[#F0EFEB] bg-[#FCFCFB] px-6 py-4">
             {!isPosted && (
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={onApprove}
-                  className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-[13px] font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-50"
+                  onClick={onReject}
+                  className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-[#F0EEEA] px-4 text-[14px] font-semibold text-ink transition-colors hover:bg-danger-soft hover:text-danger-ink disabled:opacity-50"
                 >
-                  <Check className="h-4 w-4" /> Approve
+                  <Pencil className="h-4 w-4" /> Ask for changes
                 </button>
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={onReject}
-                  className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-[13px] font-semibold text-rose-600 transition hover:bg-rose-50 disabled:opacity-50"
+                  onClick={onApprove}
+                  className="group inline-flex h-12 flex-[1.3] items-center justify-between gap-3 rounded-full bg-success-ink pl-5 pr-1 text-[15px] font-semibold text-white transition-colors hover:bg-[#0c5432] disabled:opacity-50"
                 >
-                  <Pencil className="h-4 w-4" /> Request changes
+                  {post.status === "approved" ? "Approved" : "Approve"}
+                  <span className="grid h-10 w-10 place-items-center rounded-full bg-white text-success-ink transition-transform duration-300 group-hover:rotate-[-8deg]">
+                    <Check className="h-5 w-5" strokeWidth={3} />
+                  </span>
                 </button>
               </div>
             )}
-            <div className="mt-2.5 flex items-center justify-between text-[11px] text-gray-400">
+            <div className="mt-3 flex items-center justify-between text-[12px] text-slate">
               <span className="inline-flex items-center gap-1.5">
-                <Clock className="h-3 w-3" />
-                {post.decided_at
-                  ? `Last decision ${postedAgo(post.decided_at)}`
-                  : "Awaiting your review"}
+                <Clock className="h-3.5 w-3.5" />
+                {post.decided_at ? `Last decision ${postedAgo(post.decided_at)}` : "Waiting for your review"}
               </span>
               <span className="inline-flex items-center gap-1">
-                <Lock className="h-3 w-3" /> Private &amp; secure
+                <Lock className="h-3.5 w-3.5" /> Private
               </span>
             </div>
           </div>
@@ -336,3 +320,10 @@ export function PostViewer({
     </div>
   );
 }
+
+const VIEW_STATUS: Record<string, { label: string; chip: string; dot: string }> = {
+  pending: { label: "Waiting", chip: "bg-pending-soft text-pending-ink", dot: "bg-pending" },
+  approved: { label: "Approved", chip: "bg-success-soft text-success-ink", dot: "bg-success" },
+  rejected: { label: "Changes asked", chip: "bg-danger-soft text-danger-ink", dot: "bg-[#D9435F]" },
+  posted: { label: "Posted", chip: "bg-[#EAF0FC] text-[#2349A3]", dot: "bg-[#3567D6]" },
+};
