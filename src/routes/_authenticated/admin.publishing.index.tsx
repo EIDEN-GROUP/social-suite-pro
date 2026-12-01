@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { ClientDot, Dropdown } from "@/components/admin/Dropdown";
 import { Send } from "lucide-react";
 import { EmptyState } from "@/components/admin/IconBox";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -228,33 +229,20 @@ function PublishingCenter() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {!search.company && (
-              <select
-                aria-label="Client"
+              <Dropdown
+                label="Client"
                 value={companyFilter}
-                onChange={(e) => setCompanyFilter(e.target.value)}
-                className={SELECT}
-              >
-                <option value="">All clients</option>
-                {companies.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+                onChange={setCompanyFilter}
+                options={[{ value: "", label: "All clients" }, ...companies.map((c) => ({ value: c.id, label: c.name, icon: <ClientDot name={c.name} pic={(c as { profile_pic_url?: string | null }).profile_pic_url} /> }))]}
+              />
             )}
-            <select
-              aria-label="Platform"
+            <Dropdown
+              label="Platform"
               value={platformFilter}
-              onChange={(e) => setPlatformFilter(e.target.value)}
-              className={SELECT}
-            >
-              <option value="">All platforms</option>
-              {PLATFORMS.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
+              onChange={setPlatformFilter}
+              align="right"
+              options={[{ value: "", label: "All platforms" }, ...PLATFORMS.map((p) => ({ value: p.id, label: p.label, icon: <PlatformIcon platform={p.id} className="h-4 w-4" /> }))]}
+            />
           </div>
         </div>
 

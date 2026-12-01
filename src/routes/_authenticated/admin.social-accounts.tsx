@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { ClientDot, Dropdown } from "@/components/admin/Dropdown";
 import { pillClass, PillKnob } from "@/components/twino/split-cta";
 import { AtSign, History, Plug, Plus, TriangleAlert } from "lucide-react";
 import { EmptyState, IconBox } from "@/components/admin/IconBox";
@@ -78,13 +79,14 @@ function SocialAccountsPage() {
   const reload = useCallback(async () => {
     setLoading(true);
     try {
-      const [res, { data: cs }, avail] = await Promise.all([
-        load({ data: {} }),
-        supabase.from("companies").select("*").order("name"),
-        availability({ data: {} }),
-      ]);
+      // Clients load on their own, so a failing accounts call can't hide them.
+      void supabase
+        .from("companies")
+        .select("*")
+        .order("name")
+        .then(({ data: cs }) => setCompanies((cs ?? []) as Company[]));
+      const [res, avail] = await Promise.all([load({ data: {} }), availability({ data: {} })]);
       setAccounts((res.accounts as AccountRow[]) ?? []);
-      setCompanies((cs ?? []) as Company[]);
       setConfigured(avail.configured);
     } catch (err) {
       toast.error((err as Error).message);
@@ -188,7 +190,7 @@ function SocialAccountsPage() {
         <div
           role="group"
           aria-label="Filter by platform"
-          className="-mx-2 -my-2 flex gap-2 overflow-x-auto px-2 py-2 [scrollbar-width:none]"
+          className="-mx-2 flex gap-2 overflow-x-auto px-2 pb-2 pt-1 [scrollbar-width:none]"
         >
           <button
             aria-pressed={platformFilter === ""}
@@ -219,7 +221,7 @@ function SocialAccountsPage() {
 
         {/* Toolbar */}
         <div className="flex flex-wrap items-center gap-2">
-          <label className="relative min-w-0 flex-1 sm:max-w-xs">
+          <label className="relative min-w-0 basis-full sm:basis-auto sm:flex-1 sm:max-w-xs">
             <span className="sr-only">Search accounts</span>
             <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate" />
             <input
@@ -229,31 +231,18 @@ function SocialAccountsPage() {
               className="h-11 w-full rounded-full border border-mist bg-white pl-10 pr-4 text-[14px] outline-none transition-[border-color,box-shadow] placeholder:text-slate focus:border-ink focus:shadow-[0_0_0_4px_rgba(34,34,34,0.06)]"
             />
           </label>
-          <select
-            aria-label="Client"
+          <Dropdown
+            label="Client"
             value={clientFilter}
-            onChange={(e) => setClientFilter(e.target.value)}
-            className={SELECT}
-          >
-            <option value="">All clients</option>
-            {companies.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label="Status"
+            onChange={setClientFilter}
+            options={[{ value: "", label: "All clients" }, ...companies.map((c) => ({ value: c.id, label: c.name, icon: <ClientDot name={c.name} pic={(c as { profile_pic_url?: string | null }).profile_pic_url} /> }))]}
+          />
+          <Dropdown
+            label="Status"
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className={SELECT}
-          >
-            {STATUS_OPTIONS.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.label}
-              </option>
-            ))}
-          </select>
+            onChange={setStatusFilter}
+            options={STATUS_OPTIONS.map((s) => ({ value: s.id, label: s.label }))}
+          />
           <span className="ml-auto text-[13px] tabular-nums text-slate">
             {visible.length} of {accounts.length}
           </span>

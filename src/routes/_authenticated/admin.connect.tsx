@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { ClientDot, Dropdown } from "@/components/admin/Dropdown";
 import { pillClass, PillKnob } from "@/components/twino/split-cta";
-import { Plus, RotateCw, Users } from "lucide-react";
+import { Plus, RotateCw, Search, Users } from "lucide-react";
 import { EmptyState } from "@/components/admin/IconBox";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -93,6 +94,8 @@ function ConnectPage() {
   const [connectingStalled, setConnectingStalled] = useState(false);
   const [busyAccount, setBusyAccount] = useState<string | null>(null);
   const [busyPlatform, setBusyPlatform] = useState<Platform | null>(null);
+  const [clientQ, setClientQ] = useState("");
+  const [allAccounts, setAllAccounts] = useState<{ company_id: string; platform: string; status: string }[]>([]);
   const [returnNotice, setReturnNotice] = useState<{
     kind: "info" | "error";
     text: string;
@@ -130,14 +133,20 @@ function ConnectPage() {
   useEffect(() => {
     (async () => {
       try {
-        const [{ data: cs }, avail] = await Promise.all([
+        // Clients load on their own, so a failing availability check can't hide them.
+        const [cRes, aRes] = await Promise.allSettled([
           supabase.from("companies").select("*").order("name"),
           availability({ data: {} }),
         ]);
-        setCompanies((cs ?? []) as Company[]);
-        setPlatforms((avail.platforms as Availability[]) ?? []);
-        setConfigured(avail.configured);
-        if (!companyId && cs && cs.length > 0) setCompanyId(cs[0].id);
+        const cs = cRes.status === "fulfilled" ? (cRes.value.data ?? []) : [];
+        setCompanies(cs as Company[]);
+        if (!companyId && cs.length > 0) setCompanyId((cs[0] as Company).id);
+        if (aRes.status === "fulfilled") {
+          setPlatforms((aRes.value.platforms as Availability[]) ?? []);
+          setConfigured(aRes.value.configured);
+        } else {
+          toast.error((aRes.reason as Error)?.message || "Couldn't check the connection settings.");
+        }
       } finally {
         setLoading(false);
       }
@@ -166,6 +175,15 @@ function ConnectPage() {
   useEffect(() => {
     void refreshAccounts(companyId);
   }, [companyId, refreshAccounts]);
+
+  // Every client's accounts, for the "x of 5 connected" counts in the sub-panel.
+  useEffect(() => {
+    list({ data: {} })
+      .then((res) =>
+        setAllAccounts((res.accounts as unknown as { company_id: string; platform: string; status: string }[]) ?? []),
+      )
+      .catch(() => setAllAccounts([]));
+  }, [list, accounts]);
 
   // Returning from authorization. Anchor the action to the client the
   // authorization was for, then force the selector to match so the UI and the
@@ -334,35 +352,45 @@ function ConnectPage() {
   }, [accounts]);
 
   const selectedCompany = companies.find((c) => c.id === companyId);
+  const connectedBy = useMemo(() => {
+    const m = new Map<string, Set<string>>();
+    for (const a of allAccounts) {
+      if (a.status === "disconnected") continue;
+      (m.get(a.company_id) ?? m.set(a.company_id, new Set()).get(a.company_id)!).add(a.platform);
+    }
+    return new Map([...m].map(([k, v]) => [k, v.size]));
+  }, [allAccounts]);
   const availFor = (p: Platform) => platforms.find((x) => x.platform === p);
 
   return (
-    <main className="studio-page min-h-screen">
-      <header className="studio-head flex flex-wrap items-center gap-4 border-b editorial-rule px-6 py-4">
-        <Link
-          to="/admin/clients"
-          className="text-xs uppercase tracking-widest text-muted-foreground hover:text-foreground"
-        >
-          ← Studio
-        </Link>
-        <div className="h-4 w-px bg-foreground/20" />
-        <h1 className="font-display text-xl">Connect social accounts</h1>
-      </header>
-
-      <div className="studio-body mx-auto max-w-6xl px-6 py-10">
-        {!configured && (
-          <p className="mb-6 rounded border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-            Connections aren't configured yet. Add the integration API key to the server environment
-            to connect accounts and publish.
+    <main className="studio-page min-h-screen pb-16">
+      <div className="studio-body mx-auto space-y-6 pt-7">
+        <div>
+          <h1 className="font-display text-[2rem] leading-tight tracking-[-0.03em] text-ink">
+            Connect social accounts
+          </h1>
+          <p className="mt-1 max-w-2xl text-[14px] text-slate">
+            Link each client&rsquo;s platforms so Twino can publish for them. Authorization and
+            tokens stay on the server; nothing sensitive reaches the browser.
           </p>
+        </div>
+
+        {!configured && (
+          <div className="flex items-start gap-3 rounded-[20px] bg-pending-soft px-5 py-4 text-[14px] text-pending-ink">
+            <Lock className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>
+              <strong>Connections aren&rsquo;t set up yet.</strong> Add the integration API key to
+              the server environment to connect accounts and publish.
+            </span>
+          </div>
         )}
 
         {returnNotice && (
           <div
-            className={`mb-6 flex items-start justify-between gap-4 rounded border editorial-rule px-4 py-3 text-sm ${
+            className={`flex items-start justify-between gap-4 rounded-[20px] px-5 py-4 text-[14px] ${
               returnNotice.kind === "error"
-                ? "border-rose-300 bg-rose-50 text-rose-700"
-                : "bg-foreground/5"
+                ? "bg-danger-soft text-danger-ink"
+                : "bg-canvas text-ink-2"
             }`}
           >
             <span>{returnNotice.text}</span>
@@ -370,7 +398,7 @@ function ConnectPage() {
               type="button"
               onClick={() => setReturnNotice(null)}
               aria-label="Dismiss"
-              className="shrink-0 text-muted-foreground hover:text-foreground"
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-full hover:bg-white/70"
             >
               <X className="h-4 w-4" />
             </button>
@@ -391,33 +419,116 @@ function ConnectPage() {
             Create a client workspace before connecting social accounts.
           </EmptyState>
         ) : (
-          <>
-            <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">Connections</p>
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-[290px_minmax(0,1fr)]">
+            {/* Client sub-panel */}
+            <aside className="hidden lg:sticky lg:top-6 lg:block lg:self-start">
+              <div className="rounded-[20px] border border-[#ECEBE7] bg-white p-2">
+                <div className="flex items-center justify-between px-3 pb-2 pt-2">
+                  <p className="text-[14px] font-semibold text-ink">Clients</p>
+                  <span className="text-[12px] tabular-nums text-slate">{companies.length}</span>
+                </div>
+                {companies.length > 6 && (
+                  <label className="relative mx-1 mb-2 block">
+                    <span className="sr-only">Search clients</span>
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate" />
+                    <input
+                      value={clientQ}
+                      onChange={(e) => setClientQ(e.target.value)}
+                      placeholder="Search clients"
+                      className="h-10 w-full rounded-[12px] bg-canvas pl-9 pr-3 text-[14px] outline-none placeholder:text-slate"
+                    />
+                  </label>
+                )}
+                <ul className="max-h-[calc(100vh-260px)] space-y-0.5 overflow-y-auto">
+                  {companies
+                    .filter((c) => c.name.toLowerCase().includes(clientQ.trim().toLowerCase()))
+                    .map((c) => {
+                      const on = c.id === companyId;
+                      const n = connectedBy.get(c.id) ?? 0;
+                      return (
+                        <li key={c.id}>
+                          <button
+                            type="button"
+                            aria-current={on ? "true" : undefined}
+                            onClick={() => setCompanyId(c.id)}
+                            className={`flex w-full items-center gap-3 rounded-[14px] px-2.5 py-2.5 text-left transition-colors ${
+                              on ? "bg-ink text-white" : "hover:bg-canvas"
+                            }`}
+                          >
+                            <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full bg-[#F1F0EC] text-[11px] font-bold uppercase text-ink">
+                              {c.profile_pic_url ? (
+                                <img src={c.profile_pic_url} alt="" className="h-full w-full object-cover" />
+                              ) : (
+                                c.name.slice(0, 2)
+                              )}
+                            </span>
+                            <span className="min-w-0 flex-1 leading-tight">
+                              <span className="block truncate text-[14px] font-medium">{c.name}</span>
+                              <span className="mt-1.5 flex items-center gap-2">
+                                <span className={`h-1 flex-1 overflow-hidden rounded-full ${on ? "bg-white/15" : "bg-canvas"}`}>
+                                  <span
+                                    className="block h-full rounded-full bg-coral transition-[width] duration-500"
+                                    style={{ width: `${(n / PLATFORMS.length) * 100}%` }}
+                                  />
+                                </span>
+                                <span className={`text-[11px] tabular-nums ${on ? "text-white/70" : "text-slate"}`}>
+                                  {n}/{PLATFORMS.length}
+                                </span>
+                              </span>
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                </ul>
+              </div>
+            </aside>
 
-            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-              Connect each platform the client wants to publish to. Authorization and tokens are
-              handled securely on the server; nothing sensitive reaches the browser.
-            </p>
+            <section className="min-w-0">
+              {/* phones: pick the client from a dropdown */}
+              <div className="mb-5 lg:hidden">
+                <Dropdown
+                  label="Client"
+                  variant="field"
+                  value={companyId}
+                  onChange={setCompanyId}
+                  placeholder="Select a client"
+                  options={companies.map((c) => ({
+                    value: c.id,
+                    label: c.name,
+                    hint: `${connectedBy.get(c.id) ?? 0} of ${PLATFORMS.length} connected`,
+                    icon: <ClientDot name={c.name} pic={c.profile_pic_url} />,
+                  }))}
+                />
+              </div>
 
-            <label className="mt-6 block max-w-md">
-              <span className="text-xs uppercase tracking-widest text-muted-foreground">
-                Which client?
-              </span>
-              <select
-                value={companyId}
-                onChange={(e) => setCompanyId(e.target.value)}
-                className="mt-2 w-full rounded-sm border editorial-rule bg-background px-3 py-2 text-xs"
-              >
-                <option value="">Select a client...</option>
-                {companies.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+              {selectedCompany && (
+                <div className="flex flex-wrap items-center gap-4 rounded-[20px] border border-[#ECEBE7] bg-white p-4 sm:p-5">
+                  <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full bg-ink text-[15px] font-bold uppercase text-white sm:h-14 sm:w-14">
+                    {selectedCompany.profile_pic_url ? (
+                      <img src={selectedCompany.profile_pic_url} alt="" className="h-full w-full object-cover" />
+                    ) : (
+                      selectedCompany.name.slice(0, 2)
+                    )}
+                  </span>
+                  <div className="min-w-0 flex-1 leading-tight">
+                    <p className="truncate font-display text-[1.4rem] text-ink">{selectedCompany.name}</p>
+                    <p className="mt-1 text-[13px] text-slate">
+                      {connectedBy.get(selectedCompany.id) ?? 0} of {PLATFORMS.length} platforms
+                      connected · accounts are scoped to this client only
+                    </p>
+                  </div>
+                  <Link
+                    to="/admin/companies/$slug"
+                    params={{ slug: selectedCompany.slug }}
+                    className="inline-flex h-10 w-full items-center justify-center rounded-full bg-[#F0EEEA] px-4 text-[14px] font-semibold text-ink transition-colors hover:bg-mist sm:w-auto"
+                  >
+                    Open workspace
+                  </Link>
+                </div>
+              )}
 
-            <div className="tw-stagger-kids mt-6 grid gap-5 sm:grid-cols-2 2xl:grid-cols-3">
+              <div className="tw-stagger-kids mt-5 grid gap-5 sm:grid-cols-2 2xl:grid-cols-3">
               {PLATFORMS.map((p) => {
                 const avail = availFor(p.id);
                 const platformAccounts = byPlatform.get(p.id) ?? [];
@@ -593,16 +704,8 @@ function ConnectPage() {
                 );
               })}
             </div>
-          </>
-        )}
-
-        {selectedCompany && (
-          <p className="mt-6 flex items-center gap-1.5 text-[11px] text-muted-foreground">
-            <Check className="h-3 w-3 text-emerald-600" />
-            Showing connections for{" "}
-            <strong className="text-foreground">{selectedCompany.name}</strong>. Accounts are scoped
-            by client — one client can never see another's.
-          </p>
+            </section>
+          </div>
         )}
       </div>
 

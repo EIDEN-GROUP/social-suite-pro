@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ClientDot, Dropdown } from "@/components/admin/Dropdown";
 import { useEffect, useMemo, useState } from "react";
 import {
   DndContext,
@@ -237,22 +238,13 @@ function PostedCalendarPage() {
                   <ChevronLeft className="h-4 w-4" /> {scoped?.name ?? "Client"}
                 </Link>
               ) : (
-                <label className="relative">
-                  <span className="sr-only">Client</span>
-                  <select
-                    value={companyId}
-                    onChange={(e) => setCompanyId(e.target.value)}
-                    className="h-10 appearance-none rounded-full border border-[#E4E2DD] bg-white pl-4 pr-9 text-[14px] text-ink outline-none focus:border-ink"
-                  >
-                    <option value="all">All clients</option>
-                    {companies.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-2" />
-                </label>
+                <Dropdown
+                  label="Client"
+                  value={companyId}
+                  onChange={setCompanyId}
+                  align="right"
+                  options={[{ value: "all", label: "All clients" }, ...companies.map((c) => ({ value: c.id, label: c.name, icon: <ClientDot name={c.name} pic={(c as { profile_pic_url?: string | null }).profile_pic_url} /> }))]}
+                />
               )}
               <button
                 onClick={() => setPanel((v) => !v)}

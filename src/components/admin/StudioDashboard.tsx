@@ -18,6 +18,7 @@ import { PlatformIcon } from "@/components/social/PlatformBadge";
 import { ArtSlot } from "@/components/twino/art";
 import { pillClass, PillKnob } from "@/components/twino/split-cta";
 import { CountUp } from "./CountUp";
+import { ClientDot, Dropdown } from "./Dropdown";
 import { cn } from "@/lib/utils";
 
 type Row = {
@@ -954,20 +955,19 @@ function ShareCard({ companies }: { companies: Company[] }) {
       <p className="relative mt-1 max-w-[200px] text-[13px] leading-snug text-ink-2">
         Pick a client and copy their review link. No account needed on their side.
       </p>
-      <div className="relative mt-5 flex items-center gap-1 rounded-full bg-white p-1 pl-4 shadow-[var(--shadow-card)]">
-        <select
-          aria-label="Client to share"
+      <div className="relative mt-5 flex items-center gap-1 rounded-full bg-white p-1 pl-2 shadow-[var(--shadow-card)]">
+        <Dropdown
+          label="Client to share"
           value={pick}
-          onChange={(e) => setSlug(e.target.value)}
-          className="h-9 min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none"
-        >
-          {companies.length === 0 && <option value="">No clients yet</option>}
-          {companies.map((c) => (
-            <option key={c.id} value={c.slug}>
-              {c.name}
-            </option>
-          ))}
-        </select>
+          onChange={setSlug}
+          placeholder="No clients yet"
+          className="min-w-0 flex-1 [&>button]:h-9 [&>button]:border-transparent [&>button]:pl-1"
+          options={companies.map((c) => ({
+            value: c.slug,
+            label: c.name,
+            icon: <ClientDot name={c.name} pic={c.profile_pic_url} />,
+          }))}
+        />
         <button
           onClick={share}
           aria-label="Copy review link"
@@ -994,20 +994,12 @@ function Select({
   options: [string, string][];
 }) {
   return (
-    <label className="relative inline-flex">
-      <span className="sr-only">{label}</span>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="h-10 appearance-none rounded-full border border-[#E4E2DD] bg-white pl-4 pr-9 text-[14px] text-ink outline-none transition-colors hover:border-ink/30 focus:border-ink"
-      >
-        {options.map(([v, l]) => (
-          <option key={v} value={v}>
-            {l}
-          </option>
-        ))}
-      </select>
-      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-2" />
-    </label>
+    <Dropdown
+      label={label}
+      value={value}
+      onChange={onChange}
+      align="right"
+      options={options.map(([v, l]) => ({ value: v, label: l }))}
+    />
   );
 }
