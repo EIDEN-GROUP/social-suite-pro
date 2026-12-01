@@ -81,7 +81,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const load = () =>
       void supabase.auth.getUser().then(({ data }) => {
-        const m = (data.user?.user_metadata ?? {}) as { full_name?: string; avatar_url?: string | null; job_title?: string };
+        const m = (data.user?.user_metadata ?? {}) as {
+          full_name?: string;
+          avatar_url?: string | null;
+          job_title?: string;
+        };
         const h = (data.user?.email ?? "").split("@")[0];
         if (m.full_name) setWho(m.full_name);
         else if (h) setWho(h.charAt(0).toUpperCase() + h.slice(1).replace(/[._-].*/, ""));
@@ -98,7 +102,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     .join("")
     .slice(0, 2)
     .toUpperCase();
-  const face = avatar ? <img src={avatar} alt="" className="h-full w-full object-cover" /> : initials;
+  const face = avatar ? (
+    <img src={avatar} alt="" className="h-full w-full object-cover" />
+  ) : (
+    initials
+  );
 
   async function signOut() {
     await supabase.auth.signOut();
@@ -168,19 +176,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           />
         </Link>
 
-        <p className="mb-2 mt-6 hidden px-3 text-[12px] font-medium text-slate xl:block">Workspace</p>
+        <p className="mb-2 mt-6 hidden px-3 text-[12px] font-medium text-slate xl:block">
+          Workspace
+        </p>
         <nav aria-label="Studio" className="mt-4 space-y-1 xl:mt-0">
           {main.map((n) => {
             const on = isActive(n.to, "exact" in n ? n.exact : false);
             const badge =
-              n.to === "/admin/clients" ? live.waiting : n.to === "/admin/publishing" ? live.ready : 0;
+              n.to === "/admin/clients"
+                ? live.waiting
+                : n.to === "/admin/publishing"
+                  ? live.ready
+                  : 0;
             const sub = SUB[n.to as keyof typeof SUB];
             if (sub) {
               const expanded = on || !!openSub[n.to];
               const listId = `sub-${n.to.split("/").pop()}`;
               const current = on ? subClient : undefined;
-              const items: { key: string; label: string; value?: string; pic?: string | null; all?: boolean }[] = [
-                ...(sub.all ? [{ key: "all", label: "All clients", all: true }] : []),
+              const items: {
+                key: string;
+                label: string;
+                value?: string;
+                pic?: string | null;
+                all?: boolean;
+              }[] = [
                 ...live.clients.map((c) => ({
                   key: c.id,
                   label: c.name,
@@ -205,14 +224,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         onClick={() => setOpenSub((m) => ({ ...m, [n.to]: !m[n.to] }))}
                         aria-expanded={expanded}
                         aria-controls={listId}
-                        aria-label={expanded ? `Hide ${n.label} clients` : `Show ${n.label} clients`}
+                        aria-label={
+                          expanded ? `Hide ${n.label} clients` : `Show ${n.label} clients`
+                        }
                         className={cn(
                           "absolute top-1/2 hidden h-7 w-7 -translate-y-1/2 place-items-center rounded-full text-slate transition-colors hover:bg-canvas hover:text-ink xl:grid",
                           badge > 0 ? "right-9" : "right-1.5",
                         )}
                       >
                         <ChevronDown
-                          className={cn("h-4 w-4 transition-transform duration-200", expanded && "rotate-180")}
+                          className={cn(
+                            "h-4 w-4 transition-transform duration-200",
+                            expanded && "rotate-180",
+                          )}
                         />
                       </button>
                     )}
@@ -227,13 +251,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <div className="min-h-0 overflow-hidden">
                       <div className="ml-[22px] mt-1 max-h-[260px] space-y-0.5 overflow-y-auto border-l border-[#E4E2DC] py-0.5 pl-2.5">
                         {items.map((it, k) => {
-                          const sel =
-                            on &&
-                            (it.all
-                              ? !current
-                              : current
-                                ? current === it.value
-                                : !sub.all && k === 0);
+                          const sel = on && (current ? current === it.value : !sub.all && k === 0);
                           return (
                             <Link
                               key={it.key}
@@ -281,7 +299,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 on={on}
                 badge={badge}
                 badgeTitle={
-                  n.to === "/admin/clients" ? "posts waiting for review" : "approved, not posted yet"
+                  n.to === "/admin/clients"
+                    ? "posts waiting for review"
+                    : "approved, not posted yet"
                 }
               />
             );
@@ -322,7 +342,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     className="flex items-center gap-2.5 rounded-[10px] p-1 transition-colors hover:bg-canvas"
                   >
                     <span className="grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-full bg-ink text-[10px] font-bold uppercase text-white">
-                      {c.pic ? <img src={c.pic} alt="" className="h-full w-full object-cover" /> : c.name.slice(0, 2)}
+                      {c.pic ? (
+                        <img src={c.pic} alt="" className="h-full w-full object-cover" />
+                      ) : (
+                        c.name.slice(0, 2)
+                      )}
                     </span>
                     <span className="min-w-0 flex-1 truncate text-[13px] text-ink">{c.name}</span>
                     <span className="rounded-full bg-pending-soft px-1.5 text-[11px] font-semibold tabular-nums text-pending-ink">
@@ -425,7 +449,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               aria-current={isActive(n.to, "exact" in n ? n.exact : false) ? "page" : undefined}
               className={cn(
                 "si-nav relative flex h-[72px] flex-col items-center justify-end gap-1 pb-2 text-[12px]",
-                isActive(n.to, "exact" in n ? n.exact : false) ? "font-semibold text-ink" : "text-ink-2",
+                isActive(n.to, "exact" in n ? n.exact : false)
+                  ? "font-semibold text-ink"
+                  : "text-ink-2",
               )}
             >
               <n.icon className="h-6 w-6" />
@@ -574,21 +600,32 @@ function useLive(path: string) {
     void (async () => {
       const [{ data: pend }, { count: ready }, { data: cs }] = await Promise.all([
         supabase.from("posts").select("company_id").eq("status", "pending").limit(5000),
-        supabase.from("posts").select("id", { count: "exact", head: true }).eq("status", "approved"),
+        supabase
+          .from("posts")
+          .select("id", { count: "exact", head: true })
+          .eq("status", "approved"),
         supabase.from("companies").select("id, slug, name, profile_pic_url").order("name"),
       ]);
       if (!alive) return;
       const per = new Map<string, number>();
       for (const r of (pend ?? []) as { company_id: string }[])
         per.set(r.company_id, (per.get(r.company_id) ?? 0) + 1);
-      const top = ((cs ?? []) as { id: string; slug: string; name: string; profile_pic_url: string | null }[])
+      const top = (
+        (cs ?? []) as { id: string; slug: string; name: string; profile_pic_url: string | null }[]
+      )
         .filter((c) => per.has(c.id))
-        .map((c) => ({ id: c.id, slug: c.slug, name: c.name, pic: c.profile_pic_url, n: per.get(c.id)! }))
+        .map((c) => ({
+          id: c.id,
+          slug: c.slug,
+          name: c.name,
+          pic: c.profile_pic_url,
+          n: per.get(c.id)!,
+        }))
         .sort((a, b) => b.n - a.n)
         .slice(0, 4);
-      const clients = ((cs ?? []) as { id: string; slug: string; name: string; profile_pic_url: string | null }[]).map(
-        (c) => ({ id: c.id, slug: c.slug, name: c.name, pic: c.profile_pic_url }),
-      );
+      const clients = (
+        (cs ?? []) as { id: string; slug: string; name: string; profile_pic_url: string | null }[]
+      ).map((c) => ({ id: c.id, slug: c.slug, name: c.name, pic: c.profile_pic_url }));
       setLive({ loading: false, waiting: pend?.length ?? 0, ready: ready ?? 0, top, clients });
     })();
     return () => {
@@ -640,7 +677,9 @@ function UserMenu({
           <span className="block text-[14px] font-semibold text-ink">{who}</span>
           <span className="block text-[12px] text-slate">{role}</span>
         </span>
-        <ChevronDown className={cn("h-4 w-4 text-ink-2 transition-transform", open && "rotate-180")} />
+        <ChevronDown
+          className={cn("h-4 w-4 text-ink-2 transition-transform", open && "rotate-180")}
+        />
       </button>
       {open && (
         <div
