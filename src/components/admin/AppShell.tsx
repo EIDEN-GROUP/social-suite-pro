@@ -17,6 +17,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { NotificationBell } from "@/components/NotificationBell";
 import { CommandSearch } from "./CommandSearch";
+import { pillClass, PillKnob } from "@/components/twino/split-cta";
 import {
   IcAdmins,
   IcCalendar,
@@ -163,17 +164,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Link
           to="/admin/clients"
           search={{ new: "1" } as never}
-          className="group relative inline-flex h-12 shrink-0 items-center justify-center gap-2 overflow-hidden rounded-[14px] bg-coral-strong text-[15px] font-semibold text-white shadow-[0_12px_24px_-12px_rgba(212,61,26,0.85)] transition-[background-color,transform] hover:bg-coral-hover active:scale-[0.98]"
           title="New client"
+          className={pillClass(
+            "coral",
+            "md",
+            "w-full justify-center pl-1 xl:justify-between xl:pl-6",
+          )}
         >
-          <span className="grid h-7 w-7 place-items-center rounded-[9px] bg-white/20 transition-transform duration-300 group-hover:rotate-90">
-            <IcPlus className="h-4 w-4" />
+          <span className="tw-pill-label relative hidden whitespace-nowrap xl:inline">
+            New client
           </span>
-          <span className="hidden xl:inline">New client</span>
-          <span
-            aria-hidden
-            className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 bg-white/20 transition-transform duration-700 group-hover:translate-x-[420%]"
-          />
+          <PillKnob tone="coral" size="md" icon={Plus} />
         </Link>
 
         <p className="mb-2 mt-6 hidden px-3 text-[12px] font-medium text-slate xl:block">

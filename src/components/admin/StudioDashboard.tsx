@@ -124,7 +124,9 @@ export function StudioDashboard({
     const pending = rows.filter((r) => r.status === "pending");
     const decided = rows.filter((r) => r.status !== "pending");
     const rateOf = (list: Row[]) =>
-      list.length ? Math.round((list.filter((r) => isYes(r.status)).length / list.length) * 100) : null;
+      list.length
+        ? Math.round((list.filter((r) => isYes(r.status)).length / list.length) * 100)
+        : null;
     const rate = rateOf(decided);
     const rateRecent = rateOf(decided.filter((r) => now - ms(r.decided_at) <= 30 * DAY));
     const ratePrev = rateOf(
@@ -138,7 +140,11 @@ export function StudioDashboard({
     const postedMonth = rows.filter((r) => sameMonth(r.posted_at, 0)).length;
     const postedPrev = rows.filter((r) => sameMonth(r.posted_at, -1)).length;
     const change = (a: number, b: number) => (b > 0 ? Math.round(((a - b) / b) * 100) : null);
+    const changes = rows.filter((r) => r.status === "rejected");
+    const changesWeek = changes.filter((r) => in7(r.decided_at)).length;
     return {
+      changes: changes.length,
+      changesWeek,
       pending: pending.length,
       newPending: pending.filter((r) => in7(r.created_at)).length,
       rate,
@@ -165,11 +171,19 @@ export function StudioDashboard({
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
         {/* main column */}
         <div className="min-w-0 space-y-5">
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+          <div className="grid grid-cols-2 gap-3 lg:gap-4 xl:grid-cols-5 [&>*:last-child]:col-span-2 xl:[&>*:last-child]:col-span-1">
             <Kpi
               label="Waiting for review"
               value={k.pending}
               delta={k.newPending ? { text: `+${k.newPending} this week`, up: true } : null}
+              loading={loading}
+            />
+            <Kpi
+              label="Changes requested"
+              value={k.changes}
+              delta={
+                k.changesWeek ? { text: `+${k.changesWeek} this week`, up: true, bad: true } : null
+              }
               loading={loading}
             />
             <Kpi
@@ -178,7 +192,10 @@ export function StudioDashboard({
               suffix="%"
               delta={
                 k.rateDelta !== null
-                  ? { text: `${k.rateDelta >= 0 ? "+" : ""}${k.rateDelta} pts`, up: k.rateDelta >= 0 }
+                  ? {
+                      text: `${k.rateDelta >= 0 ? "+" : ""}${k.rateDelta} pts`,
+                      up: k.rateDelta >= 0,
+                    }
                   : null
               }
               loading={loading}
@@ -198,7 +215,10 @@ export function StudioDashboard({
               value={k.postedMonth}
               delta={
                 k.postedDelta !== null
-                  ? { text: `${k.postedDelta >= 0 ? "+" : ""}${k.postedDelta}%`, up: k.postedDelta >= 0 }
+                  ? {
+                      text: `${k.postedDelta >= 0 ? "+" : ""}${k.postedDelta}%`,
+                      up: k.postedDelta >= 0,
+                    }
                   : null
               }
               loading={loading}
@@ -243,15 +263,19 @@ export function StudioDashboard({
 
 /* ------------------------------------------------------------------ KPI */
 
-function Delta({ text, up }: { text: string; up: boolean }) {
+function Delta({ text, up, bad = false }: { text: string; up: boolean; bad?: boolean }) {
   return (
     <span
       className={cn(
         "inline-flex items-center gap-0.5 text-[12px] font-semibold",
-        up ? "text-success-ink" : "text-danger-ink",
+        up !== bad ? "text-success-ink" : "text-danger-ink",
       )}
     >
-      {up ? <ArrowUp className="h-3 w-3" strokeWidth={3} /> : <ArrowDown className="h-3 w-3" strokeWidth={3} />}
+      {up ? (
+        <ArrowUp className="h-3 w-3" strokeWidth={3} />
+      ) : (
+        <ArrowDown className="h-3 w-3" strokeWidth={3} />
+      )}
       {text}
     </span>
   );
@@ -267,7 +291,7 @@ function Kpi({
   label: string;
   value: number;
   suffix?: string;
-  delta: { text: string; up: boolean } | null;
+  delta: { text: string; up: boolean; bad?: boolean } | null;
   loading: boolean;
 }) {
   return (
@@ -325,7 +349,12 @@ function PlatformCard({
   loading: boolean;
 }) {
   return (
-    <div className={cn(CARD, "group p-4 transition-shadow hover:shadow-[var(--shadow-floating)] sm:p-5")}>
+    <div
+      className={cn(
+        CARD,
+        "group p-4 transition-shadow hover:shadow-[var(--shadow-floating)] sm:p-5",
+      )}
+    >
       <div className="flex items-center gap-2.5">
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-canvas">
           <PlatformIcon platform={platform} className="h-[18px] w-[18px]" />
@@ -454,7 +483,9 @@ function RecentPosts({
                           <p className="truncate font-medium text-ink">
                             {r.caption?.split("\n")[0] || "Untitled post"}
                           </p>
-                          <p className="truncate text-[12px] capitalize text-slate">{r.post_type}</p>
+                          <p className="truncate text-[12px] capitalize text-slate">
+                            {r.post_type}
+                          </p>
                         </div>
                       </div>
                     </td>
@@ -474,7 +505,9 @@ function RecentPosts({
                         {STATUS[r.status].label}
                       </span>
                     </td>
-                    <td className="max-w-[140px] truncate py-3 pr-4 text-ink-2">{c?.name ?? "—"}</td>
+                    <td className="max-w-[140px] truncate py-3 pr-4 text-ink-2">
+                      {c?.name ?? "—"}
+                    </td>
                     <td className="whitespace-nowrap py-3 pr-4 tabular-nums text-ink-2">
                       {shortDate(lastTouch(r))}
                     </td>
@@ -574,7 +607,10 @@ function Activity({ rows, companies }: { rows: Row[]; companies: Company[] }) {
   const peak = b.reduce((best, v, i) => (v > (b[best] ?? 0) ? i : best), 0);
   const focus = hover ?? (b[peak]! > 0 ? peak : null);
   const weekLabel = (i: number) =>
-    new Date(start + i * 14 * DAY).toLocaleDateString(undefined, { day: "2-digit", month: "short" });
+    new Date(start + i * 14 * DAY).toLocaleDateString(undefined, {
+      day: "2-digit",
+      month: "short",
+    });
   const empty = a.every((v) => v === 0) && b.every((v) => v === 0);
 
   function onMove(e: React.MouseEvent<SVGSVGElement>) {
@@ -595,7 +631,10 @@ function Activity({ rows, companies }: { rows: Row[]; companies: Company[] }) {
             label="Client"
             value={client}
             onChange={setClient}
-            options={[["", "All clients"], ...companies.map((c) => [c.id, c.name] as [string, string])]}
+            options={[
+              ["", "All clients"],
+              ...companies.map((c) => [c.id, c.name] as [string, string]),
+            ]}
           />
           <Select
             label="Year"
@@ -690,7 +729,14 @@ function Activity({ rows, companies }: { rows: Row[]; companies: Company[] }) {
                 strokeWidth={1.5}
                 vectorEffect="non-scaling-stroke"
               />
-              <circle cx={x(focus)} cy={y(b[focus]!)} r={5} fill="#FF5A36" stroke="#fff" strokeWidth={2} />
+              <circle
+                cx={x(focus)}
+                cy={y(b[focus]!)}
+                r={5}
+                fill="#FF5A36"
+                stroke="#fff"
+                strokeWidth={2}
+              />
             </>
           )}
         </svg>
@@ -699,7 +745,8 @@ function Activity({ rows, companies }: { rows: Row[]; companies: Company[] }) {
             className="pointer-events-none absolute top-6 whitespace-nowrap rounded-[14px] border border-[#ECEBE7] bg-white px-3.5 py-2.5 shadow-[var(--shadow-floating)]"
             style={{
               left: `${(x(focus) / W) * 100}%`,
-              transform: focus > a.length * 0.6 ? "translateX(calc(-100% - 12px))" : "translateX(12px)",
+              transform:
+                focus > a.length * 0.6 ? "translateX(calc(-100% - 12px))" : "translateX(12px)",
             }}
           >
             <p className="text-[12px] text-slate">
@@ -821,7 +868,11 @@ function CalendarCard({ rows, byId }: { rows: Row[]; byId: Map<string, Company> 
         <p className="text-[15px] font-semibold text-ink">
           {dayKey(day) === dayKey(today)
             ? "Today"
-            : day.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" })}
+            : day.toLocaleDateString(undefined, {
+                weekday: "long",
+                day: "numeric",
+                month: "short",
+              })}
         </p>
         <Link
           to="/admin/calendar"
@@ -839,7 +890,10 @@ function CalendarCard({ rows, byId }: { rows: Row[]; byId: Map<string, Company> 
           list.slice(0, 6).map((e) => {
             const c = byId.get(e.row.company_id);
             return (
-              <li key={e.row.id + e.kind} className="flex items-center gap-3 border-b border-[#F2F1EE] py-3 last:border-0">
+              <li
+                key={e.row.id + e.kind}
+                className="flex items-center gap-3 border-b border-[#F2F1EE] py-3 last:border-0"
+              >
                 <span className="h-10 w-10 shrink-0 overflow-hidden rounded-[10px] bg-canvas">
                   <Media post={e.row} className="h-full w-full object-cover" />
                 </span>
