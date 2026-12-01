@@ -98,7 +98,7 @@ export function Problem() {
   return (
     <section aria-labelledby="problem-title" className="relative overflow-hidden pb-10 pt-20 sm:pt-28">
       <Container>
-        <div className="grid grid-cols-1 items-center gap-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-8">
+        <div className="grid grid-cols-1 items-center gap-14 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:gap-8">
           <div className="max-w-[560px]">
             <h2
               id="problem-title"

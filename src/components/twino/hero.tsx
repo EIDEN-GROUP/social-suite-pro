@@ -61,7 +61,7 @@ export function Hero() {
       {/* A quiet ticker of real-looking review moments along the bottom edge */}
       <ReviewTicker paused={!playing} />
 
-      <div className="relative mx-auto grid w-full max-w-[1320px] grid-cols-1 items-center gap-14 px-4 sm:px-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-4 lg:px-6">
+      <div className="relative mx-auto grid w-full max-w-[1320px] grid-cols-1 items-center gap-14 px-4 sm:px-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] xl:gap-4 lg:px-6">
         <div className="relative max-w-[600px]">
           <p className="flex items-center gap-3 text-[14px] text-ink-2">
             <span aria-hidden className="flex -space-x-1.5">
@@ -127,7 +127,7 @@ export function Hero() {
         </div>
 
         {/* Stage */}
-        <div ref={stageRef} className="relative mx-auto aspect-square w-full max-w-[600px]">
+        <div ref={stageRef} className="relative mx-auto aspect-square w-full max-w-[600px] xl:max-w-[520px] 2xl:max-w-[600px]">
 
           {/* ring */}
           <div className="absolute inset-[9%] rounded-full bg-[conic-gradient(from_200deg,#FF5A36,#FFB49E,#FFE4DA,#FF8A6B,#FF5A36)] p-[22px] shadow-[0_40px_80px_-40px_rgba(212,61,26,0.6)]">
@@ -158,7 +158,7 @@ export function Hero() {
                 key={o.p}
                 className="absolute left-1/2 top-1/2"
                 style={{
-                  transform: `rotate(${o.angle}deg) translate(calc(min(41vw, 246px))) rotate(${-o.angle}deg)`,
+                  transform: `rotate(${o.angle}deg) translate(calc(min(41vw, 246px, 21.5vw + 60px))) rotate(${-o.angle}deg)`,
                 }}
               >
                 <span
@@ -210,7 +210,7 @@ export function Hero() {
           </div>
 
           {/* Approval card */}
-          <div className="absolute bottom-[2%] right-0 z-10 w-[min(250px,60%)] rounded-[18px] bg-white p-3.5 shadow-[var(--shadow-floating)] sm:right-[-6%]">
+          <div className="absolute bottom-[2%] right-0 z-10 w-[min(250px,60%)] rounded-[18px] bg-white p-3.5 shadow-[var(--shadow-floating)] sm:right-[-6%] xl:right-[-1%] 2xl:right-[-6%]">
             <div className="flex items-center gap-2">
               <span className="h-8 w-8 overflow-hidden rounded-full">
                 <Photo shot="atelier-portrait" sizes="32px" alt="" />
