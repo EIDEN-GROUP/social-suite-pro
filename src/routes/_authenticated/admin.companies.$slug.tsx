@@ -472,7 +472,7 @@ function CompanyAdmin() {
             <div
               role="group"
               aria-label="Platform"
-              className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]"
+              className="-mx-2 -my-2 flex gap-2 overflow-x-auto px-2 py-2 [scrollbar-width:none]"
             >
               {PLATFORMS.map((p) => {
                 const on = platform === p.id;

@@ -4,12 +4,14 @@ import { EmptyState } from "@/components/admin/IconBox";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { ExternalLink, RotateCw, XCircle } from "lucide-react";
+import { Check, ChevronRight, Clock, ExternalLink, RotateCw, XCircle } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { pillClass, PillKnob } from "@/components/twino/split-cta";
 import { supabase } from "@/integrations/supabase/client";
 import type { Company, Platform } from "@/lib/types";
 import { PLATFORMS } from "@/lib/types";
 import { Media } from "@/components/Media";
-import { PlatformBadge } from "@/components/social/PlatformBadge";
+import { PlatformIcon } from "@/components/social/PlatformBadge";
 import {
   publishingToast,
   publishingSuccess,
@@ -50,22 +52,30 @@ const TABS: { id: "" | JobStatus; label: string; match?: JobStatus[] }[] = [
   { id: "cancelled", label: "Cancelled", match: ["cancelled"] },
 ];
 
-const JOB_STATUS_META: Record<JobStatus, { label: string; cls: string }> = {
-  ready: { label: "Ready", cls: "bg-amber-400/20 text-amber-700" },
-  scheduled: { label: "Scheduled", cls: "bg-indigo-500/15 text-indigo-700" },
-  processing: { label: "Processing", cls: "bg-sky-500/15 text-sky-700" },
-  published: { label: "Published", cls: "bg-emerald-500/15 text-emerald-700" },
-  failed: { label: "Failed", cls: "bg-rose-500/15 text-rose-700" },
-  requires_attention: { label: "Requires Attention", cls: "bg-orange-500/15 text-orange-700" },
-  cancelled: { label: "Cancelled", cls: "bg-foreground/10 text-muted-foreground" },
+const JOB_STATUS_META: Record<JobStatus, { label: string; cls: string; dot: string }> = {
+  ready: { label: "Ready", cls: "bg-pending-soft text-pending-ink", dot: "bg-pending" },
+  scheduled: { label: "Scheduled", cls: "bg-[#EAF0FC] text-[#2349A3]", dot: "bg-[#2349A3]" },
+  processing: { label: "Processing", cls: "bg-coral-soft text-coral-text", dot: "bg-coral animate-pulse" },
+  published: { label: "Published", cls: "bg-success-soft text-success-ink", dot: "bg-success" },
+  failed: { label: "Failed", cls: "bg-danger-soft text-danger-ink", dot: "bg-danger-ink" },
+  requires_attention: {
+    label: "Needs attention",
+    cls: "bg-danger-soft text-danger-ink",
+    dot: "bg-danger-ink",
+  },
+  cancelled: { label: "Cancelled", cls: "bg-[#F0EEEA] text-ink-2", dot: "bg-slate" },
 };
 
 function JobStatusBadge({ status }: { status: JobStatus }) {
   const meta = JOB_STATUS_META[status] ?? JOB_STATUS_META.failed;
   return (
     <span
-      className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${meta.cls}`}
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold",
+        meta.cls,
+      )}
     >
+      <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full", meta.dot)} />
       {meta.label}
     </span>
   );
@@ -195,144 +205,203 @@ function PublishingCenter() {
     }
   }
 
+  const countFor = (t: (typeof TABS)[number]) =>
+    t.match ? jobs.filter((j) => t.match!.includes(j.status)).length : jobs.length;
+
   return (
-    <main className="studio-page min-h-screen">
-      <header className="studio-head flex flex-wrap items-center justify-between gap-3 border-b editorial-rule px-6 py-4">
-        <div className="flex items-center gap-4">
-          <Link
-            to="/admin"
-            className="text-xs uppercase tracking-widest text-muted-foreground hover:text-foreground"
-          >
-            ← Studio
-          </Link>
-          <div className="h-4 w-px bg-foreground/20" />
-          <span className="font-display text-xl">Publishing</span>
-          {search.company && (
-            <span className="text-xs text-muted-foreground">· {search.company}</span>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {!search.company && (
+    <main className="studio-page min-h-screen pb-16">
+      <div className="studio-body mx-auto space-y-6 pt-7">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="font-display text-[2rem] leading-tight tracking-[-0.03em] text-ink">
+              Publishing
+            </h1>
+            <p className="mt-1 text-[14px] text-slate">
+              {search.company ? (
+                <>
+                  Jobs for <span className="font-medium text-ink">{search.company}</span>
+                </>
+              ) : (
+                "Everything approved, scheduled and sent, in one place."
+              )}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {!search.company && (
+              <select
+                aria-label="Client"
+                value={companyFilter}
+                onChange={(e) => setCompanyFilter(e.target.value)}
+                className={SELECT}
+              >
+                <option value="">All clients</option>
+                {companies.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            )}
             <select
-              value={companyFilter}
-              onChange={(e) => setCompanyFilter(e.target.value)}
-              className="rounded-sm border editorial-rule bg-background px-3 py-1.5 text-xs"
+              aria-label="Platform"
+              value={platformFilter}
+              onChange={(e) => setPlatformFilter(e.target.value)}
+              className={SELECT}
             >
-              <option value="">All clients</option>
-              {companies.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
+              <option value="">All platforms</option>
+              {PLATFORMS.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
                 </option>
               ))}
             </select>
-          )}
-          <select
-            value={platformFilter}
-            onChange={(e) => setPlatformFilter(e.target.value)}
-            className="rounded-sm border editorial-rule bg-background px-3 py-1.5 text-xs"
-          >
-            <option value="">All platforms</option>
-            {PLATFORMS.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.label}
-              </option>
-            ))}
-          </select>
+          </div>
         </div>
-      </header>
 
-      <div className="studio-body mx-auto max-w-6xl px-6 py-8">
-        <div className="flex flex-wrap gap-1 border editorial-rule">
-          {TABS.map((t) => (
-            <button
-              key={t.id || "all"}
-              onClick={() => setTab(t.id)}
-              className={`px-3 py-1.5 text-xs uppercase tracking-widest ${
-                tab === t.id
-                  ? "bg-foreground text-background"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
+        <div
+          role="group"
+          aria-label="Status"
+          className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 [scrollbar-width:none]"
+        >
+          <div className="inline-flex shrink-0 gap-1 rounded-full bg-[#EDEBE6] p-1">
+            {TABS.map((t) => {
+              const on = tab === t.id;
+              const n = countFor(t);
+              return (
+                <button
+                  key={t.id || "all"}
+                  aria-pressed={on}
+                  onClick={() => setTab(t.id)}
+                  className={cn(
+                    "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-medium transition-[background-color,color,box-shadow] duration-200",
+                    on
+                      ? "bg-white text-ink shadow-[0_2px_10px_-3px_rgba(34,34,34,0.25)]"
+                      : "text-ink-2 hover:text-ink",
+                  )}
+                >
+                  {t.label}
+                  {!loading && n > 0 && (
+                    <span
+                      className={cn(
+                        "min-w-5 rounded-full px-1.5 text-center text-[11px] tabular-nums",
+                        on ? "bg-coral-soft text-coral-text" : "bg-black/5",
+                      )}
+                    >
+                      {n}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {loading ? (
-          <p className="mt-10 text-sm text-muted-foreground">Loading…</p>
+          <div className="space-y-3">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="h-[104px] animate-pulse rounded-[20px] bg-white" />
+            ))}
+          </div>
         ) : visible.length === 0 ? (
-          <EmptyState icon={Send} title="Nothing here yet." className="mt-12">
+          <EmptyState
+            icon={Send}
+            title={tab ? "Nothing in this list." : "Nothing here yet."}
+            action={
+              <Link to="/admin/clients" className={pillClass("ink", "md", "")}>
+                <span className="tw-pill-label relative whitespace-nowrap">Open a client</span>
+                <PillKnob tone="ink" size="md" />
+              </Link>
+            }
+          >
             Publishing jobs appear once you publish or schedule an approved post.
           </EmptyState>
         ) : (
-          <ul className="mt-6 space-y-3">
+          <ul className="tw-stagger-kids space-y-3">
             {visible.map((j) => (
               <li
                 key={j.id}
-                className="flex flex-wrap items-center gap-4 rounded border editorial-rule p-4"
+                className="group flex flex-wrap items-center gap-4 rounded-[20px] bg-white p-3 pr-4 shadow-[var(--shadow-card)] transition-shadow hover:shadow-[var(--shadow-floating)] sm:flex-nowrap"
               >
-                <span className="h-16 w-16 shrink-0 overflow-hidden rounded border editorial-rule bg-foreground/5">
-                  {j.post && <Media post={j.post} className="h-full w-full object-cover" />}
+                <span className="relative h-20 w-20 shrink-0 overflow-hidden rounded-[14px] bg-canvas">
+                  {j.post && (
+                    <Media
+                      post={j.post}
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                  )}
+                  <span className="absolute bottom-1 right-1 grid h-6 w-6 place-items-center rounded-full bg-white shadow">
+                    <PlatformIcon platform={j.platform} className="h-3.5 w-3.5" />
+                  </span>
                 </span>
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 leading-tight">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="truncate font-medium">{j.company?.name ?? "—"}</span>
-                    <PlatformBadge platform={j.platform} />
+                    <span className="truncate text-[15px] font-semibold text-ink">
+                      {j.company?.name ?? "Unknown client"}
+                    </span>
                     <JobStatusBadge status={j.status} />
                   </div>
-                  <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                    {j.account
-                      ? `${j.account.display_name}${j.account.username ? ` (@${j.account.username})` : ""}`
-                      : "No account"}
-                    {j.scheduled_for &&
-                      j.status === "scheduled" &&
-                      ` · goes live ${formatPostedAt(j.scheduled_for)}`}
-                    {j.status === "published" &&
-                      j.published?.published_at &&
-                      ` · published ${postedAgo(j.published.published_at)}`}
+                  <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-slate">
+                    <span>
+                      {j.account
+                        ? `${j.account.display_name}${j.account.username ? ` @${j.account.username}` : ""}`
+                        : "No account"}
+                    </span>
+                    {j.scheduled_for && j.status === "scheduled" && (
+                      <span className="inline-flex items-center gap-1 text-[#2349A3]">
+                        <Clock className="h-3 w-3" /> {formatPostedAt(j.scheduled_for)}
+                      </span>
+                    )}
+                    {j.status === "published" && j.published?.published_at && (
+                      <span className="inline-flex items-center gap-1 text-success-ink">
+                        <Check className="h-3 w-3" strokeWidth={3} /> {postedAgo(j.published.published_at)}
+                      </span>
+                    )}
                   </p>
                   {j.post?.caption && (
-                    <p className="mt-1 line-clamp-1 text-xs text-muted-foreground">
-                      {j.post.caption}
-                    </p>
+                    <p className="mt-1.5 line-clamp-1 text-[13px] text-ink-2">{j.post.caption}</p>
                   )}
-                  {j.last_error && <p className="mt-1 text-[11px] text-rose-600">{j.last_error}</p>}
+                  {j.last_error && (
+                    <p className="mt-1.5 line-clamp-2 text-[12px] text-danger-ink">{j.last_error}</p>
+                  )}
                 </div>
-                <div className="flex flex-wrap items-center gap-2 text-xs">
+                <div className="flex w-full items-center gap-1.5 sm:w-auto">
                   {j.status === "published" && j.published?.external_url && (
                     <a
                       href={j.published.external_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-sm border editorial-rule px-2.5 py-1.5 text-sky-700 hover:bg-foreground/5"
+                      className={cn(SOFT, "bg-success-soft text-success-ink hover:bg-[#d4efe1]")}
                     >
-                      <ExternalLink className="h-3.5 w-3.5" /> View post
+                      <ExternalLink className="h-4 w-4" /> View post
                     </a>
                   )}
                   {(j.status === "failed" || j.status === "requires_attention") && (
                     <button
                       onClick={() => onRetry(j.id)}
                       disabled={busyId === j.id}
-                      className="inline-flex items-center gap-1.5 rounded-sm border editorial-rule px-2.5 py-1.5 hover:bg-foreground/5 disabled:opacity-50"
+                      className={cn(SOFT, "bg-coral-strong text-white hover:bg-coral-hover")}
                     >
-                      <RotateCw className="h-3.5 w-3.5" /> Retry
+                      <RotateCw className={cn("h-4 w-4", busyId === j.id && "animate-spin")} />{" "}
+                      Retry
                     </button>
                   )}
                   {j.status === "scheduled" && (
                     <button
                       onClick={() => onCancel(j.id)}
                       disabled={busyId === j.id}
-                      className="inline-flex items-center gap-1.5 rounded-sm border border-rose-300 px-2.5 py-1.5 text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+                      className={cn(SOFT, "hover:bg-danger-soft hover:text-danger-ink")}
                     >
-                      <XCircle className="h-3.5 w-3.5" /> Cancel
+                      <XCircle className="h-4 w-4" /> Cancel
                     </button>
                   )}
                   <Link
                     to="/admin/publishing/$id"
                     params={{ id: j.id }}
-                    className="rounded-sm border editorial-rule px-2.5 py-1.5 hover:bg-foreground/5"
+                    aria-label="Details"
+                    title="Details"
+                    className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-canvas text-ink-2 transition-[background-color,color,transform] hover:translate-x-0.5 hover:bg-ink hover:text-white"
                   >
-                    Details
+                    <ChevronRight className="h-4 w-4" />
                   </Link>
                 </div>
               </li>
@@ -343,3 +412,8 @@ function PublishingCenter() {
     </main>
   );
 }
+
+const SOFT =
+  "inline-flex h-9 items-center gap-1.5 rounded-full bg-[#F0EEEA] px-3.5 text-[13px] font-semibold text-ink transition-colors hover:bg-mist disabled:opacity-50";
+const SELECT =
+  "h-11 rounded-full border border-mist bg-white px-4 text-[14px] text-ink outline-none focus:border-ink";

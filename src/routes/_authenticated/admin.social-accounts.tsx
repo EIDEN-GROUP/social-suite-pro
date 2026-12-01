@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { pillClass, PillKnob } from "@/components/twino/split-cta";
-import { Plug, Plus } from "lucide-react";
-import { AtSign } from "lucide-react";
-import { EmptyState } from "@/components/admin/IconBox";
+import { AtSign, History, Plug, Plus, TriangleAlert } from "lucide-react";
+import { EmptyState, IconBox } from "@/components/admin/IconBox";
+import { cn } from "@/lib/utils";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -19,7 +19,7 @@ import {
 } from "@/lib/social/social.functions";
 import {
   AccountStatusBadge,
-  PlatformBadge,
+  PlatformIcon,
   PublishCapabilityBadge,
 } from "@/components/social/PlatformBadge";
 import { DestinationPicker } from "@/components/social/DestinationPicker";
@@ -151,47 +151,89 @@ function SocialAccountsPage() {
     }
   }
 
-  return (
-    <main className="studio-page min-h-screen">
-      <header className="studio-head flex flex-wrap items-center justify-between gap-3 border-b editorial-rule px-6 py-4">
-        <div className="flex items-center gap-4">
-          <Link
-            to="/admin"
-            className="text-xs uppercase tracking-widest text-muted-foreground hover:text-foreground"
-          >
-            ← Studio
-          </Link>
-          <div className="h-4 w-px bg-foreground/20" />
-          <span className="font-display text-xl">Social accounts</span>
-        </div>
-        <Link to="/admin/connect" className={pillClass("ink", "sm", "shrink-0")}>
-          <span className="tw-pill-label relative whitespace-nowrap">Connect account</span>
-          <PillKnob tone="ink" size="sm" icon={Plus} />
-        </Link>
-      </header>
+  const perPlatform = (id: string) => accounts.filter((a) => a.platform === id).length;
+  const clientCount = new Set(accounts.map((a) => a.company_id)).size;
 
-      <div className="studio-body mx-auto max-w-6xl px-6 py-8">
+  return (
+    <main className="studio-page min-h-screen pb-16">
+      <div className="studio-body mx-auto space-y-6 pt-7">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="font-display text-[2rem] leading-tight tracking-[-0.03em] text-ink">
+              Social accounts
+            </h1>
+            <p className="mt-1 text-[14px] text-slate">
+              {loading
+                ? "Loading accounts…"
+                : `${accounts.length} account${accounts.length === 1 ? "" : "s"} across ${clientCount} client${clientCount === 1 ? "" : "s"}`}
+            </p>
+          </div>
+          <Link to="/admin/connect" className={pillClass("coral", "md", "shrink-0")}>
+            <span className="tw-pill-label relative whitespace-nowrap">Connect account</span>
+            <PillKnob tone="coral" size="md" icon={Plus} />
+          </Link>
+        </div>
+
         {!configured && (
-          <p className="mb-6 rounded border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-            Connections aren't configured yet. Add the integration API key to the server environment
-            to connect accounts and publish.
-          </p>
+          <div className="flex items-start gap-3 rounded-[20px] bg-pending-soft px-5 py-4">
+            <IconBox icon={TriangleAlert} tone="warning" size="sm" className="bg-white" />
+            <p className="text-[14px] leading-snug text-pending-ink">
+              <strong>Connections aren&rsquo;t set up yet.</strong> Add the integration API key to
+              the server environment to connect accounts and publish.
+            </p>
+          </div>
         )}
 
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="relative w-full max-w-xs">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        {/* Platform filter chips */}
+        <div
+          role="group"
+          aria-label="Filter by platform"
+          className="-mx-2 -my-2 flex gap-2 overflow-x-auto px-2 py-2 [scrollbar-width:none]"
+        >
+          <button
+            aria-pressed={platformFilter === ""}
+            onClick={() => setPlatformFilter("")}
+            className={chip(platformFilter === "")}
+          >
+            <span className="grid h-8 w-8 place-items-center rounded-full bg-white text-ink">
+              <AtSign className="h-4 w-4" />
+            </span>
+            All
+            <Count n={accounts.length} on={platformFilter === ""} />
+          </button>
+          {PLATFORMS.map((p) => (
+            <button
+              key={p.id}
+              aria-pressed={platformFilter === p.id}
+              onClick={() => setPlatformFilter(platformFilter === p.id ? "" : p.id)}
+              className={chip(platformFilter === p.id)}
+            >
+              <span className="grid h-8 w-8 place-items-center rounded-full bg-white">
+                <PlatformIcon platform={p.id} className="h-4 w-4" />
+              </span>
+              {p.label}
+              <Count n={perPlatform(p.id)} on={platformFilter === p.id} />
+            </button>
+          ))}
+        </div>
+
+        {/* Toolbar */}
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="relative min-w-0 flex-1 sm:max-w-xs">
+            <span className="sr-only">Search accounts</span>
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search accounts…"
-              className="w-full rounded-sm border editorial-rule bg-transparent py-2 pl-9 pr-3 text-sm outline-none focus:border-foreground"
+              placeholder="Search accounts"
+              className="h-11 w-full rounded-full border border-mist bg-white pl-10 pr-4 text-[14px] outline-none transition-[border-color,box-shadow] placeholder:text-slate focus:border-ink focus:shadow-[0_0_0_4px_rgba(34,34,34,0.06)]"
             />
           </label>
           <select
+            aria-label="Client"
             value={clientFilter}
             onChange={(e) => setClientFilter(e.target.value)}
-            className="rounded-sm border editorial-rule bg-background px-3 py-2 text-xs"
+            className={SELECT}
           >
             <option value="">All clients</option>
             {companies.map((c) => (
@@ -201,21 +243,10 @@ function SocialAccountsPage() {
             ))}
           </select>
           <select
-            value={platformFilter}
-            onChange={(e) => setPlatformFilter(e.target.value)}
-            className="rounded-sm border editorial-rule bg-background px-3 py-2 text-xs"
-          >
-            <option value="">All platforms</option>
-            {PLATFORMS.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.label}
-              </option>
-            ))}
-          </select>
-          <select
+            aria-label="Status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded-sm border editorial-rule bg-background px-3 py-2 text-xs"
+            className={SELECT}
           >
             {STATUS_OPTIONS.map((s) => (
               <option key={s.id} value={s.id}>
@@ -223,18 +254,21 @@ function SocialAccountsPage() {
               </option>
             ))}
           </select>
-          <span className="text-xs text-muted-foreground">
+          <span className="ml-auto text-[13px] tabular-nums text-slate">
             {visible.length} of {accounts.length}
           </span>
         </div>
 
         {loading ? (
-          <p className="mt-10 text-sm text-muted-foreground">Loading…</p>
+          <div className="space-y-3">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="h-[84px] animate-pulse rounded-[20px] bg-white" />
+            ))}
+          </div>
         ) : accounts.length === 0 ? (
           <EmptyState
             icon={AtSign}
             title="No accounts connected yet."
-            className="mt-12"
             action={
               <Link to="/admin/connect" className={pillClass("ink", "md", "")}>
                 <span className="tw-pill-label relative whitespace-nowrap">Connect an account</span>
@@ -242,47 +276,65 @@ function SocialAccountsPage() {
               </Link>
             }
           >
-            Connect a client's Instagram, TikTok, Facebook, X or LinkedIn account to get started.
+            Connect a client&rsquo;s Instagram, TikTok, Facebook, X or LinkedIn account to get
+            started.
           </EmptyState>
         ) : visible.length === 0 ? (
-          <p className="mt-10 py-10 text-center text-sm text-muted-foreground">
-            No accounts match your filters.
-          </p>
+          <div className="rounded-[24px] bg-white px-6 py-12 text-center shadow-[var(--shadow-card)]">
+            <p className="font-display text-xl text-ink">No accounts match these filters</p>
+            <button
+              onClick={() => {
+                setQuery("");
+                setClientFilter("");
+                setPlatformFilter("");
+                setStatusFilter("");
+              }}
+              className={cn(SOFT, "mt-4")}
+            >
+              Clear filters
+            </button>
+          </div>
         ) : (
-          <ul className="mt-6 space-y-3">
+          <ul className="tw-stagger-kids space-y-3">
             {visible.map((a) => (
               <li
                 key={a.id}
-                className="flex flex-wrap items-center gap-4 rounded border editorial-rule p-4"
+                className="flex flex-wrap items-center gap-4 rounded-[20px] bg-white p-4 shadow-[var(--shadow-card)] transition-shadow hover:shadow-[var(--shadow-floating)] lg:flex-nowrap"
               >
-                <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full bg-foreground/5">
-                  {a.avatar_url ? (
-                    <img src={a.avatar_url} alt="" className="h-full w-full object-cover" />
-                  ) : (
-                    <PlatformBadge platform={a.platform} className="scale-75" />
+                <span className="relative shrink-0">
+                  <span className="grid h-12 w-12 place-items-center overflow-hidden rounded-full bg-canvas">
+                    {a.avatar_url ? (
+                      <img src={a.avatar_url} alt="" className="h-full w-full object-cover" />
+                    ) : (
+                      <PlatformIcon platform={a.platform} className="h-5 w-5" />
+                    )}
+                  </span>
+                  {a.avatar_url && (
+                    <span className="absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full bg-white shadow">
+                      <PlatformIcon platform={a.platform} className="h-3 w-3" />
+                    </span>
                   )}
                 </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="truncate font-medium">{a.display_name}</span>
-                    {a.username && (
-                      <span className="text-xs text-muted-foreground">@{a.username}</span>
-                    )}
-                    <PlatformBadge platform={a.platform} />
-                  </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+                <div className="min-w-0 flex-1 leading-tight">
+                  <p className="truncate text-[15px] font-semibold text-ink">
+                    {a.display_name}
+                    {a.username && <span className="font-normal text-slate"> @{a.username}</span>}
+                  </p>
+                  <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-slate">
                     <Link
                       to="/admin/companies/$slug"
                       params={{ slug: a.company?.slug ?? "" }}
-                      className="hover:text-foreground"
+                      className="rounded-full bg-canvas px-2 py-0.5 font-medium text-ink-2 transition-colors hover:bg-coral-soft hover:text-coral-text"
                     >
                       {a.company?.name ?? "Unknown client"}
                     </Link>
-                    {a.last_synced_at && <span>· synced {postedAgo(a.last_synced_at)}</span>}
-                  </div>
-                  {a.last_error && <p className="mt-1 text-[11px] text-rose-600">{a.last_error}</p>}
+                    {a.last_synced_at && <span>Synced {postedAgo(a.last_synced_at)}</span>}
+                  </p>
+                  {a.last_error && (
+                    <p className="mt-1.5 text-[12px] text-danger-ink">{a.last_error}</p>
+                  )}
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <AccountStatusBadge status={a.status} />
                   <PublishCapabilityBadge canPublish={a.can_publish} />
                   {destinationPickerRequired(a.platform) && a.status !== "disconnected" && (
@@ -294,14 +346,7 @@ function SocialAccountsPage() {
                     />
                   )}
                 </div>
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <button
-                    onClick={() => onRefresh(a.id)}
-                    disabled={busyId === a.id || !configured}
-                    className="inline-flex items-center gap-1.5 rounded-sm border editorial-rule px-2.5 py-1.5 hover:bg-foreground/5 disabled:opacity-50"
-                  >
-                    <RefreshCw className="h-3.5 w-3.5" /> Refresh
-                  </button>
+                <div className="flex w-full items-center gap-1.5 sm:w-auto">
                   <button
                     onClick={() =>
                       navigate({
@@ -310,23 +355,34 @@ function SocialAccountsPage() {
                       })
                     }
                     disabled={!configured}
-                    className="inline-flex items-center gap-1.5 rounded-sm border editorial-rule px-2.5 py-1.5 hover:bg-foreground/5 disabled:opacity-50"
+                    className={SOFT}
                   >
-                    <Link2 className="h-3.5 w-3.5" /> Reconnect
+                    <Link2 className="h-4 w-4" /> Reconnect
                   </button>
                   <Link
                     to="/admin/publishing"
                     search={{ company: a.company?.slug }}
-                    className="inline-flex items-center gap-1.5 rounded-sm border editorial-rule px-2.5 py-1.5 hover:bg-foreground/5"
+                    className={SOFT}
                   >
-                    History
+                    <History className="h-4 w-4" /> History
                   </Link>
+                  <button
+                    onClick={() => onRefresh(a.id)}
+                    disabled={busyId === a.id || !configured}
+                    aria-label="Refresh account"
+                    title="Refresh"
+                    className={ICON}
+                  >
+                    <RefreshCw className={cn("h-4 w-4", busyId === a.id && "animate-spin")} />
+                  </button>
                   <button
                     onClick={() => onDisconnect(a.id)}
                     disabled={busyId === a.id}
-                    className="inline-flex items-center gap-1.5 rounded-sm border border-rose-300 px-2.5 py-1.5 text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+                    aria-label="Disconnect account"
+                    title="Disconnect"
+                    className={cn(ICON, "hover:bg-danger-soft hover:text-danger-ink")}
                   >
-                    <Unplug className="h-3.5 w-3.5" /> Disconnect
+                    <Unplug className="h-4 w-4" />
                   </button>
                 </div>
               </li>
@@ -335,20 +391,25 @@ function SocialAccountsPage() {
         )}
 
         {companies.length > 0 && (
-          <div className="mt-10 rounded border editorial-rule p-5">
-            <p className="text-xs uppercase tracking-widest text-muted-foreground">Sync accounts</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Pull the latest accounts, statuses and permissions for a client.
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
+          <div className="rounded-[24px] bg-white p-5 shadow-[var(--shadow-card)] sm:p-6">
+            <div className="flex items-center gap-3">
+              <IconBox icon={RefreshCw} size="sm" />
+              <div className="leading-tight">
+                <p className="text-[15px] font-semibold text-ink">Sync a client</p>
+                <p className="text-[12px] text-slate">
+                  Pull the latest accounts, statuses and permissions.
+                </p>
+              </div>
+            </div>
+            <div className="mt-4 flex flex-wrap gap-2">
               {companies.map((c) => (
                 <button
                   key={c.id}
                   onClick={() => onSync(c.id)}
                   disabled={syncing || !configured}
-                  className="rounded-sm border editorial-rule px-3 py-1.5 text-xs hover:bg-foreground/5 disabled:opacity-50"
+                  className={SOFT}
                 >
-                  Sync {c.name}
+                  <RefreshCw className={cn("h-3.5 w-3.5", syncing && "animate-spin")} /> {c.name}
                 </button>
               ))}
             </div>
@@ -356,5 +417,34 @@ function SocialAccountsPage() {
         )}
       </div>
     </main>
+  );
+}
+
+const SOFT =
+  "inline-flex h-9 items-center gap-1.5 rounded-full bg-[#F0EEEA] px-3.5 text-[13px] font-semibold text-ink transition-colors hover:bg-mist disabled:opacity-50";
+const ICON =
+  "grid h-9 w-9 shrink-0 place-items-center rounded-full bg-canvas text-ink-2 transition-colors hover:text-ink disabled:opacity-50";
+const SELECT =
+  "h-11 rounded-full border border-mist bg-white px-4 text-[14px] text-ink outline-none focus:border-ink";
+
+function chip(on: boolean) {
+  return cn(
+    "inline-flex h-11 shrink-0 items-center gap-2 rounded-full pl-1.5 pr-3 text-[14px] font-medium transition-[background-color,color,box-shadow] duration-200",
+    on
+      ? "bg-ink text-white shadow-[0_10px_24px_-12px_rgba(34,34,34,0.6)]"
+      : "bg-white text-ink-2 shadow-[var(--shadow-card)] hover:text-ink",
+  );
+}
+
+function Count({ n, on }: { n: number; on: boolean }) {
+  return (
+    <span
+      className={cn(
+        "min-w-6 rounded-full px-1.5 text-center text-[12px] tabular-nums",
+        on ? "bg-white/15 text-white" : "bg-canvas text-ink-2",
+      )}
+    >
+      {n}
+    </span>
   );
 }
