@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { NotificationBell } from "@/components/NotificationBell";
+import { CommandSearch } from "./CommandSearch";
 import { TwinoLogo, TwinoMark } from "@/components/twino/logo";
 import { cn } from "@/lib/utils";
 
@@ -84,14 +85,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <TwinoMark className="h-8 w-8 xl:hidden" />
         </Link>
         <div className="flex items-center gap-2">
-          <Link
-            to="/admin/clients"
-            aria-label="Search clients"
-            title="Search clients"
-            className="grid h-10 w-10 place-items-center rounded-full border border-[#E2E0DA] bg-white text-ink-2 transition-colors hover:text-ink"
-          >
-            <Search className="h-[18px] w-[18px]" />
-          </Link>
+          <CommandSearch
+            trigger={(open) => (
+              <button
+                type="button"
+                onClick={open}
+                aria-label="Search the studio"
+                title="Search (⌘K)"
+                className="group flex h-10 items-center gap-2 rounded-full border border-[#E2E0DA] bg-white pl-3 pr-2 text-ink-2 transition-colors hover:text-ink xl:w-[260px]"
+              >
+                <Search className="h-[18px] w-[18px] shrink-0" />
+                <span className="hidden flex-1 text-left text-[14px] text-slate xl:inline">
+                  Search everything
+                </span>
+                <kbd className="hidden rounded-[6px] bg-canvas px-1.5 py-0.5 font-mono text-[11px] text-slate xl:inline">
+                  ⌘K
+                </kbd>
+              </button>
+            )}
+          />
           <span className="grid h-10 w-10 place-items-center rounded-full border border-[#E2E0DA] bg-white">
             <NotificationBell />
           </span>
@@ -135,7 +147,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Link to="/admin" className="text-[22px]" aria-label="Twino studio home">
           <TwinoLogo />
         </Link>
-        <NotificationBell />
+        <div className="flex items-center gap-1">
+          <CommandSearch
+            trigger={(open) => (
+              <button
+                type="button"
+                onClick={open}
+                aria-label="Search the studio"
+                className="grid h-10 w-10 place-items-center rounded-full text-ink-2 hover:bg-canvas"
+              >
+                <Search className="h-5 w-5" />
+              </button>
+            )}
+          />
+          <NotificationBell />
+        </div>
       </header>
 
       <div className="pb-20 lg:pb-4 lg:pl-[72px] lg:pr-4 lg:pt-16 xl:pl-[248px]">

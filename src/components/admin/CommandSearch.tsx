@@ -1,0 +1,353 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import {
+  AtSign,
+  BarChart3,
+  Building2,
+  CalendarDays,
+  CornerDownLeft,
+  FileImage,
+  LayoutDashboard,
+  Plug,
+  Plus,
+  Search,
+  Send,
+  ShieldCheck,
+  type LucideIcon,
+} from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import type { ApprovalStatus, Platform } from "@/lib/types";
+import { PlatformIcon } from "@/components/social/PlatformBadge";
+import { cn } from "@/lib/utils";
+
+type Hit = {
+  id: string;
+  group: "Pages" | "Actions" | "Clients" | "Posts";
+  label: string;
+  hint?: string;
+  icon?: LucideIcon;
+  platform?: Platform;
+  thumb?: string | null;
+  run: () => void;
+};
+
+type ClientRow = { id: string; name: string; slug: string; category: string | null; profile_pic_url: string | null };
+type PostRow = {
+  id: string;
+  caption: string | null;
+  platform: Platform;
+  post_type: string;
+  status: ApprovalStatus;
+  media_url: string | null;
+  media_type: string | null;
+  company_id: string;
+};
+
+const STATUS_WORD: Record<ApprovalStatus, string> = {
+  pending: "Waiting",
+  approved: "Approved",
+  rejected: "Changes asked",
+  posted: "Posted",
+};
+
+/** Studio-wide search: pages, actions, clients and posts. ⌘K, Ctrl+K or "/" opens it. */
+export function CommandSearch({ trigger }: { trigger: (open: () => void) => React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement)?.tagName ?? "");
+      if ((e.key === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !typing)) {
+        e.preventDefault();
+        setOpen(true);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+
+  return (
+    <>
+      {trigger(() => setOpen(true))}
+      {open && <Palette onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+function Palette({ onClose }: { onClose: () => void }) {
+  const navigate = useNavigate();
+  const [q, setQ] = useState("");
+  const [clients, setClients] = useState<ClientRow[]>([]);
+  const [posts, setPosts] = useState<PostRow[]>([]);
+  const [active, setActive] = useState(0);
+  const input = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+
+  useEffect(() => {
+    input.current?.focus();
+    void supabase
+      .from("companies")
+      .select("id, name, slug, category, profile_pic_url")
+      .order("name")
+      .then(({ data }) => setClients((data ?? []) as ClientRow[]));
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = overflow;
+    };
+  }, []);
+
+  // Posts: search captions on the server, debounced.
+  useEffect(() => {
+    const term = q.trim();
+    if (term.length < 2) {
+      setPosts([]);
+      return;
+    }
+    const t = window.setTimeout(async () => {
+      const { data } = await supabase
+        .from("posts")
+        .select("id, caption, platform, post_type, status, media_url, media_type, company_id")
+        .ilike("caption", `%${term.replace(/[%_]/g, "")}%`)
+        .order("created_at", { ascending: false })
+        .limit(8);
+      setPosts((data ?? []) as PostRow[]);
+    }, 180);
+    return () => clearTimeout(t);
+  }, [q]);
+
+  const go = (fn: () => void) => () => {
+    onClose();
+    fn();
+  };
+
+  const hits = useMemo<Hit[]>(() => {
+    const term = q.trim().toLowerCase();
+    const match = (...xs: (string | null | undefined)[]) =>
+      !term || xs.some((x) => x?.toLowerCase().includes(term));
+    const slugOf = new Map(clients.map((c) => [c.id, c]));
+
+    const pages: Hit[] = (
+      [
+        ["Dashboard", "/admin", LayoutDashboard],
+        ["Clients", "/admin/clients", Building2],
+        ["Publishing", "/admin/publishing", Send],
+        ["Calendar", "/admin/calendar", CalendarDays],
+        ["Connect", "/admin/connect", Plug],
+        ["Social accounts", "/admin/social-accounts", AtSign],
+        ["Admins", "/admin/superadmins", ShieldCheck],
+      ] as const
+    )
+      .filter(([l]) => match(l))
+      .map(([label, to, icon]) => ({
+        id: `page:${to}`,
+        group: "Pages",
+        label,
+        icon,
+        run: go(() => navigate({ to })),
+      }));
+
+    const actions: Hit[] = [
+      {
+        id: "act:new",
+        group: "Actions" as const,
+        label: "New client",
+        hint: "Create a workspace",
+        icon: Plus,
+        run: go(() => {
+          window.location.href = "/admin/clients?new=1";
+        }),
+      },
+      {
+        id: "act:connect",
+        group: "Actions" as const,
+        label: "Connect a social account",
+        icon: Plug,
+        run: go(() => navigate({ to: "/admin/connect" })),
+      },
+    ].filter((a) => match(a.label, a.hint));
+
+    const cl: Hit[] = clients
+      .filter((c) => match(c.name, c.slug, c.category))
+      .slice(0, term ? 8 : 5)
+      .flatMap((c) => {
+        const base: Hit = {
+          id: `client:${c.id}`,
+          group: "Clients",
+          label: c.name,
+          hint: `/c/${c.slug}${c.category ? ` · ${c.category}` : ""}`,
+          thumb: c.profile_pic_url,
+          icon: Building2,
+          run: go(() => navigate({ to: "/admin/companies/$slug", params: { slug: c.slug } })),
+        };
+        // With a query, offer the client's analytics too.
+        return term
+          ? [
+              base,
+              {
+                id: `client-an:${c.id}`,
+                group: "Clients" as const,
+                label: `${c.name} analytics`,
+                icon: BarChart3,
+                run: go(() =>
+                  navigate({
+                    to: "/admin/companies/$slug",
+                    params: { slug: c.slug },
+                    search: { tab: "analytics" },
+                  }),
+                ),
+              },
+            ]
+          : [base];
+      });
+
+    const ps: Hit[] = posts.map((p) => {
+      const c = slugOf.get(p.company_id);
+      return {
+        id: `post:${p.id}`,
+        group: "Posts",
+        label: p.caption?.split("\n")[0] || "Untitled post",
+        hint: `${c?.name ?? "Client"} · ${p.post_type} · ${STATUS_WORD[p.status]}`,
+        platform: p.platform,
+        thumb: p.media_type === "video" ? null : p.media_url,
+        icon: FileImage,
+        run: go(() => c && navigate({ to: "/admin/companies/$slug", params: { slug: c.slug } })),
+      };
+    });
+
+    return [...actions, ...pages, ...cl, ...ps];
+  }, [q, clients, posts, navigate]);
+
+  useEffect(() => setActive(0), [q]);
+  useEffect(() => {
+    list.current
+      ?.querySelector<HTMLElement>(`[data-i="${active}"]`)
+      ?.scrollIntoView({ block: "nearest" });
+  }, [active]);
+
+  function onKey(e: React.KeyboardEvent) {
+    if (e.key === "Escape") onClose();
+    else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActive((a) => Math.min(hits.length - 1, a + 1));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActive((a) => Math.max(0, a - 1));
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      hits[active]?.run();
+    }
+  }
+
+  let i = -1;
+  const groups = ["Actions", "Pages", "Clients", "Posts"] as const;
+
+  return (
+    <div
+      className="tw-modal-backdrop fixed inset-0 z-[70] flex items-start justify-center bg-ink/40 p-3 pt-[10vh] backdrop-blur-[3px]"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Search the studio"
+        className="tw-modal flex max-h-[70vh] w-full max-w-xl flex-col overflow-hidden rounded-[24px] bg-white shadow-[0_30px_80px_-20px_rgba(34,34,34,0.5)]"
+        onKeyDown={onKey}
+      >
+        <div className="flex items-center gap-3 border-b border-[#F0EFEB] px-5">
+          <Search className="h-5 w-5 shrink-0 text-slate" />
+          <input
+            ref={input}
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search clients, posts, pages…"
+            aria-label="Search"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls="cmd-results"
+            aria-activedescendant={hits[active] ? `cmd-${hits[active].id}` : undefined}
+            style={{ outline: "none" }}
+            className="h-16 min-w-0 flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-slate"
+          />
+          <kbd className="hidden rounded-[6px] border border-mist px-1.5 py-0.5 font-mono text-[11px] text-slate sm:block">
+            Esc
+          </kbd>
+        </div>
+
+        <ul ref={list} id="cmd-results" role="listbox" className="min-h-0 flex-1 overflow-y-auto p-2">
+          {hits.length === 0 && (
+            <li className="px-4 py-10 text-center text-[14px] text-slate">
+              Nothing matches &ldquo;{q}&rdquo;.
+            </li>
+          )}
+          {groups.map((g) => {
+            const items = hits.filter((h) => h.group === g);
+            if (!items.length) return null;
+            return (
+              <li key={g} role="presentation">
+                <p className="px-3 pb-1 pt-3 text-[12px] font-semibold text-slate">{g}</p>
+                <ul role="presentation">
+                  {items.map((h) => {
+                    i += 1;
+                    const idx = i;
+                    const on = idx === active;
+                    const Icon = h.icon;
+                    return (
+                      <li
+                        key={h.id}
+                        id={`cmd-${h.id}`}
+                        role="option"
+                        aria-selected={on}
+                        data-i={idx}
+                        onMouseMove={() => setActive(idx)}
+                        onClick={h.run}
+                        className={cn(
+                          "flex cursor-pointer items-center gap-3 rounded-[14px] px-3 py-2.5",
+                          on ? "bg-canvas" : "",
+                        )}
+                      >
+                        <span className="relative grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-[10px] bg-[#F1F0EC] text-ink-2">
+                          {h.thumb ? (
+                            <img src={h.thumb} alt="" className="h-full w-full object-cover" />
+                          ) : (
+                            Icon && <Icon className="h-4 w-4" />
+                          )}
+                          {h.platform && (
+                            <span className="absolute bottom-0.5 right-0.5 grid h-4 w-4 place-items-center rounded-full bg-white">
+                              <PlatformIcon platform={h.platform} className="h-2.5 w-2.5" />
+                            </span>
+                          )}
+                        </span>
+                        <span className="min-w-0 flex-1 leading-tight">
+                          <span className="block truncate text-[14px] font-medium text-ink">
+                            {h.label}
+                          </span>
+                          {h.hint && (
+                            <span className="block truncate text-[12px] text-slate">{h.hint}</span>
+                          )}
+                        </span>
+                        {on && <CornerDownLeft className="h-4 w-4 shrink-0 text-slate" />}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </li>
+            );
+          })}
+        </ul>
+
+        <div className="flex items-center gap-4 border-t border-[#F0EFEB] bg-[#FCFCFB] px-5 py-2.5 text-[12px] text-slate">
+          <span>
+            <kbd className="font-mono">↑↓</kbd> to move
+          </span>
+          <span>
+            <kbd className="font-mono">Enter</kbd> to open
+          </span>
+          <span className="ml-auto hidden sm:inline">
+            <kbd className="font-mono">⌘K</kbd> anywhere
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}

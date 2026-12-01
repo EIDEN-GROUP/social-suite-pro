@@ -64,9 +64,18 @@ export function Hero() {
 
       <div className="relative mx-auto grid w-full max-w-[1320px] grid-cols-1 items-center gap-14 px-4 sm:px-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-4 lg:px-6">
         <div className="relative max-w-[600px]">
-          <p className="inline-flex items-center gap-2 rounded-[10px] border border-coral/30 bg-coral-soft px-3 py-1.5 text-[14px] font-medium text-coral-text">
-            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-coral" />
-            Social media approval, for agencies
+          <p className="flex items-center gap-3 text-[14px] text-ink-2">
+            <span aria-hidden className="flex -space-x-1.5">
+              {(["instagram", "tiktok", "facebook", "linkedin", "x"] as const).map((p) => (
+                <span
+                  key={p}
+                  className="grid h-8 w-8 place-items-center rounded-full bg-white shadow-[0_2px_8px_-2px_rgba(34,34,34,0.25)] ring-2 ring-[#FBFAF8]"
+                >
+                  <PlatformIcon platform={p} className="h-4 w-4" />
+                </span>
+              ))}
+            </span>
+            Reviews for Instagram, TikTok, Facebook, LinkedIn and X
           </p>
           <h1
             id="hero-title"
