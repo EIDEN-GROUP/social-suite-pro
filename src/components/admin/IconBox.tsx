@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react";
+type AnyIcon = React.ComponentType<{ className?: string; strokeWidth?: number }>;
 import { cn } from "@/lib/utils";
 
 export type IconTone = "mist" | "coral" | "success" | "warning" | "danger" | "info" | "ink";
@@ -26,7 +26,7 @@ export function IconBox({
   size = "md",
   className,
 }: {
-  icon: LucideIcon;
+  icon: AnyIcon;
   tone?: IconTone;
   size?: keyof typeof SIZE;
   className?: string;
@@ -49,7 +49,7 @@ export function EmptyState({
   action,
   className,
 }: {
-  icon: LucideIcon;
+  icon: AnyIcon;
   title: string;
   children?: React.ReactNode;
   action?: React.ReactNode;

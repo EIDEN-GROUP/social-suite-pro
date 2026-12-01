@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { IcWorkspace } from "@/components/admin/StudioIcons";
 import { type CompanyStats } from "@/components/admin/StudioOverview";
 import { StudioDashboard } from "@/components/admin/StudioDashboard";
 import { pillClass, PillKnob } from "@/components/twino/split-cta";
@@ -248,7 +249,7 @@ export function AdminHome({ view }: { view: "dashboard" | "clients" }) {
           onClose={() => setShowNew(false)}
           locked={busy}
           size="sm"
-          icon={Building2}
+          icon={IcWorkspace}
           eyebrow="New client"
           title="Create a workspace"
           footer={

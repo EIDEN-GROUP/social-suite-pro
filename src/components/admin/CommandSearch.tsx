@@ -1,20 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
 import {
-  AtSign,
-  BarChart3,
-  Building2,
-  CalendarDays,
-  CornerDownLeft,
-  FileImage,
-  LayoutDashboard,
-  Plug,
-  Plus,
-  Search,
-  Send,
-  ShieldCheck,
-  type LucideIcon,
-} from "lucide-react";
+  IcAdmins,
+  IcCalendar,
+  IcClients,
+  IcConnect,
+  IcDashboard,
+  IcPlus,
+  IcPublishing,
+  IcSocial,
+  IcWorkspace,
+} from "./StudioIcons";
+import { useNavigate } from "@tanstack/react-router";
+import { CornerDownLeft, FileImage, Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { ApprovalStatus, Platform } from "@/lib/types";
 import { PlatformIcon } from "@/components/social/PlatformBadge";
@@ -25,13 +22,19 @@ type Hit = {
   group: "Pages" | "Actions" | "Clients" | "Posts";
   label: string;
   hint?: string;
-  icon?: LucideIcon;
+  icon?: React.ComponentType<{ className?: string }>;
   platform?: Platform;
   thumb?: string | null;
   run: () => void;
 };
 
-type ClientRow = { id: string; name: string; slug: string; category: string | null; profile_pic_url: string | null };
+type ClientRow = {
+  id: string;
+  name: string;
+  slug: string;
+  category: string | null;
+  profile_pic_url: string | null;
+};
 type PostRow = {
   id: string;
   caption: string | null;
@@ -129,13 +132,13 @@ function Palette({ onClose }: { onClose: () => void }) {
 
     const pages: Hit[] = (
       [
-        ["Dashboard", "/admin", LayoutDashboard],
-        ["Clients", "/admin/clients", Building2],
-        ["Publishing", "/admin/publishing", Send],
-        ["Calendar", "/admin/calendar", CalendarDays],
-        ["Connect", "/admin/connect", Plug],
-        ["Social accounts", "/admin/social-accounts", AtSign],
-        ["Admins", "/admin/superadmins", ShieldCheck],
+        ["Dashboard", "/admin", IcDashboard],
+        ["Clients", "/admin/clients", IcClients],
+        ["Publishing", "/admin/publishing", IcPublishing],
+        ["Calendar", "/admin/calendar", IcCalendar],
+        ["Connect", "/admin/connect", IcConnect],
+        ["Social accounts", "/admin/social-accounts", IcSocial],
+        ["Admins", "/admin/superadmins", IcAdmins],
       ] as const
     )
       .filter(([l]) => match(l))
@@ -153,7 +156,7 @@ function Palette({ onClose }: { onClose: () => void }) {
         group: "Actions" as const,
         label: "New client",
         hint: "Create a workspace",
-        icon: Plus,
+        icon: IcPlus,
         run: go(() => {
           window.location.href = "/admin/clients?new=1";
         }),
@@ -162,7 +165,7 @@ function Palette({ onClose }: { onClose: () => void }) {
         id: "act:connect",
         group: "Actions" as const,
         label: "Connect a social account",
-        icon: Plug,
+        icon: IcConnect,
         run: go(() => navigate({ to: "/admin/connect" })),
       },
     ].filter((a) => match(a.label, a.hint));
@@ -177,7 +180,7 @@ function Palette({ onClose }: { onClose: () => void }) {
           label: c.name,
           hint: `/c/${c.slug}${c.category ? ` · ${c.category}` : ""}`,
           thumb: c.profile_pic_url,
-          icon: Building2,
+          icon: IcWorkspace,
           run: go(() => navigate({ to: "/admin/companies/$slug", params: { slug: c.slug } })),
         };
         // With a query, offer the client's analytics too.
@@ -188,7 +191,7 @@ function Palette({ onClose }: { onClose: () => void }) {
                 id: `client-an:${c.id}`,
                 group: "Clients" as const,
                 label: `${c.name} analytics`,
-                icon: BarChart3,
+                icon: IcDashboard,
                 run: go(() =>
                   navigate({
                     to: "/admin/companies/$slug",
@@ -255,7 +258,9 @@ function Palette({ onClose }: { onClose: () => void }) {
         onKeyDown={onKey}
       >
         <div className="flex items-center gap-3 border-b border-[#F0EFEB] px-5">
-          <Search className="h-5 w-5 shrink-0 text-slate" />
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-coral-soft text-coral-text">
+            <Search className="h-[18px] w-[18px]" />
+          </span>
           <input
             ref={input}
             value={q}
@@ -274,7 +279,12 @@ function Palette({ onClose }: { onClose: () => void }) {
           </kbd>
         </div>
 
-        <ul ref={list} id="cmd-results" role="listbox" className="min-h-0 flex-1 overflow-y-auto p-2">
+        <ul
+          ref={list}
+          id="cmd-results"
+          role="listbox"
+          className="min-h-0 flex-1 overflow-y-auto p-2"
+        >
           {hits.length === 0 && (
             <li className="px-4 py-10 text-center text-[14px] text-slate">
               Nothing matches &ldquo;{q}&rdquo;.
@@ -285,7 +295,9 @@ function Palette({ onClose }: { onClose: () => void }) {
             if (!items.length) return null;
             return (
               <li key={g} role="presentation">
-                <p className="px-3 pb-1 pt-3 text-[12px] font-semibold text-slate">{g}</p>
+                <p className="px-3 pb-1.5 pt-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate">
+                  {g}
+                </p>
                 <ul role="presentation">
                   {items.map((h) => {
                     i += 1;
@@ -302,15 +314,20 @@ function Palette({ onClose }: { onClose: () => void }) {
                         onMouseMove={() => setActive(idx)}
                         onClick={h.run}
                         className={cn(
-                          "flex cursor-pointer items-center gap-3 rounded-[14px] px-3 py-2.5",
-                          on ? "bg-canvas" : "",
+                          "relative flex cursor-pointer items-center gap-3 rounded-[14px] px-3 py-2 transition-colors",
+                          on ? "bg-coral-soft/70" : "",
                         )}
                       >
-                        <span className="relative grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-[10px] bg-[#F1F0EC] text-ink-2">
+                        <span
+                          className={cn(
+                            "si-nav relative grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-[12px] border text-ink transition-colors",
+                            on ? "border-coral/30 bg-white" : "border-[#ECEBE7] bg-white",
+                          )}
+                        >
                           {h.thumb ? (
                             <img src={h.thumb} alt="" className="h-full w-full object-cover" />
                           ) : (
-                            Icon && <Icon className="h-4 w-4" />
+                            Icon && <Icon className="h-5 w-5" />
                           )}
                           {h.platform && (
                             <span className="absolute bottom-0.5 right-0.5 grid h-4 w-4 place-items-center rounded-full bg-white">
@@ -326,7 +343,11 @@ function Palette({ onClose }: { onClose: () => void }) {
                             <span className="block truncate text-[12px] text-slate">{h.hint}</span>
                           )}
                         </span>
-                        {on && <CornerDownLeft className="h-4 w-4 shrink-0 text-slate" />}
+                        {on && (
+                          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white text-coral-text shadow-[var(--shadow-card)]">
+                            <CornerDownLeft className="h-3.5 w-3.5" />
+                          </span>
+                        )}
                       </li>
                     );
                   })}

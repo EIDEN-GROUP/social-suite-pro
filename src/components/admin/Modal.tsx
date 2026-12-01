@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from "react";
-import { X, type LucideIcon } from "lucide-react";
+import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { IconBox, type IconTone } from "./IconBox";
 
@@ -19,7 +19,7 @@ export function Modal({
   onClose: () => void;
   title: React.ReactNode;
   eyebrow?: React.ReactNode;
-  icon?: LucideIcon;
+  icon?: React.ComponentType<{ className?: string; strokeWidth?: number }>;
   tone?: IconTone;
   size?: "sm" | "md" | "lg";
   footer?: React.ReactNode;

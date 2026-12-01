@@ -130,3 +130,61 @@ export function IcPlus({ className }: P) {
     </Svg>
   );
 }
+
+/* Modal icons, same duotone language as the sidebar. */
+export function IcRocket({ className }: P) {
+  return (
+    <Svg className={className}>
+      <path d="M14.5 4.5c2.8-.9 5-.6 5-.6s.3 2.2-.6 5c-.9 2.7-3.2 5.3-6.4 7.1l-4.5-4.5c1.8-3.2 4.4-5.5 6.5-7Z" {...S} />
+      <circle cx="15" cy="9" r="1.8" fill={C} />
+      <path d="M8 11.5 5 11l2.5-3.5h3.5M12.5 16l.5 3 3.5-2.5V13" {...S} />
+      <path d="M6.5 15.5c-1.5.5-2 2.5-2 4 1.5 0 3.5-.5 4-2Z" fill={C} />
+    </Svg>
+  );
+}
+
+export function IcApproved({ className }: P) {
+  return (
+    <Svg className={className}>
+      <circle cx="12" cy="12" r="8.5" {...S} />
+      <path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill={C} opacity={0.9} />
+      <path d="m8.3 12.2 2.5 2.5 4.9-5" {...S} strokeWidth={2.2} />
+    </Svg>
+  );
+}
+
+export function IcEdit({ className }: P) {
+  return (
+    <Svg className={className}>
+      <path d="M4 20h16" {...S} />
+      <path d="M14.5 5.5 18 9l-8.5 8.5H6V14Z" {...S} />
+      <path d="m14.5 5.5 1.8-1.8a1.6 1.6 0 0 1 2.3 0l1.2 1.2a1.6 1.6 0 0 1 0 2.3L18 9Z" fill={C} />
+    </Svg>
+  );
+}
+
+export function IcTrash({ className }: P) {
+  return (
+    <Svg className={className}>
+      <path d="M4.5 7h15M9.5 7V5a1.5 1.5 0 0 1 1.5-1.5h2A1.5 1.5 0 0 1 14.5 5v2" {...S} />
+      <path d="M6.5 7l.9 11.6A2 2 0 0 0 9.4 20.5h5.2a2 2 0 0 0 2-1.9L17.5 7Z" {...S} />
+      <path d="M10 11v5.5M14 11v5.5" stroke={C} strokeWidth={1.8} strokeLinecap="round" />
+    </Svg>
+  );
+}
+
+export function IcWorkspace({ className }: P) {
+  return (
+    <Svg className={className}>
+      <rect x="3.5" y="5" width="17" height="14" rx="3" {...S} />
+      <path d="M3.5 9.5h17" {...S} />
+      <circle cx="6.3" cy="7.3" r=".9" fill={C} />
+      <rect x="7" y="12.5" width="6" height="4" rx="1.2" fill={C} />
+      <path d="M15.5 13h2M15.5 16h2" {...S} />
+    </Svg>
+  );
+}
+
+export function IcPlug({ className }: P) {
+  return <IcConnect className={className} />;
+}

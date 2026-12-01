@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
+import { IcApproved } from "@/components/admin/StudioIcons";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { CalendarClock, Check, Rocket, TriangleAlert } from "lucide-react";
+import { CalendarClock, Rocket, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Modal, M_FIELD, M_LABEL, M_SOFT } from "@/components/admin/Modal";
 import { pillClass, PillKnob } from "@/components/twino/split-cta";
@@ -116,7 +117,7 @@ export function ApprovalPublishDialog({ post, company, onClose, onDismiss }: Pro
       onClose={onClose}
       locked={busy}
       size="md"
-      icon={Check}
+      icon={IcApproved}
       tone="success"
       eyebrow="Approval received"
       title="Your client approved this post"

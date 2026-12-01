@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { IcRocket } from "@/components/admin/StudioIcons";
 import { toast } from "sonner";
 import { CalendarClock, ExternalLink, Link2, Pencil, Rocket } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -85,7 +86,7 @@ export function MarkPostedDialog({ post, onClose, onChanged, onEditDetails }: Pr
       onClose={onClose}
       locked={busy}
       size="sm"
-      icon={Rocket}
+      icon={IcRocket}
       tone={alreadyPosted ? "info" : "success"}
       eyebrow={alreadyPosted ? "Already live" : "Approved by the client"}
       title={alreadyPosted ? "Posted details" : "Mark as posted"}
