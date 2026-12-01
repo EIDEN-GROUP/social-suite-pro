@@ -37,7 +37,7 @@ function useBeat() {
   return [ref, Math.min(i, FINAL)] as const;
 }
 
-function Stage() {
+function Stage({ screen }: { screen?: React.ReactNode }) {
   const [ref, beat] = useBeat();
   const b = BEATS[beat]!;
   const approved = beat === FINAL;
@@ -63,20 +63,28 @@ function Stage() {
       />
 
       {/* see-through phone frame over the scene */}
-      <div
-        aria-hidden
-        className="absolute bottom-[-6%] left-[6%] top-[7%] w-[56%] rounded-[clamp(28px,4vw,52px)] border-[clamp(7px,0.9vw,11px)] border-[#1d1d1d] shadow-[0_30px_60px_-20px_rgba(0,0,0,0.55),inset_0_0_0_1px_rgba(255,255,255,0.18)] sm:w-[30%] lg:w-[26%]"
-      >
-        <span className="absolute left-1/2 top-[2.2%] flex h-[clamp(18px,2.2vw,28px)] w-[36%] -translate-x-1/2 items-center justify-end rounded-full bg-[#1d1d1d] pr-[6%]">
+      <div className="absolute bottom-[-6%] left-[6%] top-[7%] z-10 lg:bottom-[5%] lg:top-[5%] w-[56%] rounded-[clamp(28px,4vw,52px)] border-[clamp(7px,0.9vw,11px)] border-[#1d1d1d] shadow-[0_30px_60px_-20px_rgba(0,0,0,0.55),inset_0_0_0_1px_rgba(255,255,255,0.18)] sm:w-[30%] lg:w-[29%] xl:w-[27%]">
+        {screen && (
+          <div className="absolute inset-0 hidden overflow-hidden rounded-[clamp(20px,3.2vw,42px)] bg-white/[0.93] pt-[13%] backdrop-blur-md lg:block">
+            {screen}
+          </div>
+        )}
+        <span
+          aria-hidden
+          className="absolute left-1/2 top-[2.2%] z-10 flex h-[clamp(18px,2.2vw,28px)] w-[36%] -translate-x-1/2 items-center justify-end rounded-full bg-[#1d1d1d] pr-[6%]"
+        >
           <span className="h-[40%] w-auto aspect-square rounded-full bg-[#2c3a4a]" />
         </span>
-        <span className="absolute left-1/2 top-[9%] inline-flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-white/85 px-2.5 py-1 font-mono text-[10px] text-ink backdrop-blur-sm sm:text-[11px]">
+        <span
+          aria-hidden
+          className="absolute left-1/2 top-[9%] inline-flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-white/85 lg:hidden px-2.5 py-1 font-mono text-[10px] text-ink backdrop-blur-sm sm:text-[11px]"
+        >
           <Link2 className="h-3 w-3 text-coral-text" /> twino.ma/review/winter
         </span>
       </div>
 
       {/* client card on the phone edge */}
-      <div className="absolute left-[18%] top-[51%] flex items-center gap-2.5 rounded-[16px] bg-white py-2 pl-2 pr-4 shadow-[var(--shadow-floating)] sm:left-[22%] sm:top-[58%] lg:left-[19%]">
+      <div className="absolute left-[18%] top-[51%] z-20 flex items-center gap-2.5 rounded-[16px] bg-white py-2 pl-2 pr-4 shadow-[var(--shadow-floating)] sm:left-[22%] sm:top-[58%] lg:left-[37%] lg:top-[64%]">
         <span className="relative">
           <span className="block h-9 w-9 overflow-hidden rounded-full">
             <Photo shot="atelier-window" sizes="36px" alt="" />
@@ -185,121 +193,94 @@ function SetupForm() {
     .toUpperCase();
 
   const field =
-    "peer h-12 w-full rounded-[14px] border border-white/10 bg-white/[0.06] px-4 pt-4 text-[15px] text-white outline-none transition-[border-color,background-color] placeholder:text-transparent focus:border-coral focus:bg-white/[0.09]";
+    "peer h-11 w-full rounded-[12px] border border-mist bg-[#FAFAF8] px-3.5 pt-3.5 text-[14px] text-ink outline-none transition-[border-color,background-color] placeholder:text-transparent focus:border-ink focus:bg-white";
   const floatLabel =
-    "pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[14px] text-white/50 transition-all duration-200 peer-focus:top-3 peer-focus:text-[11px] peer-focus:text-coral peer-[:not(:placeholder-shown)]:top-3 peer-[:not(:placeholder-shown)]:text-[11px]";
+    "pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[13px] text-slate transition-all duration-200 peer-focus:top-2.5 peer-focus:text-[10px] peer-focus:text-coral-text peer-[:not(:placeholder-shown)]:top-2.5 peer-[:not(:placeholder-shown)]:text-[10px]";
 
   return (
-    <div className="relative">
-      {/* soft coral glow behind the card */}
-      <div aria-hidden className="absolute -inset-3 -z-10 rounded-[36px] bg-coral/25 blur-2xl" />
-      <div className="overflow-hidden rounded-[28px] bg-ink text-white shadow-[0_40px_80px_-30px_rgba(34,34,34,0.7)]">
-        {/* live room preview */}
-        <div className="relative border-b border-white/10 bg-gradient-to-br from-[#2b2b2b] to-ink px-5 pb-4 pt-4 sm:px-6">
-          <div className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
-            <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
-            <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
-            <span className="ml-2 inline-flex min-w-0 items-center gap-1.5 truncate rounded-full bg-white/[0.07] px-3 py-1 font-mono text-[11px] text-white/70">
-              <Link2 className="h-3 w-3 shrink-0 text-coral" />
-              <span className="truncate">
-                twino.ma/c/<span className="text-white">{slug}</span>
-              </span>
-            </span>
-          </div>
-          <div className="mt-4 flex items-center gap-3">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-coral-strong font-display text-[15px] font-bold ring-2 ring-coral/40 ring-offset-2 ring-offset-ink">
-              {initials}
-            </span>
-            <div className="min-w-0 leading-tight">
-              <p className="truncate font-display text-[1.2rem]">{brand}</p>
-              <p className="text-[12px] text-white/55">Approval room · {size} clients</p>
-            </div>
-            <span className="ml-auto hidden shrink-0 items-center gap-1.5 rounded-full bg-success/15 px-2.5 py-1 text-[11px] font-semibold text-[#5FD3A2] sm:inline-flex">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#5FD3A2]" /> Ready to set up
-            </span>
-          </div>
+    <div className="flex h-full flex-col justify-center px-4 pb-4 xl:px-5">
+      {/* the room, filling in as they type */}
+      <span className="mx-auto inline-flex max-w-full items-center gap-1.5 truncate rounded-full bg-canvas px-2.5 py-1 font-mono text-[10px] text-ink-2">
+        <Link2 className="h-3 w-3 shrink-0 text-coral-text" />
+        <span className="truncate">
+          twino.ma/c/<span className="text-ink">{slug}</span>
+        </span>
+      </span>
+      <div className="mt-3 flex items-center gap-2.5">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-coral-strong font-display text-[13px] font-bold text-white ring-2 ring-coral/30 ring-offset-2">
+          {initials}
+        </span>
+        <div className="min-w-0 leading-tight">
+          <p className="truncate font-display text-[1.05rem] text-ink">{brand}</p>
+          <p className="text-[11px] text-slate">Approval room · {size} clients</p>
         </div>
-
-        <form onSubmit={submit} noValidate className="space-y-3 p-5 sm:p-6">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="relative block">
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder=" "
-                autoComplete="name"
-                className={field}
-              />
-              <span className={floatLabel}>Your name</span>
-            </label>
-            <label className="relative block">
-              <input
-                value={agency}
-                onChange={(e) => setAgency(e.target.value)}
-                placeholder=" "
-                autoComplete="organization"
-                className={field}
-              />
-              <span className={floatLabel}>Agency</span>
-            </label>
-          </div>
-          <label className="relative block">
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder=" "
-              autoComplete="email"
-              aria-invalid={!!err}
-              className={field}
-            />
-            <span className={floatLabel}>Work email</span>
-          </label>
-
-          <div>
-            <p className="mb-2 text-[13px] text-white/60">How many clients do you manage?</p>
-            <div role="group" aria-label="How many clients" className="grid grid-cols-3 gap-2">
-              {SIZES.map((v, k) => (
-                <button
-                  key={v}
-                  type="button"
-                  aria-pressed={size === v}
-                  onClick={() => setSize(v)}
-                  className={cn(
-                    "flex flex-col items-center gap-1.5 rounded-[14px] border py-2.5 text-[13px] font-medium transition-colors",
-                    size === v
-                      ? "border-coral bg-coral/15 text-white"
-                      : "border-white/10 text-white/60 hover:border-white/25 hover:text-white",
-                  )}
-                >
-                  <span className="flex -space-x-1.5" aria-hidden>
-                    {Array.from({ length: k + 1 }, (_, j) => (
-                      <span
-                        key={j}
-                        className={cn(
-                          "h-4 w-4 rounded-full ring-2 ring-ink",
-                          size === v ? ["bg-coral", "bg-[#FFB49E]", "bg-white"][j] : "bg-white/25",
-                        )}
-                      />
-                    ))}
-                  </span>
-                  {v}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {err && <p className="text-[13px] text-[#FF8A73]">{err}</p>}
-          <button type="submit" className={pillClass("coral", "lg", "w-full")}>
-            <span className="tw-pill-label relative whitespace-nowrap">Set up my room</span>
-            <PillKnob tone="coral" size="lg" />
-          </button>
-          <p className="text-center text-[12px] text-white/45">
-            Opens your email app with these details.
-          </p>
-        </form>
       </div>
+      <p className="mt-3 text-[13px] font-semibold text-ink">Set up your room</p>
+
+      <form onSubmit={submit} noValidate className="mt-2 flex flex-col gap-2">
+        <label className="relative block">
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder=" "
+            autoComplete="name"
+            className={field}
+          />
+          <span className={floatLabel}>Your name</span>
+        </label>
+        <label className="relative block">
+          <input
+            value={agency}
+            onChange={(e) => setAgency(e.target.value)}
+            placeholder=" "
+            autoComplete="organization"
+            className={field}
+          />
+          <span className={floatLabel}>Agency</span>
+        </label>
+        <label className="relative block">
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder=" "
+            autoComplete="email"
+            aria-invalid={!!err}
+            className={field}
+          />
+          <span className={floatLabel}>Work email</span>
+        </label>
+        <div
+          role="group"
+          aria-label="How many clients"
+          className="grid grid-cols-3 gap-1 rounded-full bg-[#EDEBE6] p-1"
+        >
+          {SIZES.map((v) => (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={size === v}
+              onClick={() => setSize(v)}
+              className={cn(
+                "h-8 rounded-full text-[11px] font-medium transition-colors",
+                size === v
+                  ? "bg-white text-ink shadow-[0_2px_8px_-3px_rgba(34,34,34,0.3)]"
+                  : "text-ink-2",
+              )}
+            >
+              {v}
+            </button>
+          ))}
+        </div>
+        {err && <p className="text-[12px] text-danger-ink">{err}</p>}
+        <button type="submit" className={pillClass("coral", "md", "mt-1 w-full")}>
+          <span className="tw-pill-label relative whitespace-nowrap">Set up my room</span>
+          <PillKnob tone="coral" size="md" />
+        </button>
+        <p className="text-center text-[10px] text-slate">
+          Opens your email app with these details.
+        </p>
+      </form>
     </div>
   );
 }
@@ -308,41 +289,40 @@ export function FinalCta() {
   return (
     <section id="cta" aria-labelledby="cta-title" className="pb-10 pt-8 sm:pt-12">
       <Container>
-        <div className="grid grid-cols-1 items-center gap-8 pb-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-14 lg:pb-10">
-          <div>
-            <h2
-              id="cta-title"
-              data-reveal="lines"
-              className="text-[2.3rem] font-bold leading-[0.98] tracking-[-0.045em] text-ink sm:text-[3.4rem] lg:text-[4rem]"
-            >
-              <span className="ln">
-                <span>Still approving in WhatsApp?</span>
-              </span>
-              <span className="ln">
-                <span className="text-coral-text">You don&rsquo;t have to.</span>
-              </span>
-            </h2>
-            <ul data-reveal className="mt-6 space-y-2 text-[15px] text-ink-2">
-              {[
-                "Exact previews for every platform",
-                "Clients approve from one link",
-                "No account for them, ever",
-              ].map((t) => (
-                <li key={t} className="flex items-center gap-2.5">
-                  <span className="grid h-6 w-6 place-items-center rounded-full bg-coral-soft text-coral-text">
-                    <Check className="h-3.5 w-3.5" strokeWidth={3} />
-                  </span>
-                  {t}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div data-reveal>
-            <SetupForm />
-          </div>
+        <div className="grid grid-cols-1 items-end gap-6 pb-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)] lg:gap-12 lg:pb-10">
+          <h2
+            id="cta-title"
+            data-reveal="lines"
+            className="text-[2.3rem] font-bold leading-[0.98] tracking-[-0.045em] text-ink sm:text-[3.4rem] lg:text-[4rem]"
+          >
+            <span className="ln">
+              <span>Still approving in WhatsApp?</span>
+            </span>
+            <span className="ln">
+              <span className="text-coral-text">You don&rsquo;t have to.</span>
+            </span>
+          </h2>
+          <ul data-reveal className="space-y-2 text-[15px] text-ink-2">
+            {[
+              "Exact previews for every platform",
+              "Clients approve from one link",
+              "No account for them, ever",
+            ].map((t) => (
+              <li key={t} className="flex items-center gap-2.5">
+                <span className="grid h-6 w-6 place-items-center rounded-full bg-coral-soft text-coral-text">
+                  <Check className="h-3.5 w-3.5" strokeWidth={3} />
+                </span>
+                {t}
+              </li>
+            ))}
+          </ul>
         </div>
         <div data-reveal="wipe">
-          <Stage />
+          <Stage screen={<SetupForm />} />
+        </div>
+        {/* phones and tablets: the frame is too narrow, so the form sits under the photo */}
+        <div className="mx-auto mt-4 max-w-[420px] overflow-hidden rounded-[28px] border border-[#ECEBE7] bg-white pt-4 shadow-[var(--shadow-floating)] lg:hidden">
+          <SetupForm />
         </div>
       </Container>
     </section>
