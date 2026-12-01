@@ -86,8 +86,12 @@ const SIZE = {
 export type PillSize = keyof typeof SIZE;
 
 /** Class string for the pill shell, so <button>s and <Link>s can share the look. */
+/** Only two CTA colours exist: coral and black. Older tones map onto them. */
+const only = (tone: PillTone): "coral" | "ink" =>
+  tone === "coral" ? "coral" : tone === "white" ? "coral" : "ink";
+
 export function pillClass(tone: PillTone = "ink", size: PillSize = "md", className?: string) {
-  const t = TONE[tone];
+  const t = TONE[only(tone)];
   const s = SIZE[size];
   return cn(
     "tw-pill group relative inline-flex items-center justify-between gap-4 rounded-full font-semibold transition-[transform,background-color,box-shadow] duration-300 ease-[cubic-bezier(.16,1,.3,1)] hover:shadow-[0_14px_30px_-14px_rgba(34,34,34,0.45)] active:scale-[0.97] focus-visible:outline-offset-4 disabled:pointer-events-none disabled:opacity-55",
@@ -113,7 +117,7 @@ export function PillKnob({
   icon?: LucideIcon;
   busy?: boolean;
 }) {
-  const t = TONE[tone];
+  const t = TONE[only(tone)];
   const s = SIZE[size];
   return (
     <span

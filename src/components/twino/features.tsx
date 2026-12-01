@@ -16,7 +16,6 @@ import {
   Undo2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Doodle } from "./doodle";
 import {
   Container,
   Photo,
@@ -522,8 +521,6 @@ export function Features() {
       demo: <PreviewDemo />,
       doodle: (
         <>
-          <Doodle kind="sparks" className="right-[12%] top-[10%] h-14 w-14" />
-          <Doodle kind="squiggle" className="bottom-[8%] left-[10%] h-8 w-32" delay={600} />
         </>
       ),
     },
@@ -562,11 +559,6 @@ export function Features() {
       demo: <FeedbackDemo />,
       doodle: (
         <>
-          <Doodle
-            kind="arrow"
-            className="left-[8%] top-[8%] h-14 w-24 -scale-x-100 rotate-[20deg]"
-          />
-          <Doodle kind="burst" className="bottom-[10%] right-[12%] h-12 w-12" delay={600} />
         </>
       ),
     },
@@ -605,8 +597,6 @@ export function Features() {
       demo: <ApprovalDemo />,
       doodle: (
         <>
-          <Doodle kind="burst" className="right-[10%] top-[8%] h-14 w-14" />
-          <Doodle kind="loop" className="bottom-[6%] left-[8%] h-10 w-36" delay={600} />
         </>
       ),
     },
@@ -646,12 +636,6 @@ export function Features() {
       demo: <ShareDemo />,
       doodle: (
         <>
-          <Doodle kind="arrow" className="right-[10%] top-[10%] h-14 w-24 rotate-[10deg]" />
-          <Doodle
-            kind="sparks"
-            className="bottom-[10%] left-[10%] h-12 w-12 -scale-x-100"
-            delay={600}
-          />
         </>
       ),
     },

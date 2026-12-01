@@ -7,7 +7,6 @@ import { Media } from "@/components/Media";
 import { artUrl } from "./art";
 import { Container, PlatformIcon, imgUrl, type Platform, type Shot } from "./shared";
 import { Toast, type ToastData } from "./toast";
-import { Doodle } from "./doodle";
 
 /*
  * The homepage demo is the real Twino approval room: the same PhonePreview
@@ -237,7 +236,6 @@ export function Workspace() {
           data-reveal="up"
           className="relative mt-8 rounded-[28px] bg-coral-soft p-2 sm:p-6 lg:p-10"
         >
-          <Doodle kind="sparks" className="-left-3 -top-6 hidden h-14 w-14 lg:block" />
 
           {/* Browser window around the real room */}
           <div className="overflow-hidden rounded-[22px] border border-mist bg-white shadow-[var(--shadow-floating)]">

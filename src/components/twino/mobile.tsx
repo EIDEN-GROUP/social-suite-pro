@@ -2,7 +2,6 @@ import { useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ArtSlot } from "./art";
-import { Doodle } from "./doodle";
 import { CONTACT_EMAIL } from "./cta";
 import { Container, Photo, PlatformIcon, useFitScale, type Shot } from "./shared";
 
@@ -171,12 +170,6 @@ export function Mobile() {
         </div>
 
         <div className="relative mx-auto flex items-end justify-center gap-6 lg:justify-end">
-          <Doodle kind="arrow" className="-left-4 top-[22%] hidden h-20 w-36 lg:block" />
-          <Doodle
-            kind="sparks"
-            className="right-[2%] top-[-4%] hidden h-14 w-14 md:block"
-            delay={500}
-          />
           <div data-reveal="up">
             <Phone />
           </div>

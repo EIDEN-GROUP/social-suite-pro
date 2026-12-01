@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Recycle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ArtSlot } from "./art";
-import { Doodle } from "./doodle";
 import {
   Photo,
   PlatformIcon,
@@ -57,7 +56,7 @@ export function Hero() {
   return (
     <section
       aria-labelledby="hero-title"
-      className="relative -mt-[68px] overflow-hidden bg-[#FBFAF8] pb-24 pt-[120px] lg:pb-28 lg:pt-[140px]"
+      className="relative -mt-[68px] overflow-hidden bg-white pb-24 pt-[120px] lg:pb-28 lg:pt-[140px]"
     >
       {/* A quiet ticker of real-looking review moments along the bottom edge */}
       <ReviewTicker paused={!playing} />
@@ -69,7 +68,7 @@ export function Hero() {
               {(["instagram", "tiktok", "facebook", "linkedin", "x"] as const).map((p) => (
                 <span
                   key={p}
-                  className="grid h-8 w-8 place-items-center rounded-full bg-white shadow-[0_2px_8px_-2px_rgba(34,34,34,0.25)] ring-2 ring-[#FBFAF8]"
+                  className="grid h-8 w-8 place-items-center rounded-full bg-white shadow-[0_2px_8px_-2px_rgba(34,34,34,0.25)] ring-2 ring-white"
                 >
                   <PlatformIcon platform={p} className="h-4 w-4" />
                 </span>
@@ -129,15 +128,6 @@ export function Hero() {
 
         {/* Stage */}
         <div ref={stageRef} className="relative mx-auto aspect-square w-full max-w-[600px]">
-          <Doodle
-            kind="arrow"
-            className="left-[2%] top-[2%] hidden h-20 w-36 -scale-x-100 rotate-[-12deg] sm:block"
-          />
-          <Doodle
-            kind="loop"
-            className="bottom-[-2%] left-[18%] hidden h-10 w-36 sm:block"
-            delay={600}
-          />
 
           {/* ring */}
           <div className="absolute inset-[9%] rounded-full bg-[conic-gradient(from_200deg,#FF5A36,#FFB49E,#FFE4DA,#FF8A6B,#FF5A36)] p-[22px] shadow-[0_40px_80px_-40px_rgba(212,61,26,0.6)]">
