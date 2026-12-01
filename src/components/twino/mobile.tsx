@@ -65,8 +65,8 @@ function Phone() {
               <Bell className="h-4 w-4" aria-hidden />
               <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-coral" />
             </span>
-            <span className="grid h-8 w-8 place-items-center rounded-full bg-coral-soft text-[11px] font-bold text-coral-text">
-              KZ
+            <span className="h-8 w-8 overflow-hidden rounded-full ring-2 ring-coral-soft">
+              <Photo shot="atelier-window" sizes="32px" alt="Karim, your account" />
             </span>
           </span>
         </div>
@@ -193,8 +193,8 @@ function Phone() {
 
           {tab === "profile" && (
             <div key="prof" className="tw-arrive text-center">
-              <span className="mx-auto mt-3 grid h-14 w-14 place-items-center rounded-full bg-coral-soft text-[16px] font-bold text-coral-text">
-                KZ
+              <span className="mx-auto mt-3 block h-14 w-14 overflow-hidden rounded-full ring-4 ring-coral-soft">
+                <Photo shot="atelier-window" sizes="56px" alt="" />
               </span>
               <p className="mt-2 text-[13px] font-semibold text-ink">Karim Zaki</p>
               <p className="text-[10px] text-slate">Social media manager</p>
