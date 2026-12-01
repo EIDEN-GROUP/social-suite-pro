@@ -4,14 +4,10 @@ import { cn } from "@/lib/utils";
 import { ArtSlot } from "./art";
 import { BrandIcon } from "./brand-icons";
 import { Container, Photo, WidePhoto, useInView, useReducedMotion } from "./shared";
-import { SplitCta } from "./split-cta";
+import { pillClass, PillKnob } from "./split-cta";
 
 /** TODO(owner): confirm the real inbox before launch. */
 export const CONTACT_EMAIL = "hello@twino.ma";
-
-const MAILTO = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
-  "Set up our approval room",
-)}&body=${encodeURIComponent("Hi Twino,\n\nWe'd like to set up an approval room for our agency.\n\nAgency:\nNumber of clients:\n")}`;
 
 const CHIPS = ["Exact previews", "Comments on the post", "One-tap approval", "One link per client"];
 
@@ -149,29 +145,170 @@ function Stage() {
   );
 }
 
+const SIZES = ["1 to 5", "6 to 20", "20+"] as const;
+
+/** Set-up request. There is no backend for leads yet, so it opens an email with everything filled in. */
+function SetupForm() {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [agency, setAgency] = useState("");
+  const [size, setSize] = useState<(typeof SIZES)[number]>("6 to 20");
+  const [err, setErr] = useState("");
+  const [sent, setSent] = useState(false);
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!name.trim()) return setErr("Add your name");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
+      return setErr("Enter a work email, like you@agency.com");
+    setErr("");
+    const body = `Hi Twino,\n\nWe'd like to set up an approval room.\n\nName: ${name.trim()}\nEmail: ${email.trim()}\nAgency: ${agency.trim() || "-"}\nClients: ${size}\n`;
+    window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
+      `Approval room for ${agency.trim() || name.trim()}`,
+    )}&body=${encodeURIComponent(body)}`;
+    setSent(true);
+  }
+
+  const field =
+    "h-12 w-full rounded-[14px] border border-mist bg-[#FAFAF8] px-3.5 text-[15px] text-ink outline-none transition-[border-color,background-color] placeholder:text-slate focus:border-ink focus:bg-white";
+
+  if (sent)
+    return (
+      <div className="tw-arrive rounded-[24px] border border-[#ECEBE7] bg-white p-6 text-center shadow-[var(--shadow-floating)]">
+        <span className="tw-stamp mx-auto grid h-12 w-12 place-items-center rounded-full bg-success-soft text-success-ink">
+          <Check className="h-6 w-6" strokeWidth={3} />
+        </span>
+        <p className="mt-3 font-display text-[1.3rem] text-ink">
+          Almost there, {name.split(" ")[0]}
+        </p>
+        <p className="mt-1 text-[14px] text-ink-2">
+          Your email app opened with everything filled in. Hit send and we&rsquo;ll set up your
+          room.
+        </p>
+        <button
+          type="button"
+          onClick={() => setSent(false)}
+          className="mt-4 text-[13px] font-semibold text-ink underline underline-offset-4"
+        >
+          Edit the details
+        </button>
+      </div>
+    );
+
+  return (
+    <form
+      onSubmit={submit}
+      noValidate
+      className="rounded-[24px] border border-[#ECEBE7] bg-white p-5 shadow-[var(--shadow-floating)] sm:p-6"
+    >
+      <p className="font-display text-[1.25rem] leading-tight text-ink">
+        Set up your approval room
+      </p>
+      <p className="mt-1 text-[13px] text-slate">Give every campaign a room of its own.</p>
+      <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+        <label className="block">
+          <span className="sr-only">Your name</span>
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Your name"
+            autoComplete="name"
+            className={field}
+          />
+        </label>
+        <label className="block">
+          <span className="sr-only">Agency</span>
+          <input
+            value={agency}
+            onChange={(e) => setAgency(e.target.value)}
+            placeholder="Agency"
+            autoComplete="organization"
+            className={field}
+          />
+        </label>
+        <label className="block sm:col-span-2">
+          <span className="sr-only">Work email</span>
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@agency.com"
+            autoComplete="email"
+            aria-invalid={!!err}
+            className={field}
+          />
+        </label>
+      </div>
+      <p className="mb-1.5 mt-4 text-[13px] font-medium text-ink-2">How many clients?</p>
+      <div
+        role="group"
+        aria-label="How many clients"
+        className="grid grid-cols-3 gap-1 rounded-full bg-[#EDEBE6] p-1"
+      >
+        {SIZES.map((v) => (
+          <button
+            key={v}
+            type="button"
+            aria-pressed={size === v}
+            onClick={() => setSize(v)}
+            className={cn(
+              "h-9 rounded-full text-[13px] font-medium transition-colors",
+              size === v
+                ? "bg-white text-ink shadow-[0_2px_8px_-3px_rgba(34,34,34,0.3)]"
+                : "text-ink-2",
+            )}
+          >
+            {v}
+          </button>
+        ))}
+      </div>
+      {err && <p className="mt-3 text-[13px] text-danger-ink">{err}</p>}
+      <button type="submit" className={pillClass("coral", "lg", "mt-4 w-full")}>
+        <span className="tw-pill-label relative whitespace-nowrap">Set up my room</span>
+        <PillKnob tone="coral" size="lg" />
+      </button>
+      <p className="mt-2.5 text-center text-[12px] text-slate">
+        Opens your email app with these details.
+      </p>
+    </form>
+  );
+}
+
 export function FinalCta() {
   return (
     <section id="cta" aria-labelledby="cta-title" className="pb-10 pt-8 sm:pt-12">
       <Container>
-        <div className="grid grid-cols-1 items-end gap-6 pb-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)] lg:gap-12 lg:pb-10">
-          <h2
-            id="cta-title"
-            data-reveal="lines"
-            className="text-[2.3rem] font-bold leading-[0.98] tracking-[-0.045em] text-ink sm:text-[3.4rem] lg:text-[4rem]"
-          >
-            <span className="ln">
-              <span>Still approving in WhatsApp?</span>
-            </span>
-            <span className="ln">
-              <span className="text-coral-text">You don&rsquo;t have to.</span>
-            </span>
-          </h2>
+        <div className="grid grid-cols-1 items-center gap-8 pb-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-14 lg:pb-10">
+          <div>
+            <h2
+              id="cta-title"
+              data-reveal="lines"
+              className="text-[2.3rem] font-bold leading-[0.98] tracking-[-0.045em] text-ink sm:text-[3.4rem] lg:text-[4rem]"
+            >
+              <span className="ln">
+                <span>Still approving in WhatsApp?</span>
+              </span>
+              <span className="ln">
+                <span className="text-coral-text">You don&rsquo;t have to.</span>
+              </span>
+            </h2>
+            <ul data-reveal className="mt-6 space-y-2 text-[15px] text-ink-2">
+              {[
+                "Exact previews for every platform",
+                "Clients approve from one link",
+                "No account for them, ever",
+              ].map((t) => (
+                <li key={t} className="flex items-center gap-2.5">
+                  <span className="grid h-6 w-6 place-items-center rounded-full bg-coral-soft text-coral-text">
+                    <Check className="h-3.5 w-3.5" strokeWidth={3} />
+                  </span>
+                  {t}
+                </li>
+              ))}
+            </ul>
+          </div>
           <div data-reveal>
-            <p className="text-lg text-ink-2">Give every campaign a room of its own.</p>
-            <SplitCta href={MAILTO} tone="coral" className="mt-5">
-              Let&rsquo;s set up your approval room
-            </SplitCta>
-            <p className="mt-3 text-sm text-slate">Opens your email app, message ready to send.</p>
+            <SetupForm />
           </div>
         </div>
         <div data-reveal="wipe">

@@ -1,17 +1,12 @@
-import { useState } from "react";
-import { ArrowRight } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { ArrowRight, Bell, CheckCheck, Smartphone } from "lucide-react";
 import { ArtSlot } from "./art";
-import { CONTACT_EMAIL } from "./cta";
 import { Container, Photo, PlatformIcon, useFitScale, type Shot } from "./shared";
 
 /* The real Twino studio dashboard at phone width (the /demo/studio page), inside a phone. */
 function Phone() {
   const [ref, scale] = useFitScale<HTMLDivElement>(390);
   return (
-    <div
-      className="relative w-[288px] rounded-[46px] bg-ink p-[10px] shadow-[0_40px_60px_-30px_rgba(34,34,34,0.55),0_18px_30px_-18px_rgba(34,34,34,0.35)] sm:w-[308px]"
-    >
+    <div className="relative w-[288px] rounded-[46px] bg-ink p-[10px] shadow-[0_40px_60px_-30px_rgba(34,34,34,0.55),0_18px_30px_-18px_rgba(34,34,34,0.35)] sm:w-[308px]">
       <div className="relative flex h-[600px] flex-col overflow-hidden rounded-[37px] bg-white">
         <div className="flex shrink-0 items-center justify-between px-6 pb-1 pt-3 text-[12px] font-semibold">
           <span>9:41</span>
@@ -23,14 +18,17 @@ function Phone() {
         </div>
         <div ref={ref} className="relative min-h-0 flex-1 overflow-hidden">
           <iframe
-              src="/demo/studio"
-              title="Twino studio on a phone"
-              loading="lazy"
-              className="absolute left-0 top-0 origin-top-left border-0"
-              style={{ width: 390, height: `${100 / (scale || 1)}%`, transform: `scale(${scale})` }}
-            />
+            src="/demo/studio"
+            title="Twino studio on a phone"
+            loading="lazy"
+            className="absolute left-0 top-0 origin-top-left border-0"
+            style={{ width: 390, height: `${100 / (scale || 1)}%`, transform: `scale(${scale})` }}
+          />
         </div>
-        <span className="pointer-events-none absolute bottom-1.5 left-1/2 z-10 h-1 w-28 -translate-x-1/2 rounded-full bg-ink" aria-hidden />
+        <span
+          className="pointer-events-none absolute bottom-1.5 left-1/2 z-10 h-1 w-28 -translate-x-1/2 rounded-full bg-ink"
+          aria-hidden
+        />
       </div>
     </div>
   );
@@ -94,20 +92,6 @@ function Wall() {
 }
 
 export function Mobile() {
-  const [email, setEmail] = useState("");
-  const [error, setError] = useState("");
-
-  const start = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setError("Enter a work email, like you@agency.com");
-      return;
-    }
-    setError("");
-    const body = `Hi Twino,\n\nWe'd like to start sending review links to our clients.\n\nEmail: ${email.trim()}`;
-    window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Get started with Twino")}&body=${encodeURIComponent(body)}`;
-  };
-
   return (
     <section aria-labelledby="mobile-title" className="relative overflow-hidden">
       <div className="absolute inset-0">
@@ -129,44 +113,28 @@ export function Mobile() {
             </span>
           </h2>
 
-          <form onSubmit={start} noValidate className="mt-10 max-w-[520px]">
-            <label htmlFor="mobile-email" className="sr-only">
-              Your work email
-            </label>
-            <div
-              className={cn(
-                "flex items-center gap-2 rounded-full bg-white p-1.5 pl-6 shadow-[0_1px_2px_rgba(34,34,34,0.06)] ring-1 transition-shadow",
-                error ? "ring-[#d12e4b]" : "ring-black/5 focus-within:ring-ink",
-              )}
-            >
-              <input
-                id="mobile-email"
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Your work email"
-                aria-invalid={!!error}
-                aria-describedby={error ? "mobile-error" : "mobile-help"}
-                className="h-12 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-slate"
-              />
-              <button
-                type="submit"
-                className="h-12 shrink-0 rounded-full bg-ink px-6 text-[15px] font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-[#3a3a38] active:scale-[0.97]"
-              >
-                Get started
-              </button>
-            </div>
-            {error ? (
-              <p id="mobile-error" className="mt-3 pl-6 text-sm text-[#a01d37]">
-                {error}
-              </p>
-            ) : (
-              <p id="mobile-help" className="mt-3 pl-6 text-sm text-ink-2">
-                Clients open the link on their phone. No app, no account.
-              </p>
-            )}
-          </form>
+          <p data-reveal className="mt-7 max-w-[460px] text-lg leading-relaxed text-ink-2">
+            The whole studio fits in your pocket, and your clients review from theirs. No app to
+            install, no account to create.
+          </p>
+          <ul data-reveal className="mt-8 grid max-w-[520px] gap-3 sm:grid-cols-3">
+            {[
+              [Smartphone, "Works on any phone", "Opens in the browser"],
+              [Bell, "Live updates", "See each yes as it lands"],
+              [CheckCheck, "One-tap decisions", "Approve or ask for changes"],
+            ].map(([Icon, t, d]) => {
+              const I = Icon as typeof Bell;
+              return (
+                <li key={t as string} className="rounded-[18px] bg-white/80 p-4 backdrop-blur-sm">
+                  <span className="grid h-9 w-9 place-items-center rounded-full bg-coral-soft text-coral-text">
+                    <I className="h-[18px] w-[18px]" aria-hidden />
+                  </span>
+                  <p className="mt-3 text-[15px] font-semibold text-ink">{t as string}</p>
+                  <p className="mt-0.5 text-[13px] text-slate">{d as string}</p>
+                </li>
+              );
+            })}
+          </ul>
         </div>
 
         <div className="relative mx-auto flex items-end justify-center gap-6 lg:justify-end">
