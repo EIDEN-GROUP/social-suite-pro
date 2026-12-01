@@ -57,19 +57,10 @@ export function Hero() {
   return (
     <section
       aria-labelledby="hero-title"
-      className="relative -mt-[68px] overflow-hidden bg-[#F6F5F2] pb-16 pt-[120px] lg:pb-24 lg:pt-[140px]"
+      className="relative -mt-[68px] overflow-hidden bg-[#FBFAF8] pb-16 pt-[120px] lg:pb-24 lg:pt-[140px]"
     >
-      {/* The coral room: the same tiled wall and table as the closing photo */}
-      <div aria-hidden className="pointer-events-none absolute inset-0">
-        <ArtSlot
-          name="hero-bg"
-          eager
-          className="object-[22%_45%] lg:object-[60%_75%]"
-          fallback={<Room className="inset-0" />}
-        />
-        {/* soften the wall behind the headline so the text reads */}
-        <div className="absolute inset-0 bg-gradient-to-b from-[#FFF1EB]/80 via-[#FFF1EB]/45 to-transparent lg:bg-gradient-to-r lg:from-[#FFF1EB]/85 lg:via-[#FFF1EB]/45 lg:to-transparent" />
-      </div>
+      {/* Proof wall: the product's own review board, drifting behind the hero */}
+      <ProofWall paused={!playing} />
 
       <div className="relative mx-auto grid w-full max-w-[1320px] grid-cols-1 items-center gap-14 px-4 sm:px-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-4 lg:px-6">
         <div className="relative max-w-[600px]">
@@ -254,32 +245,74 @@ export function Hero() {
   );
 }
 
-/** Peach wall, tiled lower half, coral table edge, soft window light. */
-function Room({ className }: { className?: string }) {
+const WALL: { shot: Shot; status: "Approved" | "Waiting" | "Changes asked" | "Posted"; p: Platform | "x" }[] = [
+  { shot: "atlas-table", status: "Approved", p: "instagram" },
+  { shot: "riad-pool", status: "Waiting", p: "facebook" },
+  { shot: "surf-rider", status: "Posted", p: "tiktok" },
+  { shot: "atelier-window", status: "Approved", p: "instagram" },
+  { shot: "atlas-tea", status: "Changes asked", p: "linkedin" },
+  { shot: "riad-arch", status: "Approved", p: "x" },
+  { shot: "surf-town", status: "Waiting", p: "instagram" },
+  { shot: "atelier-rail", status: "Posted", p: "facebook" },
+  { shot: "surf-wave", status: "Approved", p: "tiktok" },
+  { shot: "riad-tree", status: "Waiting", p: "instagram" },
+];
+const WALL_TONE = {
+  Approved: "bg-success-soft text-success-ink",
+  Waiting: "bg-pending-soft text-pending-ink",
+  "Changes asked": "bg-danger-soft text-danger-ink",
+  Posted: "bg-[#EAF0FC] text-[#2349A3]",
+} as const;
+
+/** Rows of post cards with approval states, like the Twino board, softly faded. */
+function ProofWall({ paused }: { paused: boolean }) {
+  const rows = [0, 3, 6];
   return (
     <div
       aria-hidden
-      className={cn("pointer-events-none absolute overflow-hidden bg-[#FFE3D8]", className)}
+      className="pointer-events-none absolute inset-0 overflow-hidden [mask-image:linear-gradient(to_bottom,transparent_0%,transparent_58%,black_74%,black_92%,transparent_100%)] lg:[mask-image:linear-gradient(to_right,transparent_0%,transparent_44%,black_72%,black_100%)]"
     >
-        {/* tiled lower wall */}
-      <div
-        className="absolute inset-x-0 bottom-[10%] top-[66%] bg-[#FFD6C7]"
-        style={{
-          backgroundImage:
-            "linear-gradient(#FFC7B3 1.5px, transparent 1.5px), linear-gradient(90deg, #FFC7B3 1.5px, transparent 1.5px)",
-          backgroundSize: "64px 64px",
-          backgroundPosition: "-1px -1px",
-        }}
-      />
-      {/* tile cap */}
-      <div className="absolute inset-x-0 top-[66%] h-[6px] bg-[#FFC2AC]" />
-      {/* table */}
-      <div className="absolute inset-x-0 bottom-0 h-[10%] bg-[#FF9E80]">
-        <div className="h-[5px] bg-[#FFB399]" />
+      <div className="absolute inset-0 flex -rotate-[4deg] scale-110 flex-col justify-center gap-5 opacity-[0.38] saturate-[0.85] lg:gap-6">
+        {rows.map((offset, r) => {
+          const items = [...WALL.slice(offset), ...WALL.slice(0, offset)];
+          return (
+            <div key={r} className="flex w-max gap-5 lg:gap-6">
+              <div
+                className={cn("flex w-max gap-5 lg:gap-6", !paused && "animate-marquee")}
+                style={{
+                  animationDuration: `${70 + r * 18}s`,
+                  animationDirection: r % 2 ? "reverse" : "normal",
+                }}
+              >
+                {[...items, ...items].map((c, i) => (
+                  <div
+                    key={i}
+                    className="w-[150px] shrink-0 rounded-[18px] border border-[#EEECE7] bg-white p-2 shadow-[0_10px_30px_-18px_rgba(34,34,34,0.25)] lg:w-[170px]"
+                  >
+                    <div className="relative aspect-[4/5] overflow-hidden rounded-[12px] bg-canvas">
+                      <Photo shot={c.shot} ratio="45" alt="" sizes="170px" />
+                      <span className="absolute left-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-full bg-white/95">
+                        <PlatformIcon platform={c.p} className="h-3.5 w-3.5" />
+                      </span>
+                    </div>
+                    <div className="mt-2 flex items-center justify-between gap-1 px-0.5">
+                      <span className="h-1.5 w-12 rounded-full bg-mist" />
+                      <span
+                        className={cn(
+                          "rounded-full px-2 py-0.5 text-[10px] font-semibold",
+                          WALL_TONE[c.status],
+                        )}
+                      >
+                        {c.status}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })}
       </div>
-      {/* window light falling across the wall */}
-      <div className="absolute left-[38%] top-0 h-[120%] w-[22%] -skew-x-[18deg] bg-white/25" />
-      <div className="absolute left-[64%] top-0 h-[120%] w-[7%] -skew-x-[18deg] bg-white/20" />
     </div>
   );
 }
