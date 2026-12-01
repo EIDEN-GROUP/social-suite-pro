@@ -57,10 +57,10 @@ export function Hero() {
   return (
     <section
       aria-labelledby="hero-title"
-      className="relative -mt-[68px] overflow-hidden bg-[#FBFAF8] pb-16 pt-[120px] lg:pb-24 lg:pt-[140px]"
+      className="relative -mt-[68px] overflow-hidden bg-[#FBFAF8] pb-24 pt-[120px] lg:pb-28 lg:pt-[140px]"
     >
-      {/* Proof wall: the product's own review board, drifting behind the hero */}
-      <ProofWall paused={!playing} />
+      {/* A quiet ticker of real-looking review moments along the bottom edge */}
+      <ReviewTicker paused={!playing} />
 
       <div className="relative mx-auto grid w-full max-w-[1320px] grid-cols-1 items-center gap-14 px-4 sm:px-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-4 lg:px-6">
         <div className="relative max-w-[600px]">
@@ -254,73 +254,49 @@ export function Hero() {
   );
 }
 
-const WALL: { shot: Shot; status: "Approved" | "Waiting" | "Changes asked" | "Posted"; p: Platform | "x" }[] = [
-  { shot: "atlas-table", status: "Approved", p: "instagram" },
-  { shot: "riad-pool", status: "Waiting", p: "facebook" },
-  { shot: "surf-rider", status: "Posted", p: "tiktok" },
-  { shot: "atelier-window", status: "Approved", p: "instagram" },
-  { shot: "atlas-tea", status: "Changes asked", p: "linkedin" },
-  { shot: "riad-arch", status: "Approved", p: "x" },
-  { shot: "surf-town", status: "Waiting", p: "instagram" },
-  { shot: "atelier-rail", status: "Posted", p: "facebook" },
-  { shot: "surf-wave", status: "Approved", p: "tiktok" },
-  { shot: "riad-tree", status: "Waiting", p: "instagram" },
+const TICKS: { p: Platform | "x"; status: "Approved" | "Waiting" | "Changes asked" | "Posted"; what: string }[] = [
+  { p: "instagram", status: "Approved", what: "Winter campaign · post 3" },
+  { p: "tiktok", status: "Waiting", what: "Reel · studio tour" },
+  { p: "linkedin", status: "Posted", what: "Team announcement" },
+  { p: "facebook", status: "Changes asked", what: "Carousel · brighter logo" },
+  { p: "instagram", status: "Approved", what: "Story · new frames" },
+  { p: "x", status: "Waiting", what: "Launch thread" },
+  { p: "instagram", status: "Posted", what: "Holiday gift guide" },
+  { p: "tiktok", status: "Approved", what: "Behind the scenes" },
 ];
-const WALL_TONE = {
+const TICK_TONE = {
   Approved: "bg-success-soft text-success-ink",
   Waiting: "bg-pending-soft text-pending-ink",
   "Changes asked": "bg-danger-soft text-danger-ink",
   Posted: "bg-[#EAF0FC] text-[#2349A3]",
 } as const;
 
-/** Rows of post cards with approval states, like the Twino board, softly faded. */
-function ProofWall({ paused }: { paused: boolean }) {
-  const rows = [0, 3, 6];
+/** One slow row of status chips at the bottom of the hero; light, never behind the text. */
+function ReviewTicker({ paused }: { paused: boolean }) {
+  const row = [...TICKS, ...TICKS];
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute inset-0 overflow-hidden [mask-image:linear-gradient(to_bottom,transparent_0%,transparent_58%,black_74%,black_92%,transparent_100%)] lg:[mask-image:linear-gradient(to_right,transparent_0%,transparent_44%,black_72%,black_100%)]"
+      className="pointer-events-none absolute inset-x-0 bottom-5 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]"
     >
-      <div className="absolute inset-0 flex -rotate-[4deg] scale-110 flex-col justify-center gap-5 opacity-[0.38] saturate-[0.85] lg:gap-6">
-        {rows.map((offset, r) => {
-          const items = [...WALL.slice(offset), ...WALL.slice(0, offset)];
-          return (
-            <div key={r} className="flex w-max gap-5 lg:gap-6">
-              <div
-                className={cn("flex w-max gap-5 lg:gap-6", !paused && "animate-marquee")}
-                style={{
-                  animationDuration: `${70 + r * 18}s`,
-                  animationDirection: r % 2 ? "reverse" : "normal",
-                }}
-              >
-                {[...items, ...items].map((c, i) => (
-                  <div
-                    key={i}
-                    className="w-[150px] shrink-0 rounded-[18px] border border-[#EEECE7] bg-white p-2 shadow-[0_10px_30px_-18px_rgba(34,34,34,0.25)] lg:w-[170px]"
-                  >
-                    <div className="relative aspect-[4/5] overflow-hidden rounded-[12px] bg-canvas">
-                      <Photo shot={c.shot} ratio="45" alt="" sizes="170px" />
-                      <span className="absolute left-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-full bg-white/95">
-                        <PlatformIcon platform={c.p} className="h-3.5 w-3.5" />
-                      </span>
-                    </div>
-                    <div className="mt-2 flex items-center justify-between gap-1 px-0.5">
-                      <span className="h-1.5 w-12 rounded-full bg-mist" />
-                      <span
-                        className={cn(
-                          "rounded-full px-2 py-0.5 text-[10px] font-semibold",
-                          WALL_TONE[c.status],
-                        )}
-                      >
-                        {c.status}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          );
-        })}
+      <div
+        className={cn("flex w-max gap-3", !paused && "animate-marquee")}
+        style={{ animationDuration: "60s" }}
+      >
+        {row.map((t, i) => (
+          <span
+            key={i}
+            className="inline-flex shrink-0 items-center gap-2 rounded-full border border-[#EEECE7] bg-white py-1.5 pl-1.5 pr-3 text-[13px] text-ink-2 shadow-[0_6px_16px_-12px_rgba(34,34,34,0.3)]"
+          >
+            <span className="grid h-6 w-6 place-items-center rounded-full bg-canvas">
+              <PlatformIcon platform={t.p} className="h-3.5 w-3.5" />
+            </span>
+            {t.what}
+            <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", TICK_TONE[t.status])}>
+              {t.status}
+            </span>
+          </span>
+        ))}
       </div>
     </div>
   );
