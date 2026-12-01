@@ -1,6 +1,16 @@
-import { ArrowRight, Bell, CheckCheck, Smartphone } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowRight, CheckCheck, MessageCircle, Send } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { ArtSlot } from "./art";
-import { Container, Photo, PlatformIcon, useFitScale, type Shot } from "./shared";
+import {
+  Container,
+  Photo,
+  PlatformIcon,
+  useFitScale,
+  useInView,
+  useReducedMotion,
+  type Shot,
+} from "./shared";
 
 /* The real Twino studio dashboard at phone width (the /demo/studio page), inside a phone. */
 function Phone() {
@@ -91,6 +101,81 @@ function Wall() {
   );
 }
 
+const NOTES: { shot: Shot; who: string; text: string; tone: "ok" | "note" | "live" }[] = [
+  { shot: "atelier-window", who: "Leila, Atelier Nacre", text: "Approved 3 posts", tone: "ok" },
+  { shot: "atlas-tea", who: "Maison Atlas", text: "“Can we brighten the logo?”", tone: "note" },
+  { shot: "riad-pool", who: "Riad Zitoun", text: "All 9 posts approved", tone: "ok" },
+  { shot: "surf-wave", who: "Surf Taghazout", text: "Your reel is live on TikTok", tone: "live" },
+];
+const NOTE_ICON = {
+  ok: ["bg-success-soft text-success-ink", CheckCheck],
+  note: ["bg-coral-soft text-coral-text", MessageCircle],
+  live: ["bg-[#EAF0FC] text-[#2349A3]", Send],
+} as const;
+
+/** Phone-style alerts sliding in one after another: what the yes feels like on a phone. */
+function LiveNotes() {
+  const ref = useRef<HTMLDivElement>(null);
+  const live = useInView(ref);
+  const reduced = useReducedMotion();
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (reduced || !live) return;
+    const id = window.setInterval(() => setN((v) => v + 1), 2200);
+    return () => clearInterval(id);
+  }, [live, reduced]);
+  // newest first, three on screen
+  const shown = reduced
+    ? NOTES.slice(0, 3)
+    : [0, 1, 2].map((k) => NOTES[(n - k + NOTES.length * 10) % NOTES.length]!);
+
+  return (
+    <div ref={ref} aria-hidden className="relative h-[228px]">
+      {shown.map((m, k) => {
+        const [tone, Icon] = NOTE_ICON[m.tone];
+        return (
+          <div
+            key={reduced ? k : n - k}
+            className={cn(
+              "absolute inset-x-0 flex items-center gap-3 rounded-[20px] bg-white/85 p-3 pr-4 shadow-[0_12px_30px_-18px_rgba(34,34,34,0.45)] backdrop-blur-md transition-[transform,opacity] duration-500 ease-[cubic-bezier(.16,1,.3,1)]",
+              k === 0 && !reduced && "tw-note-in",
+            )}
+            style={{
+              top: k * 76,
+              transform: `scale(${1 - k * 0.04})`,
+              opacity: 1 - k * 0.28,
+              zIndex: 3 - k,
+            }}
+          >
+            <span className="relative shrink-0">
+              <span className="block h-10 w-10 overflow-hidden rounded-full">
+                <Photo shot={m.shot} sizes="40px" alt="" />
+              </span>
+              <span
+                className={cn(
+                  "absolute -bottom-1 -right-1 grid h-5 w-5 place-items-center rounded-full ring-2 ring-white",
+                  tone,
+                )}
+              >
+                <Icon className="h-3 w-3" strokeWidth={2.5} />
+              </span>
+            </span>
+            <span className="min-w-0 flex-1 leading-tight">
+              <span className="flex items-center justify-between gap-2">
+                <span className="truncate text-[14px] font-semibold text-ink">{m.who}</span>
+                <span className="shrink-0 text-[11px] text-slate">
+                  {k === 0 ? "now" : `${k * 2}m ago`}
+                </span>
+              </span>
+              <span className="mt-0.5 block truncate text-[13px] text-ink-2">{m.text}</span>
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export function Mobile() {
   return (
     <section aria-labelledby="mobile-title" className="relative overflow-hidden">
@@ -117,24 +202,9 @@ export function Mobile() {
             The whole studio fits in your pocket, and your clients review from theirs. No app to
             install, no account to create.
           </p>
-          <ul data-reveal className="mt-8 grid max-w-[520px] gap-3 sm:grid-cols-3">
-            {[
-              [Smartphone, "Works on any phone", "Opens in the browser"],
-              [Bell, "Live updates", "See each yes as it lands"],
-              [CheckCheck, "One-tap decisions", "Approve or ask for changes"],
-            ].map(([Icon, t, d]) => {
-              const I = Icon as typeof Bell;
-              return (
-                <li key={t as string} className="rounded-[18px] bg-white/80 p-4 backdrop-blur-sm">
-                  <span className="grid h-9 w-9 place-items-center rounded-full bg-coral-soft text-coral-text">
-                    <I className="h-[18px] w-[18px]" aria-hidden />
-                  </span>
-                  <p className="mt-3 text-[15px] font-semibold text-ink">{t as string}</p>
-                  <p className="mt-0.5 text-[13px] text-slate">{d as string}</p>
-                </li>
-              );
-            })}
-          </ul>
+          <div data-reveal className="mt-8 max-w-[440px]">
+            <LiveNotes />
+          </div>
         </div>
 
         <div className="relative mx-auto flex items-end justify-center gap-6 lg:justify-end">

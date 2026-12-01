@@ -193,7 +193,7 @@ function Field({
 }
 
 /** Set-up request. There is no backend for leads yet, so it opens an email with everything filled in. */
-function SetupForm() {
+function SetupForm({ glass = false }: { glass?: boolean }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [agency, setAgency] = useState("");
@@ -244,7 +244,7 @@ function SetupForm() {
       {/* iPhone-style wallpaper */}
       <div
         aria-hidden
-        className="absolute inset-0 -z-10"
+        className={cn("absolute inset-0 -z-10", glass && "hidden")}
         style={{
           background:
             "radial-gradient(120% 70% at 0% 0%, #FFB49E 0%, transparent 55%), radial-gradient(90% 60% at 100% 25%, #FF7A5C 0%, transparent 60%), radial-gradient(110% 70% at 30% 100%, #FFD9CC 0%, transparent 60%), linear-gradient(160deg, #FFE3D8, #FFC2AC)",
@@ -276,11 +276,23 @@ function SetupForm() {
         >
           <ChevronLeft className="h-4 w-4" />
         </span>
-        <span className="text-[13px] font-semibold text-ink">New room</span>
+        <span
+          className={cn(
+            "text-[13px] font-semibold",
+            glass ? "rounded-full bg-white/80 px-2.5 py-0.5 text-ink" : "text-ink",
+          )}
+        >
+          New room
+        </span>
         <TwinoMark className="h-6 w-6" />
       </div>
 
-      <div className="mx-2.5 mb-2 flex flex-1 flex-col rounded-[26px] bg-white/55 px-3 pb-3 pt-3 backdrop-blur-xl xl:px-3.5">
+      <div
+        className={cn(
+          "mx-2.5 mb-2 flex flex-1 flex-col rounded-[26px] px-3 pb-3 pt-3 xl:px-3.5",
+          glass ? "justify-end" : "bg-white/55 backdrop-blur-xl",
+        )}
+      >
         {/* the room, filling in as they type */}
         <div className="rounded-[16px] bg-white/80 p-2.5">
           <div className="flex items-center gap-2.5">
@@ -396,7 +408,12 @@ function SetupForm() {
             </span>
             <PillKnob tone="coral" size="md" />
           </button>
-          <p className="text-center text-[10px] text-ink-2">
+          <p
+            className={cn(
+              "text-center text-[10px] text-ink-2",
+              glass && "mx-auto rounded-full bg-white/80 px-2.5 py-0.5",
+            )}
+          >
             Opens your email app with these details.
           </p>
         </form>
@@ -439,7 +456,7 @@ export function FinalCta() {
           </ul>
         </div>
         <div data-reveal="wipe">
-          <Stage screen={<SetupForm />} />
+          <Stage screen={<SetupForm glass />} />
         </div>
         {/* phones and tablets: the frame is too narrow, so the form sits under the photo */}
         <div className="relative mx-auto mt-4 max-w-[400px] overflow-hidden rounded-[40px] border-[8px] border-[#1d1d1d] isolate shadow-[var(--shadow-floating)] lg:hidden">
