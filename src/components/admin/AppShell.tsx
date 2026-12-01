@@ -3,6 +3,7 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   Check,
   ChevronDown,
+  Users,
   Plus,
   Search,
   LogOut,
@@ -36,6 +37,13 @@ const NAV = [
   { to: "/admin/social-accounts", label: "Social accounts", icon: IcSocial },
   { to: "/admin/superadmins", label: "Admins", icon: IcAdmins },
 ] as const;
+
+/** Menu items that list clients underneath; `by` is what the page's ?company= expects. */
+const SUB = {
+  "/admin/publishing": { by: "slug", all: true },
+  "/admin/calendar": { by: "slug", all: true },
+  "/admin/connect": { by: "id", all: false },
+} as const;
 
 function greeting() {
   const h = new Date().getHours();
@@ -80,8 +88,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const main = NAV.filter((n) => n.to !== "/admin/superadmins");
   const adminsOn = isActive("/admin/superadmins");
   const live = useLive(path);
-  const [connOpen, setConnOpen] = useState(false);
-  const connClient = useRouterState({
+  const [openSub, setOpenSub] = useState<Record<string, boolean>>({});
+  const subClient = useRouterState({
     select: (st) => (st.location.search as { company?: string }).company,
   });
 
@@ -146,20 +154,42 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             const on = isActive(n.to, "exact" in n ? n.exact : false);
             const badge =
               n.to === "/admin/clients" ? live.waiting : n.to === "/admin/publishing" ? live.ready : 0;
-            if (n.to === "/admin/connect") {
-              const expanded = on || connOpen;
+            const sub = SUB[n.to as keyof typeof SUB];
+            if (sub) {
+              const expanded = on || !!openSub[n.to];
+              const listId = `sub-${n.to.split("/").pop()}`;
+              const current = on ? subClient : undefined;
+              const items: { key: string; label: string; value?: string; pic?: string | null; all?: boolean }[] = [
+                ...(sub.all ? [{ key: "all", label: "All clients", all: true }] : []),
+                ...live.clients.map((c) => ({
+                  key: c.id,
+                  label: c.name,
+                  value: sub.by === "id" ? c.id : c.slug,
+                  pic: c.pic,
+                })),
+              ];
               return (
                 <div key={n.to}>
                   <div className="relative">
-                    <NavItem to={n.to} label={n.label} icon={n.icon} on={on} />
+                    <NavItem
+                      to={n.to}
+                      label={n.label}
+                      icon={n.icon}
+                      on={on}
+                      badge={badge}
+                      badgeTitle="approved, not posted yet"
+                    />
                     {live.clients.length > 0 && (
                       <button
                         type="button"
-                        onClick={() => setConnOpen((v) => !v)}
+                        onClick={() => setOpenSub((m) => ({ ...m, [n.to]: !m[n.to] }))}
                         aria-expanded={expanded}
-                        aria-controls="connect-clients"
-                        aria-label={expanded ? "Hide clients" : "Show clients"}
-                        className="absolute right-1.5 top-1/2 hidden h-7 w-7 -translate-y-1/2 place-items-center rounded-full text-slate transition-colors hover:bg-canvas hover:text-ink xl:grid"
+                        aria-controls={listId}
+                        aria-label={expanded ? `Hide ${n.label} clients` : `Show ${n.label} clients`}
+                        className={cn(
+                          "absolute top-1/2 hidden h-7 w-7 -translate-y-1/2 place-items-center rounded-full text-slate transition-colors hover:bg-canvas hover:text-ink xl:grid",
+                          badge > 0 ? "right-9" : "right-1.5",
+                        )}
                       >
                         <ChevronDown
                           className={cn("h-4 w-4 transition-transform duration-200", expanded && "rotate-180")}
@@ -168,21 +198,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     )}
                   </div>
                   <div
-                    id="connect-clients"
+                    id={listId}
                     className={cn(
                       "hidden transition-[grid-template-rows] duration-300 ease-[cubic-bezier(.16,1,.3,1)] xl:grid",
                       expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
                     )}
                   >
-                    <ul className="min-h-0 overflow-hidden">
-                      <li className="ml-[22px] mt-1 max-h-[260px] space-y-0.5 overflow-y-auto border-l border-[#E4E2DC] py-0.5 pl-2.5">
-                        {live.clients.map((c) => {
-                          const sel = on && (connClient ?? live.clients[0]?.id) === c.id;
+                    <div className="min-h-0 overflow-hidden">
+                      <div className="ml-[22px] mt-1 max-h-[260px] space-y-0.5 overflow-y-auto border-l border-[#E4E2DC] py-0.5 pl-2.5">
+                        {items.map((it, k) => {
+                          const sel =
+                            on &&
+                            (it.all
+                              ? !current
+                              : current
+                                ? current === it.value
+                                : !sub.all && k === 0);
                           return (
                             <Link
-                              key={c.id}
-                              to="/admin/connect"
-                              search={{ company: c.id } as never}
+                              key={it.key}
+                              to={n.to}
+                              search={(it.all ? {} : { company: it.value }) as never}
                               tabIndex={expanded ? 0 : -1}
                               aria-current={sel ? "page" : undefined}
                               className={cn(
@@ -192,19 +228,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                                   : "text-ink-2 hover:bg-white/70 hover:text-ink",
                               )}
                             >
-                              <span className="grid h-5 w-5 shrink-0 place-items-center overflow-hidden rounded-full bg-ink text-[8px] font-bold uppercase text-white">
-                                {c.pic ? (
-                                  <img src={c.pic} alt="" className="h-full w-full object-cover" />
+                              <span
+                                className={cn(
+                                  "grid h-5 w-5 shrink-0 place-items-center overflow-hidden rounded-full text-[8px] font-bold uppercase",
+                                  it.all ? "bg-coral-soft text-coral-text" : "bg-ink text-white",
+                                )}
+                              >
+                                {it.all ? (
+                                  <Users className="h-3 w-3" />
+                                ) : it.pic ? (
+                                  <img src={it.pic} alt="" className="h-full w-full object-cover" />
                                 ) : (
-                                  c.name.slice(0, 2)
+                                  it.label.slice(0, 2)
                                 )}
                               </span>
-                              <span className="min-w-0 flex-1 truncate">{c.name}</span>
+                              <span className="min-w-0 flex-1 truncate">{it.label}</span>
                             </Link>
                           );
                         })}
-                      </li>
-                    </ul>
+                      </div>
+                    </div>
                   </div>
                 </div>
               );
