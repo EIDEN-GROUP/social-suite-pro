@@ -169,108 +169,138 @@ function SetupForm() {
     setSent(true);
   }
 
-  const field =
-    "h-12 w-full rounded-[14px] border border-mist bg-[#FAFAF8] px-3.5 text-[15px] text-ink outline-none transition-[border-color,background-color] placeholder:text-slate focus:border-ink focus:bg-white";
+  const slug =
+    (agency || name)
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "your-agency";
+  const brand = agency.trim() || "Your agency";
+  const initials = brand
+    .split(/\s+/)
+    .map((w) => w[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 
-  if (sent)
-    return (
-      <div className="tw-arrive rounded-[24px] border border-[#ECEBE7] bg-white p-6 text-center shadow-[var(--shadow-floating)]">
-        <span className="tw-stamp mx-auto grid h-12 w-12 place-items-center rounded-full bg-success-soft text-success-ink">
-          <Check className="h-6 w-6" strokeWidth={3} />
-        </span>
-        <p className="mt-3 font-display text-[1.3rem] text-ink">
-          Almost there, {name.split(" ")[0]}
-        </p>
-        <p className="mt-1 text-[14px] text-ink-2">
-          Your email app opened with everything filled in. Hit send and we&rsquo;ll set up your
-          room.
-        </p>
-        <button
-          type="button"
-          onClick={() => setSent(false)}
-          className="mt-4 text-[13px] font-semibold text-ink underline underline-offset-4"
-        >
-          Edit the details
-        </button>
-      </div>
-    );
+  const field =
+    "peer h-12 w-full rounded-[14px] border border-white/10 bg-white/[0.06] px-4 pt-4 text-[15px] text-white outline-none transition-[border-color,background-color] placeholder:text-transparent focus:border-coral focus:bg-white/[0.09]";
+  const floatLabel =
+    "pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[14px] text-white/50 transition-all duration-200 peer-focus:top-3 peer-focus:text-[11px] peer-focus:text-coral peer-[:not(:placeholder-shown)]:top-3 peer-[:not(:placeholder-shown)]:text-[11px]";
 
   return (
-    <form
-      onSubmit={submit}
-      noValidate
-      className="rounded-[24px] border border-[#ECEBE7] bg-white p-5 shadow-[var(--shadow-floating)] sm:p-6"
-    >
-      <p className="font-display text-[1.25rem] leading-tight text-ink">
-        Set up your approval room
-      </p>
-      <p className="mt-1 text-[13px] text-slate">Give every campaign a room of its own.</p>
-      <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
-        <label className="block">
-          <span className="sr-only">Your name</span>
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Your name"
-            autoComplete="name"
-            className={field}
-          />
-        </label>
-        <label className="block">
-          <span className="sr-only">Agency</span>
-          <input
-            value={agency}
-            onChange={(e) => setAgency(e.target.value)}
-            placeholder="Agency"
-            autoComplete="organization"
-            className={field}
-          />
-        </label>
-        <label className="block sm:col-span-2">
-          <span className="sr-only">Work email</span>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@agency.com"
-            autoComplete="email"
-            aria-invalid={!!err}
-            className={field}
-          />
-        </label>
-      </div>
-      <p className="mb-1.5 mt-4 text-[13px] font-medium text-ink-2">How many clients?</p>
-      <div
-        role="group"
-        aria-label="How many clients"
-        className="grid grid-cols-3 gap-1 rounded-full bg-[#EDEBE6] p-1"
-      >
-        {SIZES.map((v) => (
-          <button
-            key={v}
-            type="button"
-            aria-pressed={size === v}
-            onClick={() => setSize(v)}
-            className={cn(
-              "h-9 rounded-full text-[13px] font-medium transition-colors",
-              size === v
-                ? "bg-white text-ink shadow-[0_2px_8px_-3px_rgba(34,34,34,0.3)]"
-                : "text-ink-2",
-            )}
-          >
-            {v}
+    <div className="relative">
+      {/* soft coral glow behind the card */}
+      <div aria-hidden className="absolute -inset-3 -z-10 rounded-[36px] bg-coral/25 blur-2xl" />
+      <div className="overflow-hidden rounded-[28px] bg-ink text-white shadow-[0_40px_80px_-30px_rgba(34,34,34,0.7)]">
+        {/* live room preview */}
+        <div className="relative border-b border-white/10 bg-gradient-to-br from-[#2b2b2b] to-ink px-5 pb-4 pt-4 sm:px-6">
+          <div className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
+            <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
+            <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
+            <span className="ml-2 inline-flex min-w-0 items-center gap-1.5 truncate rounded-full bg-white/[0.07] px-3 py-1 font-mono text-[11px] text-white/70">
+              <Link2 className="h-3 w-3 shrink-0 text-coral" />
+              <span className="truncate">
+                twino.ma/c/<span className="text-white">{slug}</span>
+              </span>
+            </span>
+          </div>
+          <div className="mt-4 flex items-center gap-3">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-coral-strong font-display text-[15px] font-bold ring-2 ring-coral/40 ring-offset-2 ring-offset-ink">
+              {initials}
+            </span>
+            <div className="min-w-0 leading-tight">
+              <p className="truncate font-display text-[1.2rem]">{brand}</p>
+              <p className="text-[12px] text-white/55">Approval room · {size} clients</p>
+            </div>
+            <span className="ml-auto hidden shrink-0 items-center gap-1.5 rounded-full bg-success/15 px-2.5 py-1 text-[11px] font-semibold text-[#5FD3A2] sm:inline-flex">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#5FD3A2]" /> Ready to set up
+            </span>
+          </div>
+        </div>
+
+        <form onSubmit={submit} noValidate className="space-y-3 p-5 sm:p-6">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="relative block">
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder=" "
+                autoComplete="name"
+                className={field}
+              />
+              <span className={floatLabel}>Your name</span>
+            </label>
+            <label className="relative block">
+              <input
+                value={agency}
+                onChange={(e) => setAgency(e.target.value)}
+                placeholder=" "
+                autoComplete="organization"
+                className={field}
+              />
+              <span className={floatLabel}>Agency</span>
+            </label>
+          </div>
+          <label className="relative block">
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder=" "
+              autoComplete="email"
+              aria-invalid={!!err}
+              className={field}
+            />
+            <span className={floatLabel}>Work email</span>
+          </label>
+
+          <div>
+            <p className="mb-2 text-[13px] text-white/60">How many clients do you manage?</p>
+            <div role="group" aria-label="How many clients" className="grid grid-cols-3 gap-2">
+              {SIZES.map((v, k) => (
+                <button
+                  key={v}
+                  type="button"
+                  aria-pressed={size === v}
+                  onClick={() => setSize(v)}
+                  className={cn(
+                    "flex flex-col items-center gap-1.5 rounded-[14px] border py-2.5 text-[13px] font-medium transition-colors",
+                    size === v
+                      ? "border-coral bg-coral/15 text-white"
+                      : "border-white/10 text-white/60 hover:border-white/25 hover:text-white",
+                  )}
+                >
+                  <span className="flex -space-x-1.5" aria-hidden>
+                    {Array.from({ length: k + 1 }, (_, j) => (
+                      <span
+                        key={j}
+                        className={cn(
+                          "h-4 w-4 rounded-full ring-2 ring-ink",
+                          size === v ? ["bg-coral", "bg-[#FFB49E]", "bg-white"][j] : "bg-white/25",
+                        )}
+                      />
+                    ))}
+                  </span>
+                  {v}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {err && <p className="text-[13px] text-[#FF8A73]">{err}</p>}
+          <button type="submit" className={pillClass("coral", "lg", "w-full")}>
+            <span className="tw-pill-label relative whitespace-nowrap">Set up my room</span>
+            <PillKnob tone="coral" size="lg" />
           </button>
-        ))}
+          <p className="text-center text-[12px] text-white/45">
+            Opens your email app with these details.
+          </p>
+        </form>
       </div>
-      {err && <p className="mt-3 text-[13px] text-danger-ink">{err}</p>}
-      <button type="submit" className={pillClass("coral", "lg", "mt-4 w-full")}>
-        <span className="tw-pill-label relative whitespace-nowrap">Set up my room</span>
-        <PillKnob tone="coral" size="lg" />
-      </button>
-      <p className="mt-2.5 text-center text-[12px] text-slate">
-        Opens your email app with these details.
-      </p>
-    </form>
+    </div>
   );
 }
 
