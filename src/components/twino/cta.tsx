@@ -160,10 +160,7 @@ export function FinalCta() {
             className="text-[2.3rem] font-bold leading-[0.98] tracking-[-0.045em] text-ink sm:text-[3.4rem] lg:text-[4rem]"
           >
             <span className="ln">
-              <span>Your clients are still approving</span>
-            </span>
-            <span className="ln">
-              <span>content in WhatsApp.</span>
+              <span>Still approving in WhatsApp?</span>
             </span>
             <span className="ln">
               <span className="text-coral-text">You don&rsquo;t have to.</span>

@@ -41,7 +41,7 @@ const COMPANY = {
   following: 210,
   link: "ateliernacre.ma",
   category: "Eyewear",
-  cover_url: imgUrl("atelier-nacre-wide") ?? null,
+  cover_url: imgUrl("demo-cover-wide") ?? null,
 } as Company;
 
 const SHOTS: Shot[] = [
