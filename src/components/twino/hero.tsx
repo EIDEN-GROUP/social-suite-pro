@@ -57,13 +57,10 @@ export function Hero() {
   return (
     <section
       aria-labelledby="hero-title"
-      className="relative -mt-[68px] overflow-hidden bg-[#FBF8F6] pb-16 pt-[120px] lg:pb-24 lg:pt-[140px]"
+      className="relative -mt-[68px] overflow-hidden bg-[#F6F5F2] pb-16 pt-[120px] lg:pb-24 lg:pt-[140px]"
     >
-      {/* soft coral light */}
-      <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div className="absolute -left-40 bottom-[-20%] h-[520px] w-[520px] rounded-full bg-[#FFD9CC] opacity-70 blur-[110px]" />
-        <div className="absolute right-[-10%] top-[-10%] h-[620px] w-[620px] rounded-full bg-[#FFE4DA] opacity-80 blur-[120px]" />
-      </div>
+      {/* The coral room: the same tiled wall and table as the closing photo */}
+      <Room className="hidden lg:block lg:inset-y-0 lg:left-[52%] lg:right-0 lg:rounded-bl-[56px]" />
 
       <div className="relative mx-auto grid w-full max-w-[1320px] grid-cols-1 items-center gap-14 px-4 sm:px-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-4 lg:px-6">
         <div className="relative max-w-[600px]">
@@ -123,6 +120,7 @@ export function Hero() {
 
         {/* Stage */}
         <div ref={stageRef} className="relative mx-auto aspect-square w-full max-w-[600px]">
+          <Room className="-inset-x-4 -bottom-16 top-[8%] rounded-t-[40px] sm:-inset-x-6 lg:hidden" />
           <Doodle
             kind="arrow"
             className="left-[2%] top-[2%] hidden h-20 w-36 -scale-x-100 rotate-[-12deg] sm:block"
@@ -135,7 +133,7 @@ export function Hero() {
 
           {/* ring */}
           <div className="absolute inset-[9%] rounded-full bg-[conic-gradient(from_200deg,#FF5A36,#FFB49E,#FFE4DA,#FF8A6B,#FF5A36)] p-[22px] shadow-[0_40px_80px_-40px_rgba(212,61,26,0.6)]">
-            <div className="h-full w-full rounded-full bg-[#FBF8F6]" />
+            <div className="h-full w-full rounded-full bg-[#FFEDE6]" />
           </div>
           <div className="absolute inset-[16%] overflow-hidden rounded-full bg-gradient-to-b from-[#FFDCD1] to-[#FF8A6B]">
             <ArtSlot
@@ -245,5 +243,35 @@ export function Hero() {
         </div>
       </div>
     </section>
+  );
+}
+
+/** Peach wall, tiled lower half, coral table edge, soft window light. */
+function Room({ className }: { className?: string }) {
+  return (
+    <div
+      aria-hidden
+      className={cn("pointer-events-none absolute overflow-hidden bg-[#FFE3D8]", className)}
+    >
+        {/* tiled lower wall */}
+      <div
+        className="absolute inset-x-0 bottom-[14%] top-[46%] bg-[#FFD6C7]"
+        style={{
+          backgroundImage:
+            "linear-gradient(#FFC7B3 1.5px, transparent 1.5px), linear-gradient(90deg, #FFC7B3 1.5px, transparent 1.5px)",
+          backgroundSize: "64px 64px",
+          backgroundPosition: "-1px -1px",
+        }}
+      />
+      {/* tile cap */}
+      <div className="absolute inset-x-0 top-[46%] h-[6px] bg-[#FFC2AC]" />
+      {/* table */}
+      <div className="absolute inset-x-0 bottom-0 h-[14%] bg-[#FF9E80]">
+        <div className="h-[5px] bg-[#FFB399]" />
+      </div>
+      {/* window light falling across the wall */}
+      <div className="absolute -left-[10%] top-0 h-[120%] w-[38%] -skew-x-[18deg] bg-white/25" />
+      <div className="absolute left-[34%] top-0 h-[120%] w-[10%] -skew-x-[18deg] bg-white/20" />
+    </div>
   );
 }
