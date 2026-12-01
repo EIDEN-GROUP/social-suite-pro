@@ -8,6 +8,7 @@ import { PhonePreview } from "@/components/PhonePreview";
 import { PostViewer } from "@/components/client/PostViewer";
 import { Media } from "@/components/Media";
 import { cn } from "@/lib/utils";
+import type { CommentsApi } from "@/components/comments/Pins";
 import { PlatformIcon } from "@/components/social/PlatformBadge";
 import { artUrl } from "@/components/twino/art";
 import { postedAgo } from "@/lib/posted";
@@ -43,6 +44,7 @@ interface Props {
   snapshot?: ClientSnapshot | null;
   onDecide: (post: Post, status: "approved" | "rejected", comment: string) => Promise<void>;
   onLogout: () => void;
+  commentsApi?: CommentsApi;
 }
 
 function formatCount(n: number): string {
@@ -52,7 +54,15 @@ function formatCount(n: number): string {
   return String(n);
 }
 
-export function ApprovalRoom({ company, posts, highlights, snapshot, onDecide, onLogout }: Props) {
+export function ApprovalRoom({
+  company,
+  posts,
+  highlights,
+  snapshot,
+  onDecide,
+  onLogout,
+  commentsApi,
+}: Props) {
   const [platform, setPlatform] = useState<Platform>("instagram");
   const [filter, setFilter] = useState<Filter>("all");
   const [group, setGroup] = useState<Group>("posts");
@@ -627,6 +637,7 @@ export function ApprovalRoom({ company, posts, highlights, snapshot, onDecide, o
       {/* ---------- Desktop post viewer (modal) ---------- */}
       {detailOpen && selected && (
         <PostViewer
+          commentsApi={commentsApi}
           company={company}
           post={selected}
           index={selectedIndex}

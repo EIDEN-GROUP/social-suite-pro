@@ -13,6 +13,13 @@ import {
 import type { Post } from "@/lib/types";
 import { formatPostedAt, postedAgo } from "@/lib/posted";
 import { cn } from "@/lib/utils";
+import {
+  CommentThreads,
+  PinLayer,
+  useComments,
+  usePinState,
+  type CommentsApi,
+} from "@/components/comments/Pins";
 import { PlatformIcon } from "@/components/social/PlatformBadge";
 
 const QUICK_CHIPS = ["Adjust crop", "Update copy", "Ready to publish", "Loved it"];
@@ -40,7 +47,9 @@ export function PostViewer({
   onPrev,
   onNext,
   company,
+  commentsApi,
 }: {
+  commentsApi?: CommentsApi;
   company?: { name: string; profile_pic_url?: string | null; username?: string | null } | null;
   post: Post;
   index: number;
@@ -64,6 +73,21 @@ export function PostViewer({
   }, [post.id]);
 
   const current = media[mediaIndex] ?? null;
+  const cm = useComments(commentsApi, post.id);
+  const pins = usePinState();
+  const resetPins = pins.setPlacing;
+  const clearPin = pins.clearDraft;
+  const pickPin = pins.setActiveId;
+  useEffect(() => {
+    resetPins(false);
+    clearPin();
+    pickPin(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [post.id, mediaIndex]);
+  const roots = cm.comments.filter((c) => !c.parent_id);
+  const pinned = roots
+    .map((c, i) => ({ c, n: i + 1 }))
+    .filter(({ c }) => c.x != null && c.y != null && c.media_index === mediaIndex);
   const currentIsVideo = current
     ? isVideoUrl(current, post.media_type === "video", mediaIndex === 0)
     : false;
@@ -122,26 +146,38 @@ export function PostViewer({
             />
           )}
           {current ? (
-            currentIsVideo ? (
-              <video
-                key={current}
-                src={current}
-                className="relative block max-h-[92vh] max-w-full object-contain"
-                controls
-                autoPlay
-                muted
-                loop
-                playsInline
-                preload="metadata"
-              />
-            ) : (
-              <img
-                key={current}
-                src={current}
-                alt={post.caption ? post.caption.slice(0, 120) : "Post preview"}
-                className="relative block max-h-[92vh] max-w-full object-contain shadow-[0_20px_60px_-20px_rgba(0,0,0,0.6)]"
-              />
-            )
+            <div className="relative max-h-[92vh] max-w-full">
+              {currentIsVideo ? (
+                <video
+                  key={current}
+                  src={current}
+                  className="relative block max-h-[92vh] max-w-full object-contain"
+                  controls
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  preload="metadata"
+                />
+              ) : (
+                <img
+                  key={current}
+                  src={current}
+                  alt={post.caption ? post.caption.slice(0, 120) : "Post preview"}
+                  className="relative block max-h-[92vh] max-w-full object-contain shadow-[0_20px_60px_-20px_rgba(0,0,0,0.6)]"
+                />
+              )}
+              {commentsApi && (
+                <PinLayer
+                  pins={pinned}
+                  activeId={pins.activeId}
+                  onSelect={pins.setActiveId}
+                  placing={pins.placing}
+                  draft={pins.draft}
+                  onPlace={(x, y) => pins.setDraft({ x, y })}
+                />
+              )}
+            </div>
           ) : (
             <div className="grid h-72 w-96 place-items-center text-sm text-white/50">
               No media for this post
@@ -253,6 +289,24 @@ export function PostViewer({
               <p className="flex items-center gap-2 rounded-[14px] bg-[#EAF0FC] px-3.5 py-2.5 text-[13px] text-[#2349A3]">
                 <Clock className="h-4 w-4" /> Planned for {formatPostedAt(post.scheduled_at)}
               </p>
+            )}
+
+            {commentsApi && (
+              <CommentThreads
+                api={commentsApi}
+                postId={post.id}
+                comments={cm.comments}
+                available={cm.available}
+                loading={cm.loading}
+                onChanged={cm.refresh}
+                activeId={pins.activeId}
+                onSelect={pins.setActiveId}
+                mediaIndex={mediaIndex}
+                placing={pins.placing}
+                setPlacing={pins.setPlacing}
+                draft={pins.draft}
+                clearDraft={pins.clearDraft}
+              />
             )}
 
             {post.client_comment && (

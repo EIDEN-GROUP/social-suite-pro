@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { CommentsApi } from "@/components/comments/Pins";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import type { Company, Post, Highlight } from "@/lib/types";
@@ -8,6 +9,8 @@ import {
   clientDecide,
   getCompanyBranding,
   getClientSnapshot,
+  clientListComments,
+  clientAddComment,
   type CompanyBranding,
   type ClientSnapshot,
 } from "@/lib/client.functions";
@@ -29,6 +32,8 @@ function ClientRoom() {
   const decide = useServerFn(clientDecide);
   const loadBranding = useServerFn(getCompanyBranding);
   const loadSnapshot = useServerFn(getClientSnapshot);
+  const listComments = useServerFn(clientListComments);
+  const addComment = useServerFn(clientAddComment);
 
   const [authed, setAuthed] = useState(false);
   const [pw, setPw] = useState("");
@@ -41,6 +46,17 @@ function ClientRoom() {
   const [snapshot, setSnapshot] = useState<ClientSnapshot | null>(null);
 
   const storageKey = `atelier_pw:${slug}`;
+
+  const commentsApi = useMemo<CommentsApi>(
+    () => ({
+      me: "client",
+      list: (postId) => listComments({ data: { slug, password: pw, postId } }),
+      add: async (input) => {
+        await addComment({ data: { slug, password: pw, ...input } });
+      },
+    }),
+    [slug, pw, listComments, addComment],
+  );
 
   async function load(password: string) {
     const res = await loadWorkspace({ data: { slug, password } });
@@ -137,6 +153,7 @@ function ClientRoom() {
 
   return (
     <ApprovalRoom
+      commentsApi={commentsApi}
       company={company}
       posts={posts}
       highlights={highlights}

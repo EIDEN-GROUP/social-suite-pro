@@ -39,7 +39,7 @@ const PRODUCT: Item[] = [
   {
     href: "#features",
     label: "Feedback on the post",
-    sub: "Notes saved on the post itself",
+    sub: "Comments pinned to the exact spot",
     icon: MessageSquare,
     art: "card-feedback",
     tint: "bg-[#EAF0FC] text-[#2349A3]",

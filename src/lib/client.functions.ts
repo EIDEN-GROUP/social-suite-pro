@@ -240,3 +240,102 @@ export const clientDecide = createServerFn({ method: "POST" })
 
     return { ok: true };
   });
+
+/* ----------------------------------------------------------------
+ * Pinned comments (post_comments). Clients read and add comments
+ * through these, after the room password check.
+ * ---------------------------------------------------------------- */
+
+export type PostComment = {
+  id: string;
+  post_id: string;
+  parent_id: string | null;
+  author: "client" | "studio";
+  author_name: string | null;
+  body: string;
+  x: number | null;
+  y: number | null;
+  media_index: number;
+  resolved: boolean;
+  resolved_at: string | null;
+  created_at: string;
+};
+
+/** Missing table (migration not run yet) shows up as this code; we treat it as "no comments". */
+const isMissingTable = (e: { code?: string; message?: string } | null) =>
+  !!e && (e.code === "42P01" || e.code === "PGRST205" || /post_comments/.test(e.message ?? ""));
+
+export const clientListComments = createServerFn({ method: "POST" })
+  .inputValidator((input) =>
+    z
+      .object({
+        slug: z.string().min(1).max(80),
+        password: z.string().min(1).max(255),
+        postId: z.string().uuid(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { supabaseAdmin, company } = await authCompany(data.slug, data.password);
+    if (!company) throw new Error("Session expired. Please sign in again.");
+    const { data: rows, error } = await supabaseAdmin
+      .from("post_comments")
+      .select("*")
+      .eq("post_id", data.postId)
+      .eq("company_id", company.id)
+      .order("created_at", { ascending: true });
+    if (error) {
+      if (isMissingTable(error)) return { comments: [] as PostComment[], available: false };
+      throw new Error(error.message);
+    }
+    return { comments: (rows ?? []) as PostComment[], available: true };
+  });
+
+export const clientAddComment = createServerFn({ method: "POST" })
+  .inputValidator((input) =>
+    z
+      .object({
+        slug: z.string().min(1).max(80),
+        password: z.string().min(1).max(255),
+        postId: z.string().uuid(),
+        body: z.string().trim().min(1).max(2000),
+        x: z.number().min(0).max(1).nullable().optional(),
+        y: z.number().min(0).max(1).nullable().optional(),
+        mediaIndex: z.number().int().min(0).max(30).optional(),
+        parentId: z.string().uuid().nullable().optional(),
+        authorName: z.string().trim().max(80).optional(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { supabaseAdmin, company } = await authCompany(data.slug, data.password);
+    if (!company) throw new Error("Session expired. Please sign in again.");
+    const { data: post } = await supabaseAdmin
+      .from("posts")
+      .select("id, company_id")
+      .eq("id", data.postId)
+      .maybeSingle();
+    if (!post || post.company_id !== company.id) {
+      throw new Error("That post is not part of this workspace.");
+    }
+    const { data: row, error } = await supabaseAdmin
+      .from("post_comments")
+      .insert({
+        post_id: data.postId,
+        company_id: company.id,
+        parent_id: data.parentId ?? null,
+        author: "client",
+        author_name: data.authorName || company.name,
+        body: data.body,
+        x: data.parentId ? null : (data.x ?? null),
+        y: data.parentId ? null : (data.y ?? null),
+        media_index: data.mediaIndex ?? 0,
+      })
+      .select("*")
+      .single();
+    if (error) {
+      if (isMissingTable(error)) throw new Error("Comments are not switched on yet for this studio.");
+      throw new Error(error.message);
+    }
+    return { comment: row as PostComment };
+  });

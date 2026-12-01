@@ -92,6 +92,54 @@ export type Database = {
         };
         Relationships: [];
       };
+      post_comments: {
+        Row: {
+          author: string;
+          author_name: string | null;
+          body: string;
+          company_id: string;
+          created_at: string;
+          id: string;
+          media_index: number;
+          parent_id: string | null;
+          post_id: string;
+          resolved: boolean;
+          resolved_at: string | null;
+          x: number | null;
+          y: number | null;
+        };
+        Insert: {
+          author: string;
+          author_name?: string | null;
+          body: string;
+          company_id: string;
+          created_at?: string;
+          id?: string;
+          media_index?: number;
+          parent_id?: string | null;
+          post_id: string;
+          resolved?: boolean;
+          resolved_at?: string | null;
+          x?: number | null;
+          y?: number | null;
+        };
+        Update: {
+          author?: string;
+          author_name?: string | null;
+          body?: string;
+          company_id?: string;
+          created_at?: string;
+          id?: string;
+          media_index?: number;
+          parent_id?: string | null;
+          post_id?: string;
+          resolved?: boolean;
+          resolved_at?: string | null;
+          x?: number | null;
+          y?: number | null;
+        };
+        Relationships: [];
+      };
       highlights: {
         Row: {
           company_id: string;

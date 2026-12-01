@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { CommentThreads, PinLayer, useComments, usePinState } from "@/components/comments/Pins";
+import { studioCommentsApi } from "@/components/comments/studioApi";
 import { pillClass, PillKnob } from "@/components/twino/split-cta";
 import { Check, ExternalLink, ImagePlus, MessageSquareText, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -31,6 +33,16 @@ export function PostDialog({ post, mode, open, onClose, onChanged, onDecide }: P
   const [mediaUrl, setMediaUrl] = useState(post.media_url);
   const [mediaType, setMediaType] = useState(post.media_type);
   const [busy, setBusy] = useState(false);
+  const commentsApi = useMemo(
+    () => (mode === "admin" ? studioCommentsApi(post.company_id) : undefined),
+    [mode, post.company_id],
+  );
+  const cm = useComments(commentsApi, post.id);
+  const pins = usePinState();
+  const pinned = cm.comments
+    .filter((c) => !c.parent_id)
+    .map((c, i) => ({ c, n: i + 1 }))
+    .filter(({ c }) => c.x != null && c.y != null && c.media_index === 0);
 
   useEffect(() => {
     if (!open) return;
@@ -225,20 +237,32 @@ export function PostDialog({ post, mode, open, onClose, onChanged, onDecide }: P
             />
           )}
           {mediaUrl ? (
-            mediaType === "video" ? (
-              <video
-                src={mediaUrl}
-                className="relative block max-h-[46vh] max-w-full object-contain md:max-h-[94vh]"
-                controls
-                playsInline
-              />
-            ) : (
-              <img
-                src={mediaUrl}
-                alt=""
-                className="relative block max-h-[46vh] max-w-full object-contain md:max-h-[94vh]"
-              />
-            )
+            <div className="relative max-h-full max-w-full">
+              {mediaType === "video" ? (
+                <video
+                  src={mediaUrl}
+                  className="relative block max-h-[46vh] max-w-full object-contain md:max-h-[94vh]"
+                  controls
+                  playsInline
+                />
+              ) : (
+                <img
+                  src={mediaUrl}
+                  alt=""
+                  className="relative block max-h-[46vh] max-w-full object-contain md:max-h-[94vh]"
+                />
+              )}
+              {commentsApi && (
+                <PinLayer
+                  pins={pinned}
+                  activeId={pins.activeId}
+                  onSelect={pins.setActiveId}
+                  placing={pins.placing}
+                  draft={pins.draft}
+                  onPlace={(x, y) => pins.setDraft({ x, y })}
+                />
+              )}
+            </div>
           ) : (
             <p className="text-sm text-white/50">No media</p>
           )}
@@ -345,6 +369,24 @@ export function PostDialog({ post, mode, open, onClose, onChanged, onDecide }: P
                   {post.caption}
                 </p>
               )
+            )}
+
+            {commentsApi && (
+              <CommentThreads
+                api={commentsApi}
+                postId={post.id}
+                comments={cm.comments}
+                available={cm.available}
+                loading={cm.loading}
+                onChanged={cm.refresh}
+                activeId={pins.activeId}
+                onSelect={pins.setActiveId}
+                mediaIndex={0}
+                placing={pins.placing}
+                setPlacing={pins.setPlacing}
+                draft={pins.draft}
+                clearDraft={pins.clearDraft}
+              />
             )}
 
             {mode === "admin" ? (
