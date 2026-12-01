@@ -1,7 +1,7 @@
 import { ArrowUp, Mail } from "lucide-react";
 import { TwinoLogo } from "./logo";
 import { CONTACT_EMAIL } from "./cta";
-import { ArtSlot, TileField } from "./art";
+import { SplitCta } from "./split-cta";
 import { PlatformIcon, type Platform } from "./shared";
 
 type Link = {
@@ -42,32 +42,14 @@ const TOP: Column[] = [
     ],
   },
   {
-    title: "How it works",
-    links: [
-      { label: "Drop it", href: "#how" },
-      { label: "Show it", href: "#how" },
-      { label: "Ship it", href: "#how" },
-    ],
-  },
-  {
     title: "Company",
     links: [
+      { label: "How it works", href: "#how" },
       { label: "For agencies", href: "#features" },
       { label: "Contact us", href: `mailto:${CONTACT_EMAIL}` },
-      { label: "Try Twino", href: "#product" },
     ],
   },
 ];
-
-const MADE_FOR: Column = {
-  title: "Made for",
-  links: [
-    { label: "Creative agencies", href: "#features" },
-    { label: "Social teams", href: "#features" },
-    { label: "Freelancers", href: "#features" },
-    { label: "Clients", href: "#features" },
-  ],
-};
 
 function pick(l: Link) {
   if (l.platform) window.dispatchEvent(new CustomEvent("tw-platform", { detail: l.platform }));
@@ -77,16 +59,14 @@ function pick(l: Link) {
 function Col({ col }: { col: Column }) {
   return (
     <nav aria-label={col.title}>
-      <h3 className="font-heading text-[13px] font-bold uppercase tracking-[0.12em] text-ink">
-        {col.title}
-      </h3>
-      <ul className="mt-4">
+      <h3 className="text-[14px] font-semibold text-ink">{col.title}</h3>
+      <ul className="mt-4 space-y-1">
         {col.links.map((l) => (
           <li key={l.label}>
             <a
               href={l.href}
               onClick={() => pick(l)}
-              className="inline-flex min-h-[34px] items-center gap-2 text-[15px] text-ink-2 transition-colors hover:text-ink"
+              className="inline-flex min-h-[32px] items-center gap-2 text-[15px] text-ink-2 transition-colors hover:text-coral-text"
             >
               {l.platform && <PlatformIcon platform={l.platform} className="h-3.5 w-3.5" />}
               {l.label}
@@ -98,51 +78,44 @@ function Col({ col }: { col: Column }) {
   );
 }
 
-const square =
-  "grid h-11 w-11 place-items-center rounded-[10px] bg-[#e9e8e3] text-ink transition-colors duration-150 hover:bg-[#dedcd6]";
-
-/** Clay-style footer card resting on the clay tile-pit scene. */
 export function Footer() {
+  const year = new Date().getFullYear();
   return (
-    <footer className="relative overflow-hidden pt-[180px] sm:pt-[260px]">
-      <div className="absolute inset-0 bg-[#DCEAF0]">
-        <ArtSlot
-          name="footer-scene"
-          className="origin-bottom scale-[1.75] object-[50%_100%] sm:scale-[1.55]"
-          fallback={<TileField className="absolute inset-x-0 bottom-0 top-[10%]" />}
-        />
-      </div>
-      <div className="relative mx-auto w-[calc(100%-24px)] max-w-[1272px] rounded-t-[28px] bg-canvas px-6 pb-8 pt-10 sm:px-10 lg:px-14 lg:pt-14">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-3 lg:grid-cols-5">
+    <footer className="mt-16 border-t border-mist bg-white">
+      <div className="mx-auto w-full max-w-[1320px] px-4 pb-8 pt-14 sm:px-6 lg:pt-16">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4 lg:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,1fr))]">
+          <div className="col-span-2 md:col-span-4 lg:col-span-1 lg:pr-10">
+            <a href="#top" aria-label="Twino, back to top" className="inline-flex h-10 items-center text-[30px]">
+              <TwinoLogo />
+            </a>
+            <p className="mt-4 max-w-[300px] text-[15px] leading-relaxed text-ink-2">
+              Social media approval for agencies. Campaigns approved, chaos avoided.
+            </p>
+            <a
+              href={`mailto:${CONTACT_EMAIL}`}
+              className="mt-5 inline-flex items-center gap-2 text-[15px] font-medium text-ink transition-colors hover:text-coral-text"
+            >
+              <Mail className="h-4 w-4" aria-hidden /> {CONTACT_EMAIL}
+            </a>
+            <div className="mt-6">
+              <SplitCta href="#product" tone="ink" size="sm">
+                Try Twino
+              </SplitCta>
+            </div>
+          </div>
           {TOP.map((c) => (
             <Col key={c.title} col={c} />
           ))}
         </div>
-        <div className="mt-10 grid grid-cols-2 gap-x-6 md:grid-cols-3 lg:mt-14 lg:grid-cols-5">
-          <Col col={MADE_FOR} />
-        </div>
 
-        <div className="mt-12 grid grid-cols-1 items-center gap-6 border-t border-[#dedcd6] pt-8 md:grid-cols-[1fr_auto_1fr]">
+        <div className="mt-14 flex flex-col-reverse items-start justify-between gap-4 border-t border-mist pt-6 sm:flex-row sm:items-center">
+          <p className="text-[14px] text-slate">© {year} Twino. All rights reserved.</p>
           <a
             href="#top"
-            className="inline-flex h-10 items-center text-[30px]"
-            aria-label="Twino, back to top"
+            className="inline-flex h-10 items-center gap-2 rounded-full bg-canvas px-4 text-[14px] font-medium text-ink transition-colors hover:bg-mist"
           >
-            <TwinoLogo />
+            <ArrowUp className="h-4 w-4" aria-hidden /> Back to top
           </a>
-          <p className="text-[15px] leading-relaxed text-ink md:text-center">
-            © {new Date().getFullYear()} Twino
-            <br />
-            Campaigns approved. Chaos avoided.
-          </p>
-          <div className="flex gap-2 md:justify-end">
-            <a href={`mailto:${CONTACT_EMAIL}`} aria-label="Email Twino" className={square}>
-              <Mail className="h-5 w-5" aria-hidden />
-            </a>
-            <a href="#top" aria-label="Back to top" className={square}>
-              <ArrowUp className="h-5 w-5" aria-hidden />
-            </a>
-          </div>
         </div>
       </div>
     </footer>
