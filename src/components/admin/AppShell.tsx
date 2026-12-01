@@ -3,6 +3,7 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   Check,
   CheckCheck,
+  Settings,
   ChevronDown,
   Users,
   UserRound,
@@ -75,12 +76,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => setMore(false), [path]);
 
   const [who, setWho] = useState("Studio");
+  const [avatar, setAvatar] = useState<string | null>(null);
+  const [role, setRole] = useState("Admin account");
   useEffect(() => {
-    void supabase.auth.getUser().then(({ data }) => {
-      const h = (data.user?.email ?? "").split("@")[0];
-      if (h) setWho(h.charAt(0).toUpperCase() + h.slice(1).replace(/[._-].*/, ""));
-    });
+    const load = () =>
+      void supabase.auth.getUser().then(({ data }) => {
+        const m = (data.user?.user_metadata ?? {}) as { full_name?: string; avatar_url?: string | null; job_title?: string };
+        const h = (data.user?.email ?? "").split("@")[0];
+        if (m.full_name) setWho(m.full_name);
+        else if (h) setWho(h.charAt(0).toUpperCase() + h.slice(1).replace(/[._-].*/, ""));
+        setAvatar(m.avatar_url ?? null);
+        setRole(m.job_title || "Admin account");
+      });
+    load();
+    window.addEventListener("tw-profile", load);
+    return () => window.removeEventListener("tw-profile", load);
   }, []);
+  const initials = who
+    .split(/\s+/)
+    .map((w) => w[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+  const face = avatar ? <img src={avatar} alt="" className="h-full w-full object-cover" /> : initials;
 
   async function signOut() {
     await supabase.auth.signOut();
@@ -128,7 +146,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <span className="grid h-10 w-10 place-items-center rounded-full border border-[#E2E0DA] bg-white">
             <NotificationBell />
           </span>
-          <UserMenu who={who} onSignOut={signOut} />
+          <UserMenu who={who} role={role} face={face} onSignOut={signOut} />
         </div>
       </header>
 
@@ -358,9 +376,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             type="button"
             onClick={() => setMore(true)}
             aria-label="Profile and more"
-            className="grid h-11 w-11 place-items-center rounded-full bg-coral-soft font-display text-[15px] font-bold text-coral-text"
+            className="grid h-11 w-11 place-items-center overflow-hidden rounded-full bg-coral-soft font-display text-[15px] font-bold text-coral-text"
           >
-            {who.slice(0, 2).toUpperCase()}
+            {face}
           </button>
         </div>
       </header>
@@ -444,12 +462,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           >
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-mist" />
             <div className="flex items-center gap-3 px-3 pb-3">
-              <span className="grid h-12 w-12 place-items-center rounded-full bg-coral-soft font-display text-[16px] font-bold text-coral-text">
-                {who.slice(0, 2).toUpperCase()}
+              <span className="grid h-12 w-12 place-items-center overflow-hidden rounded-full bg-coral-soft font-display text-[16px] font-bold text-coral-text">
+                {face}
               </span>
               <div className="leading-tight">
                 <p className="text-[16px] font-semibold text-ink">{who}</p>
-                <p className="text-[13px] text-slate">Admin account</p>
+                <p className="text-[13px] text-slate">{role}</p>
               </div>
               <button
                 type="button"
@@ -470,6 +488,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <n.icon className="h-5 w-5" /> {n.label}
               </Link>
             ))}
+            <Link
+              to="/admin/settings"
+              onClick={() => setMore(false)}
+              className="flex h-12 items-center gap-3 rounded-[14px] px-3 text-[15px] text-ink hover:bg-canvas"
+            >
+              <Settings className="h-5 w-5 text-ink-2" /> Profile settings
+            </Link>
             <button
               type="button"
               onClick={signOut}
@@ -573,7 +598,17 @@ function useLive(path: string) {
   return live;
 }
 
-function UserMenu({ who, onSignOut }: { who: string; onSignOut: () => void }) {
+function UserMenu({
+  who,
+  role,
+  face,
+  onSignOut,
+}: {
+  who: string;
+  role: string;
+  face: React.ReactNode;
+  onSignOut: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -598,12 +633,12 @@ function UserMenu({ who, onSignOut }: { who: string; onSignOut: () => void }) {
         aria-haspopup="menu"
         className="flex items-center gap-2.5 rounded-full py-1 pl-1 pr-2 transition-colors hover:bg-white/70"
       >
-        <span className="grid h-9 w-9 place-items-center rounded-full bg-coral-soft font-display text-sm font-bold text-coral-text">
-          {who.charAt(0).toUpperCase()}
+        <span className="grid h-9 w-9 place-items-center overflow-hidden rounded-full bg-coral-soft font-display text-sm font-bold text-coral-text">
+          {face}
         </span>
         <span className="hidden text-left leading-tight sm:block">
           <span className="block text-[14px] font-semibold text-ink">{who}</span>
-          <span className="block text-[12px] text-slate">Admin account</span>
+          <span className="block text-[12px] text-slate">{role}</span>
         </span>
         <ChevronDown className={cn("h-4 w-4 text-ink-2 transition-transform", open && "rotate-180")} />
       </button>
@@ -612,6 +647,14 @@ function UserMenu({ who, onSignOut }: { who: string; onSignOut: () => void }) {
           role="menu"
           className="tw-menu absolute right-0 top-[calc(100%+8px)] w-52 rounded-[16px] border border-[#E4E2DC] bg-white p-1.5 shadow-[var(--shadow-floating)]"
         >
+          <Link
+            to="/admin/settings"
+            role="menuitem"
+            onClick={() => setOpen(false)}
+            className="flex h-10 items-center gap-2.5 rounded-[10px] px-3 text-[14px] text-ink hover:bg-canvas"
+          >
+            <Settings className="h-4 w-4 text-slate" /> Profile settings
+          </Link>
           <Link
             to="/admin/superadmins"
             role="menuitem"

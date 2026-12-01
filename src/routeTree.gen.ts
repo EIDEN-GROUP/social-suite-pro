@@ -18,6 +18,7 @@ import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAdminCalendarRouteImport } from './routes/_authenticated/admin.calendar'
 import { Route as AuthenticatedAdminClientsRouteImport } from './routes/_authenticated/admin.clients'
 import { Route as AuthenticatedAdminConnectRouteImport } from './routes/_authenticated/admin.connect'
+import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/admin.settings'
 import { Route as AuthenticatedAdminSocialAccountsRouteImport } from './routes/_authenticated/admin.social-accounts'
 import { Route as AuthenticatedAdminSuperadminsRouteImport } from './routes/_authenticated/admin.superadmins'
 import { Route as ApiComposioWebhookRouteImport } from './routes/api/composio/webhook'
@@ -73,6 +74,12 @@ const AuthenticatedAdminConnectRoute =
     path: '/connect',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminSettingsRoute =
+  AuthenticatedAdminSettingsRouteImport.update({
+    id: '/settings',
+    path: '/settings',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminSocialAccountsRoute =
   AuthenticatedAdminSocialAccountsRouteImport.update({
     id: '/social-accounts',
@@ -122,6 +129,7 @@ export interface FileRoutesByFullPath {
   '/admin/calendar': typeof AuthenticatedAdminCalendarRoute
   '/admin/clients': typeof AuthenticatedAdminClientsRoute
   '/admin/connect': typeof AuthenticatedAdminConnectRoute
+  '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/social-accounts': typeof AuthenticatedAdminSocialAccountsRoute
   '/admin/superadmins': typeof AuthenticatedAdminSuperadminsRoute
   '/api/composio/webhook': typeof ApiComposioWebhookRoute
@@ -138,6 +146,7 @@ export interface FileRoutesByTo {
   '/admin/calendar': typeof AuthenticatedAdminCalendarRoute
   '/admin/clients': typeof AuthenticatedAdminClientsRoute
   '/admin/connect': typeof AuthenticatedAdminConnectRoute
+  '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/social-accounts': typeof AuthenticatedAdminSocialAccountsRoute
   '/admin/superadmins': typeof AuthenticatedAdminSuperadminsRoute
   '/api/composio/webhook': typeof ApiComposioWebhookRoute
@@ -157,6 +166,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/calendar': typeof AuthenticatedAdminCalendarRoute
   '/_authenticated/admin/clients': typeof AuthenticatedAdminClientsRoute
   '/_authenticated/admin/connect': typeof AuthenticatedAdminConnectRoute
+  '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/_authenticated/admin/social-accounts': typeof AuthenticatedAdminSocialAccountsRoute
   '/_authenticated/admin/superadmins': typeof AuthenticatedAdminSuperadminsRoute
   '/api/composio/webhook': typeof ApiComposioWebhookRoute
@@ -176,6 +186,7 @@ export interface FileRouteTypes {
     | '/admin/calendar'
     | '/admin/clients'
     | '/admin/connect'
+    | '/admin/settings'
     | '/admin/social-accounts'
     | '/admin/superadmins'
     | '/api/composio/webhook'
@@ -192,6 +203,7 @@ export interface FileRouteTypes {
     | '/admin/calendar'
     | '/admin/clients'
     | '/admin/connect'
+    | '/admin/settings'
     | '/admin/social-accounts'
     | '/admin/superadmins'
     | '/api/composio/webhook'
@@ -210,6 +222,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/calendar'
     | '/_authenticated/admin/clients'
     | '/_authenticated/admin/connect'
+    | '/_authenticated/admin/settings'
     | '/_authenticated/admin/social-accounts'
     | '/_authenticated/admin/superadmins'
     | '/api/composio/webhook'
@@ -294,6 +307,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminConnectRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/settings': {
+      id: '/_authenticated/admin/settings'
+      path: '/settings'
+      fullPath: '/admin/settings'
+      preLoaderRoute: typeof AuthenticatedAdminSettingsRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/social-accounts': {
       id: '/_authenticated/admin/social-accounts'
       path: '/social-accounts'
@@ -350,6 +370,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminCalendarRoute: typeof AuthenticatedAdminCalendarRoute
   AuthenticatedAdminClientsRoute: typeof AuthenticatedAdminClientsRoute
   AuthenticatedAdminConnectRoute: typeof AuthenticatedAdminConnectRoute
+  AuthenticatedAdminSettingsRoute: typeof AuthenticatedAdminSettingsRoute
   AuthenticatedAdminSocialAccountsRoute: typeof AuthenticatedAdminSocialAccountsRoute
   AuthenticatedAdminSuperadminsRoute: typeof AuthenticatedAdminSuperadminsRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
@@ -362,6 +383,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminCalendarRoute: AuthenticatedAdminCalendarRoute,
   AuthenticatedAdminClientsRoute: AuthenticatedAdminClientsRoute,
   AuthenticatedAdminConnectRoute: AuthenticatedAdminConnectRoute,
+  AuthenticatedAdminSettingsRoute: AuthenticatedAdminSettingsRoute,
   AuthenticatedAdminSocialAccountsRoute: AuthenticatedAdminSocialAccountsRoute,
   AuthenticatedAdminSuperadminsRoute: AuthenticatedAdminSuperadminsRoute,
   AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
