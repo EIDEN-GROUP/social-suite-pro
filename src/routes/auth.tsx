@@ -98,17 +98,17 @@ function AuthPage() {
   return (
     <main className="twino grid min-h-screen grid-cols-1 bg-white text-ink lg:grid-cols-[1.1fr_1fr]">
       {/* LEFT - the clay scene, with a live approval card */}
-      <aside className="relative h-56 overflow-hidden bg-[#3E6B57] sm:h-72 lg:sticky lg:top-0 lg:h-screen">
+      <aside className="relative h-56 overflow-hidden bg-[#FFD2C2] sm:h-72 lg:sticky lg:top-0 lg:h-screen">
         <ArtSlot
-          name="hero-scene"
+          name="login-scene"
           eager
-          alt=""
-          className="absolute inset-0 object-[30%_35%]"
+          alt="Agency lead celebrating an approval at her laptop"
+          className="absolute inset-0 object-[72%_30%] lg:object-[70%_40%]"
           fallback={<Hills className="absolute inset-0" />}
         />
         <div
           aria-hidden
-          className="absolute inset-x-0 bottom-0 h-[60%] bg-gradient-to-b from-transparent via-[#2f5644]/70 to-[#2a4f3e]"
+          className="absolute inset-x-0 bottom-0 h-[60%] bg-gradient-to-b from-transparent via-ink/35 to-ink/80"
         />
         <Link
           to="/"
