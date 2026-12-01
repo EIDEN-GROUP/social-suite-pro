@@ -46,7 +46,7 @@ function Stage({ screen }: { screen?: React.ReactNode }) {
   return (
     <div
       ref={ref}
-      className="relative aspect-[4/5] overflow-hidden rounded-[28px] bg-[#FF9C7F] sm:aspect-[16/10] lg:aspect-[2/1]"
+      className="relative aspect-[4/5] overflow-hidden rounded-[28px] bg-[#FF9C7F] sm:aspect-[16/10] lg:aspect-[16/9]"
     >
       {/* the scene */}
       <ArtSlot
@@ -64,7 +64,7 @@ function Stage({ screen }: { screen?: React.ReactNode }) {
       />
 
       {/* see-through phone frame over the scene */}
-      <div className="absolute bottom-[-6%] left-[6%] top-[7%] z-10 lg:bottom-[5%] lg:top-[5%] w-[56%] rounded-[clamp(28px,4vw,52px)] border-[clamp(7px,0.9vw,11px)] border-[#1d1d1d] shadow-[0_30px_60px_-20px_rgba(0,0,0,0.55),inset_0_0_0_1px_rgba(255,255,255,0.18)] sm:w-[30%] lg:w-[29%] xl:w-[27%]">
+      <div className="absolute bottom-[-6%] left-[6%] top-[7%] z-10 lg:bottom-[4%] lg:top-[4%] w-[56%] rounded-[clamp(28px,4vw,52px)] border-[clamp(7px,0.9vw,11px)] border-[#1d1d1d] shadow-[0_30px_60px_-20px_rgba(0,0,0,0.55),inset_0_0_0_1px_rgba(255,255,255,0.18)] sm:w-[30%] lg:w-[29%] xl:w-[27%]">
         {screen && (
           <div className="absolute inset-0 hidden overflow-hidden rounded-[clamp(20px,3.2vw,42px)] lg:block isolate">
             {screen}
