@@ -49,12 +49,12 @@ function Stage() {
   return (
     <div
       ref={ref}
-      className="relative aspect-[4/5] overflow-hidden rounded-[28px] bg-[#FF9C7F] sm:aspect-[16/10] lg:aspect-[16/8.4]"
+      className="relative aspect-[4/5] overflow-hidden rounded-[28px] bg-[#FF9C7F] sm:aspect-[16/10] lg:aspect-[2/1]"
     >
       {/* the scene */}
       <ArtSlot
         name="cta-scene"
-        alt="Friends laughing over lunch at a table against a coral wall"
+        alt="Three friends at a coral table, two of them laughing at a phone"
         className="absolute inset-0 object-[60%_50%]"
         fallback={
           <WidePhoto
@@ -80,7 +80,7 @@ function Stage() {
       </div>
 
       {/* client card on the phone edge */}
-      <div className="absolute left-[18%] top-[38%] flex items-center gap-2.5 rounded-[16px] bg-white py-2 pl-2 pr-4 shadow-[var(--shadow-floating)] sm:left-[22%] sm:top-[58%] lg:left-[19%]">
+      <div className="absolute left-[18%] top-[51%] flex items-center gap-2.5 rounded-[16px] bg-white py-2 pl-2 pr-4 shadow-[var(--shadow-floating)] sm:left-[22%] sm:top-[58%] lg:left-[19%]">
         <span className="relative">
           <span className="block h-9 w-9 overflow-hidden rounded-full">
             <Photo shot="atelier-window" sizes="36px" alt="" />
@@ -101,7 +101,7 @@ function Stage() {
       </div>
 
       {/* feature chips */}
-      <ul className="absolute right-3 top-3 hidden max-w-[52%] flex-wrap justify-end gap-2 sm:flex lg:right-5 lg:top-5">
+      <ul className="absolute right-3 top-3 hidden flex-col items-end gap-2 sm:flex lg:right-5 lg:top-5">
         {CHIPS.map((c, k) => (
           <li
             key={c}
