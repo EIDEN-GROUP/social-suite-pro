@@ -147,8 +147,8 @@ export function Hero() {
             <ArtSlot
               name="hero-person"
               eager
-              alt="Agency lead holding a phone"
-              className="object-cover object-[50%_20%]"
+              alt="Woman lying on an orange set, on the phone, waiting for a yes"
+              className="object-cover object-center"
               fallback={
                 <Photo
                   shot="atelier-rail"
