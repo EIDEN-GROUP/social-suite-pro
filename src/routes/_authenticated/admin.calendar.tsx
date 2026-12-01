@@ -25,12 +25,22 @@ import {
   startOfMonth,
   startOfWeek,
 } from "date-fns";
-import { ChevronLeft, ChevronRight, ExternalLink, GripVertical, Play } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  GripVertical,
+  PanelRight,
+  Play,
+  X,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { PlatformIcon } from "@/components/social/PlatformBadge";
 import { supabase } from "@/integrations/supabase/client";
 import type { Company, Platform, Post } from "@/lib/types";
 import { PLATFORMS } from "@/lib/types";
 import { Media } from "@/components/Media";
-import { formatPostedAt, postedAgo } from "@/lib/posted";
 
 export const Route = createFileRoute("/_authenticated/admin/calendar")({
   validateSearch: (search: Record<string, unknown>): { company?: string } => ({
@@ -63,6 +73,7 @@ function PostedCalendarPage() {
   const [companyId, setCompanyId] = useState<string>("all");
   const [platform, setPlatform] = useState<Platform | "all">("all");
   const [dragging, setDragging] = useState<PostedPost | null>(null);
+  const [panel, setPanel] = useState(true);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -158,279 +169,313 @@ function PostedCalendarPage() {
   );
 
   const monthPosts = filtered.filter((p) => isSameMonth(new Date(p.posted_at), month));
-  const perPlatform = PLATFORMS.map((pf) => ({
-    ...pf,
-    n: monthPosts.filter((p) => p.platform === pf.id).length,
-  })).filter((x) => x.n > 0);
+  const monthPostsAll = posts.filter(
+    (p) =>
+      (activeCompanyId === "all" || p.company_id === activeCompanyId) &&
+      isSameMonth(new Date(p.posted_at), month),
+  );
   const dayPosts = byDay.get(dayKey(selectedDay)) ?? [];
 
-  return (
-    <main className="studio-page min-h-screen">
-      <header className="studio-head flex flex-wrap items-center justify-between gap-3 border-b editorial-rule px-6 py-4">
-        <div className="flex items-center gap-4">
-          {scopedSlug ? (
-            <Link
-              to="/admin/companies/$slug"
-              params={{ slug: scopedSlug }}
-              className="text-xs uppercase tracking-widest text-muted-foreground hover:text-foreground"
-            >
-              ← {scoped?.name ?? "Company"}
-            </Link>
-          ) : (
-            <Link
-              to="/admin"
-              className="text-xs uppercase tracking-widest text-muted-foreground hover:text-foreground"
-            >
-              ← Studio
-            </Link>
-          )}
-          <div className="h-4 w-px bg-foreground/20" />
-          <span className="font-display text-xl">
-            {scopedSlug && scoped ? `${scoped.name} · Posted calendar` : "Posted calendar"}
-          </span>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {!scopedSlug && (
-            <select
-              value={companyId}
-              onChange={(e) => setCompanyId(e.target.value)}
-              className="rounded-sm border editorial-rule bg-background px-3 py-1.5 text-xs"
-            >
-              <option value="all">All companies</option>
-              {companies.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          )}
-          <select
-            value={platform}
-            onChange={(e) => setPlatform(e.target.value as Platform | "all")}
-            className="rounded-sm border editorial-rule bg-background px-3 py-1.5 text-xs"
-          >
-            <option value="all">All platforms</option>
-            {PLATFORMS.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.label}
-              </option>
-            ))}
-          </select>
-        </div>
-      </header>
+  const weeks = days.length / 7;
 
+  return (
+    <main className="studio-page min-h-screen pb-10">
       <DndContext
         sensors={sensors}
         onDragStart={onDragStart}
         onDragEnd={onDragEnd}
         onDragCancel={() => setDragging(null)}
       >
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[1fr_380px]">
-          {/* Month grid */}
-          <section>
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h1 className="font-display text-4xl">
-                  {format(month, "MMMM")}{" "}
-                  <span className="text-coral-text">{format(month, "yyyy")}</span>
-                </h1>
-                <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-                  <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-ink px-3 font-semibold text-white">
-                    {monthPosts.length} posted this month
-                  </span>
-                  {perPlatform.map((x) => (
-                    <span
-                      key={x.id}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white px-3 text-ink-2 ring-1 ring-mist"
-                    >
-                      <span className={`h-2 w-2 rounded-full ${PLATFORM_DOT[x.id]}`} />
-                      {x.label} <b className="text-ink">{x.n}</b>
-                    </span>
-                  ))}
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
+        <div className="px-4 pt-6 sm:px-6">
+          {/* Toolbar */}
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1">
                 <button
                   aria-label="Previous month"
                   onClick={() => setMonth(addMonths(month, -1))}
-                  className="grid h-11 w-11 place-items-center rounded-full bg-white text-ink shadow-[0_6px_16px_-10px_rgba(34,34,34,0.4)] ring-1 ring-mist transition-[transform,background-color,color] hover:-translate-y-0.5 hover:bg-ink hover:text-white"
+                  className={ROUND}
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
                 <button
-                  onClick={() => {
-                    setMonth(startOfMonth(new Date()));
-                    setSelectedDay(new Date());
-                  }}
-                  className="h-11 rounded-full bg-coral-strong px-5 text-sm font-semibold text-white shadow-[0_10px_20px_-12px_rgba(212,61,26,0.8)] transition-colors hover:bg-coral-hover"
-                >
-                  Today
-                </button>
-                <button
                   aria-label="Next month"
                   onClick={() => setMonth(addMonths(month, 1))}
-                  className="grid h-11 w-11 place-items-center rounded-full bg-white text-ink shadow-[0_6px_16px_-10px_rgba(34,34,34,0.4)] ring-1 ring-mist transition-[transform,background-color,color] hover:-translate-y-0.5 hover:bg-ink hover:text-white"
+                  className={ROUND}
                 >
                   <ChevronRight className="h-4 w-4" />
                 </button>
               </div>
-            </div>
-
-            <div className="grid grid-cols-7 gap-1.5 rounded-[24px] bg-white p-2 text-center shadow-[0_1px_2px_rgba(34,34,34,0.04),0_12px_32px_-18px_rgba(34,34,34,0.18)] sm:gap-2 sm:p-3">
-              {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
-                <div key={d} className="py-1.5 text-[11px] font-semibold text-slate">
-                  {d}
-                </div>
-              ))}
-              {days.map((day) => {
-                const list = byDay.get(dayKey(day)) ?? [];
-                const active = isSameDay(day, selectedDay);
-                return (
-                  <DayCell
-                    key={day.toISOString()}
-                    day={day}
-                    active={active}
-                    inMonth={isSameMonth(day, month)}
-                    onSelect={() => setSelectedDay(day)}
-                  >
-                    <span
-                      className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-[12px] ${
-                        isToday(day) ? "bg-coral-strong font-semibold text-white" : "font-medium"
-                      }`}
-                    >
-                      {format(day, "d")}
-                    </span>
-                    {list.length > 0 && (
-                      <>
-                        {/* phones: dots */}
-                        <span className="flex flex-wrap gap-0.5 sm:hidden">
-                          {list.slice(0, 6).map((p) => (
-                            <span
-                              key={p.id}
-                              className={`h-1.5 w-1.5 rounded-full ${PLATFORM_DOT[p.platform]}`}
-                            />
-                          ))}
-                        </span>
-                        {/* desktop: draggable thumbnails */}
-                        <span className="hidden flex-wrap gap-1 sm:flex">
-                          {list.slice(0, 3).map((p) => (
-                            <DragHandle key={p.id} dragId={`cell:${p.id}`} className="h-9 w-9">
-                              <span className="relative block h-9 w-9 overflow-hidden rounded-[10px] bg-white shadow-[0_2px_6px_-2px_rgba(34,34,34,0.35)] ring-2 ring-white">
-                                <Media post={p} className="h-full w-full object-cover" />
-                                <span
-                                  className={`absolute bottom-0.5 right-0.5 h-2 w-2 rounded-full ring-1 ring-white ${PLATFORM_DOT[p.platform]}`}
-                                />
-                              </span>
-                            </DragHandle>
-                          ))}
-                          {list.length > 3 && (
-                            <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-ink text-[11px] font-semibold text-white">
-                              +{list.length - 3}
-                            </span>
-                          )}
-                        </span>
-                      </>
-                    )}
-                  </DayCell>
-                );
-              })}
-            </div>
-            <p className="mt-3 text-[11px] italic text-muted-foreground">
-              Drag a post onto another day to change its posted date (the time stays the same).
-            </p>
-            {loading && <p className="mt-3 text-xs text-muted-foreground">Loading…</p>}
-          </section>
-
-          {/* Day details */}
-          <aside className="lg:sticky lg:top-6 lg:self-start">
-            <div className="overflow-hidden rounded-[24px] bg-white shadow-[0_1px_2px_rgba(34,34,34,0.04),0_12px_32px_-18px_rgba(34,34,34,0.18)]">
-              <div className="relative overflow-hidden bg-gradient-to-br from-[#FFB49E] to-[#FFE9E1] p-6">
-                <p className="text-sm font-medium text-ink-2">{format(selectedDay, "EEEE")}</p>
-                <p className="mt-1 flex items-baseline gap-2 font-display">
-                  <span className="text-6xl leading-none">{format(selectedDay, "d")}</span>
-                  <span className="text-xl">{format(selectedDay, "MMMM yyyy")}</span>
-                </p>
-                <p className="mt-2 text-sm text-ink-2">
-                  {dayPosts.length === 0
-                    ? "Nothing posted this day"
-                    : `${dayPosts.length} post${dayPosts.length > 1 ? "s" : ""} went live`}
+              <div className="leading-tight">
+                <h1 className="font-display text-[1.9rem] leading-none tracking-[-0.03em] text-ink sm:text-[2.3rem]">
+                  {format(month, "MMMM")}{" "}
+                  <span className="text-coral-text">{format(month, "yyyy")}</span>
+                </h1>
+                <p className="mt-1 text-[13px] text-slate">
+                  {scopedSlug && scoped ? `${scoped.name} · ` : ""}
+                  {monthPosts.length} posted this month
                 </p>
               </div>
-              <ul className="max-h-[70vh] space-y-2 overflow-y-auto p-3">
-                {dayPosts.length === 0 && (
-                  <li className="rounded-[16px] bg-canvas p-6 text-center text-sm text-muted-foreground">
-                    Pick a day with a dot or thumbnail to see its posted content.
-                  </li>
+              <button
+                onClick={() => {
+                  setMonth(startOfMonth(new Date()));
+                  setSelectedDay(new Date());
+                }}
+                className="ml-1 h-10 rounded-full bg-coral-strong px-4 text-[14px] font-semibold text-white transition-colors hover:bg-coral-hover"
+              >
+                Today
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {scopedSlug ? (
+                <Link
+                  to="/admin/companies/$slug"
+                  params={{ slug: scopedSlug }}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#E4E2DD] bg-white px-4 text-[14px] text-ink transition-colors hover:border-ink/30"
+                >
+                  <ChevronLeft className="h-4 w-4" /> {scoped?.name ?? "Client"}
+                </Link>
+              ) : (
+                <label className="relative">
+                  <span className="sr-only">Client</span>
+                  <select
+                    value={companyId}
+                    onChange={(e) => setCompanyId(e.target.value)}
+                    className="h-10 appearance-none rounded-full border border-[#E4E2DD] bg-white pl-4 pr-9 text-[14px] text-ink outline-none focus:border-ink"
+                  >
+                    <option value="all">All clients</option>
+                    {companies.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-2" />
+                </label>
+              )}
+              <button
+                onClick={() => setPanel((v) => !v)}
+                aria-pressed={panel}
+                className={cn(
+                  "inline-flex h-10 items-center gap-2 rounded-full px-4 text-[14px] font-medium transition-colors",
+                  panel ? "bg-ink text-white" : "border border-[#E4E2DD] bg-white text-ink hover:border-ink/30",
                 )}
-                {dayPosts.map((p) => {
-                  const c = companyById.get(p.company_id);
+              >
+                <PanelRight className="h-4 w-4" /> Day details
+              </button>
+            </div>
+          </div>
+
+          {/* Platform filter */}
+          <div
+            role="group"
+            aria-label="Platform"
+            className="-mx-1 mt-4 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]"
+          >
+            <button
+              aria-pressed={platform === "all"}
+              onClick={() => setPlatform("all")}
+              className={chip(platform === "all")}
+            >
+              All
+              <span className={count(platform === "all")}>{monthPosts.length}</span>
+            </button>
+            {PLATFORMS.map((pf) => {
+              const n = monthPostsAll.filter((p) => p.platform === pf.id).length;
+              return (
+                <button
+                  key={pf.id}
+                  aria-pressed={platform === pf.id}
+                  onClick={() => setPlatform(platform === pf.id ? "all" : pf.id)}
+                  className={chip(platform === pf.id)}
+                >
+                  <PlatformIcon platform={pf.id} className="h-4 w-4" />
+                  {pf.label}
+                  <span className={count(platform === pf.id)}>{n}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div
+            className={cn(
+              "mt-4 grid grid-cols-1 gap-5",
+              panel && "xl:grid-cols-[minmax(0,1fr)_340px]",
+            )}
+          >
+            {/* Month grid */}
+            <section className="min-w-0 overflow-hidden rounded-[20px] border border-[#ECEBE7] bg-white">
+              <div className="grid grid-cols-7 border-b border-[#ECEBE7] bg-[#FCFCFB]">
+                {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
+                  <div key={d} className="px-2 py-2.5 text-center text-[12px] font-semibold text-slate sm:px-3 sm:text-left">
+                    {d}
+                  </div>
+                ))}
+              </div>
+              <div
+                className="grid grid-cols-7 lg:h-[max(640px,calc(100vh-300px))]"
+                style={{ gridTemplateRows: `repeat(${weeks}, minmax(0, 1fr))` }}
+              >
+                {days.map((day, i) => {
+                  const list = byDay.get(dayKey(day)) ?? [];
                   return (
-                    <li
-                      key={p.id}
-                      className="flex gap-3 rounded-[18px] bg-canvas p-3 transition-colors hover:bg-[#F1EFEA]"
+                    <DayCell
+                      key={day.toISOString()}
+                      day={day}
+                      active={isSameDay(day, selectedDay)}
+                      inMonth={isSameMonth(day, month)}
+                      edgeRight={i % 7 === 6}
+                      edgeBottom={i >= days.length - 7}
+                      onSelect={() => {
+                        setSelectedDay(day);
+                        setPanel(true);
+                      }}
                     >
-                      <DragHandle dragId={`card:${p.id}`} className="h-20 w-20 shrink-0">
-                        <div className="relative h-20 w-20 overflow-hidden rounded-[14px] bg-white shadow-[0_4px_10px_-4px_rgba(34,34,34,0.35)]">
-                          <Media post={p} className="h-full w-full object-cover" />
-                          {(p.post_type === "reel" || p.media_type === "video") && (
-                            <Play className="absolute right-1 top-1 h-3 w-3 fill-white text-white drop-shadow" />
-                          )}
-                          <GripVertical className="absolute bottom-1 left-1 h-3.5 w-3.5 text-white drop-shadow" />
-                        </div>
-                      </DragHandle>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5 text-xs">
-                          <span
-                            className="h-2.5 w-2.5 rounded-full"
-                            style={{ background: c?.accent_color || "#0d0d0d" }}
-                          />
-                          <span className="truncate font-medium">{c?.name ?? "Company"}</span>
-                        </div>
-                        <p className="mt-0.5 flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-muted-foreground">
-                          <span
-                            className={`h-1.5 w-1.5 rounded-full ${PLATFORM_DOT[p.platform]}`}
-                          />
-                          {p.platform} · {p.post_type}
-                        </p>
-                        <p className="mt-1 text-xs text-coral-text">
-                          {formatPostedAt(p.posted_at)}
-                          <span className="text-muted-foreground"> · {postedAgo(p.posted_at)}</span>
-                        </p>
-                        {p.caption && (
-                          <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
-                            {p.caption}
-                          </p>
+                      <span
+                        className={cn(
+                          "inline-flex h-7 min-w-7 items-center justify-center self-start rounded-full px-1 text-[13px] tabular-nums",
+                          isToday(day) ? "bg-coral-strong font-semibold text-white" : "font-medium",
                         )}
-                        <div className="mt-2 flex flex-wrap items-center gap-3 text-xs">
-                          {p.post_url ? (
-                            <a
-                              href={p.post_url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-coral-text hover:underline"
-                            >
-                              Open live post <ExternalLink className="h-3 w-3" />
-                            </a>
-                          ) : (
-                            <span className="text-muted-foreground">No link saved</span>
-                          )}
-                          {c && (
-                            <Link
-                              to="/admin/companies/$slug"
-                              params={{ slug: c.slug }}
-                              className="text-muted-foreground hover:text-foreground"
-                            >
-                              Manage →
-                            </Link>
-                          )}
-                        </div>
-                      </div>
-                    </li>
+                      >
+                        {format(day, "d")}
+                      </span>
+                      {list.length > 0 && (
+                        <>
+                          {/* phones: dots */}
+                          <span className="mt-1 flex flex-wrap gap-0.5 px-1 sm:hidden">
+                            {list.slice(0, 6).map((p) => (
+                              <span
+                                key={p.id}
+                                className={`h-1.5 w-1.5 rounded-full ${PLATFORM_DOT[p.platform]}`}
+                              />
+                            ))}
+                          </span>
+                          {/* desktop: draggable post chips */}
+                          <span className="mt-1 hidden min-h-0 flex-col gap-1 sm:flex">
+                            {list.slice(0, 3).map((p) => (
+                              <DragHandle key={p.id} dragId={`cell:${p.id}`} className="block">
+                                <span className="flex items-center gap-1.5 rounded-[10px] bg-canvas p-1 pr-2 text-[12px] text-ink transition-colors hover:bg-coral-soft">
+                                  <span className="relative h-6 w-6 shrink-0 overflow-hidden rounded-[7px] bg-white">
+                                    <Media post={p} className="h-full w-full object-cover" />
+                                  </span>
+                                  <PlatformIcon platform={p.platform} className="h-3 w-3 shrink-0" />
+                                  <span className="shrink-0 tabular-nums text-slate">
+                                    {format(new Date(p.posted_at), "HH:mm")}
+                                  </span>
+                                  <span className="min-w-0 truncate font-medium">
+                                    {companyById.get(p.company_id)?.name ?? ""}
+                                  </span>
+                                </span>
+                              </DragHandle>
+                            ))}
+                            {list.length > 3 && (
+                              <span className="px-1.5 text-[12px] font-semibold text-coral-text">
+                                +{list.length - 3} more
+                              </span>
+                            )}
+                          </span>
+                        </>
+                      )}
+                    </DayCell>
                   );
                 })}
-              </ul>
-            </div>
-          </aside>
+              </div>
+            </section>
+
+            {/* Day details */}
+            {panel && (
+              <aside className="xl:sticky xl:top-6 xl:self-start">
+                <div className="overflow-hidden rounded-[20px] border border-[#ECEBE7] bg-white">
+                  <div className="flex items-start justify-between gap-3 bg-[#FFE3D8] p-5">
+                    <div>
+                      <p className="text-[13px] font-medium text-ink-2">{format(selectedDay, "EEEE")}</p>
+                      <p className="mt-1 flex items-baseline gap-2 font-display text-ink">
+                        <span className="text-[3.2rem] leading-none">{format(selectedDay, "d")}</span>
+                        <span className="text-[1.1rem]">{format(selectedDay, "MMMM yyyy")}</span>
+                      </p>
+                      <p className="mt-2 text-[13px] text-ink-2">
+                        {dayPosts.length === 0
+                          ? "Nothing posted this day"
+                          : `${dayPosts.length} post${dayPosts.length > 1 ? "s" : ""} went live`}
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => setPanel(false)}
+                      aria-label="Hide day details"
+                      className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/70 text-ink-2 transition-colors hover:bg-white hover:text-ink"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <ul className="max-h-[calc(100vh-320px)] space-y-2 overflow-y-auto p-3">
+                    {dayPosts.length === 0 && (
+                      <li className="rounded-[16px] bg-canvas p-6 text-center text-[13px] text-slate">
+                        Pick a day with posts to see what went live.
+                      </li>
+                    )}
+                    {dayPosts.map((p) => {
+                      const c = companyById.get(p.company_id);
+                      return (
+                        <li key={p.id} className="flex gap-3 rounded-[16px] bg-canvas p-2.5">
+                          <DragHandle dragId={`card:${p.id}`} className="h-[72px] w-[72px] shrink-0">
+                            <div className="relative h-[72px] w-[72px] overflow-hidden rounded-[12px] bg-white">
+                              <Media post={p} className="h-full w-full object-cover" />
+                              {(p.post_type === "reel" || p.media_type === "video") && (
+                                <Play className="absolute right-1 top-1 h-3 w-3 fill-white text-white drop-shadow" />
+                              )}
+                              <GripVertical className="absolute bottom-1 left-1 h-3.5 w-3.5 text-white drop-shadow" />
+                            </div>
+                          </DragHandle>
+                          <div className="min-w-0 flex-1 py-0.5 leading-tight">
+                            <p className="truncate text-[14px] font-semibold text-ink">
+                              {c?.name ?? "Client"}
+                            </p>
+                            <p className="mt-1 flex items-center gap-1.5 text-[12px] capitalize text-slate">
+                              <PlatformIcon platform={p.platform} className="h-3 w-3" />
+                              {p.platform === "twitter" ? "X" : p.platform} · {p.post_type} ·{" "}
+                              {format(new Date(p.posted_at), "HH:mm")}
+                            </p>
+                            {p.caption && (
+                              <p className="mt-1 line-clamp-1 text-[12px] text-ink-2">{p.caption}</p>
+                            )}
+                            <div className="mt-2 flex items-center gap-1.5">
+                              {p.post_url ? (
+                                <a
+                                  href={p.post_url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex h-7 items-center gap-1 rounded-full bg-white px-2.5 text-[12px] font-semibold text-ink transition-colors hover:bg-coral-soft hover:text-coral-text"
+                                >
+                                  Live post <ExternalLink className="h-3 w-3" />
+                                </a>
+                              ) : (
+                                <span className="text-[12px] text-slate">No link saved</span>
+                              )}
+                              {c && (
+                                <Link
+                                  to="/admin/companies/$slug"
+                                  params={{ slug: c.slug }}
+                                  className="inline-flex h-7 items-center rounded-full bg-white px-2.5 text-[12px] font-semibold text-ink transition-colors hover:bg-ink hover:text-white"
+                                >
+                                  Manage
+                                </Link>
+                              )}
+                            </div>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              </aside>
+            )}
+          </div>
+          <p className="mt-3 text-[12px] text-slate">
+            {loading
+              ? "Loading…"
+              : "Drag a post onto another day to change its posted date. The time stays the same."}
+          </p>
         </div>
         <DragOverlay dropAnimation={null}>
           {dragging && (
@@ -444,16 +489,36 @@ function PostedCalendarPage() {
   );
 }
 
+const ROUND =
+  "grid h-10 w-10 place-items-center rounded-full border border-[#E4E2DD] bg-white text-ink transition-colors hover:bg-ink hover:text-white";
+
+function chip(on: boolean) {
+  return cn(
+    "inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-[14px] font-medium transition-colors duration-200",
+    on ? "bg-ink text-white" : "border border-[#E4E2DD] bg-white text-ink-2 hover:text-ink",
+  );
+}
+function count(on: boolean) {
+  return cn(
+    "min-w-5 rounded-full px-1.5 text-center text-[11px] tabular-nums",
+    on ? "bg-white/15 text-white" : "bg-canvas text-ink-2",
+  );
+}
+
 function DayCell({
   day,
   active,
   inMonth,
+  edgeRight,
+  edgeBottom,
   onSelect,
   children,
 }: {
   day: Date;
   active: boolean;
   inMonth: boolean;
+  edgeRight: boolean;
+  edgeBottom: boolean;
   onSelect: () => void;
   children: React.ReactNode;
 }) {
@@ -463,6 +528,8 @@ function DayCell({
       ref={setNodeRef}
       role="button"
       tabIndex={0}
+      aria-pressed={active}
+      aria-label={format(day, "EEEE d MMMM")}
       onClick={onSelect}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
@@ -470,15 +537,17 @@ function DayCell({
           onSelect();
         }
       }}
-      className={`relative flex min-h-[64px] cursor-pointer flex-col items-stretch gap-1 rounded-[14px] p-1 text-left transition-[background-color,box-shadow,transform] duration-200 sm:min-h-[104px] sm:p-1.5 ${
-        inMonth ? "bg-canvas" : "bg-canvas/40 text-muted-foreground/60"
-      } ${
+      className={cn(
+        "relative flex min-h-[72px] cursor-pointer flex-col overflow-hidden border-[#F0EFEB] p-1 text-left transition-colors duration-150 sm:min-h-[112px] sm:p-1.5",
+        !edgeRight && "border-r",
+        !edgeBottom && "border-b",
+        inMonth ? "bg-white text-ink" : "bg-[#FAFAF8] text-slate/60",
         isOver
-          ? "bg-coral-soft ring-2 ring-inset ring-coral"
+          ? "bg-coral-soft shadow-[inset_0_0_0_2px_#FF5A36]"
           : active
-            ? "bg-white shadow-[0_10px_24px_-14px_rgba(34,34,34,0.4)] ring-2 ring-inset ring-ink"
-            : "hover:bg-white hover:shadow-[0_10px_24px_-16px_rgba(34,34,34,0.35)]"
-      }`}
+            ? "bg-[#FFF6F2] shadow-[inset_0_0_0_2px_#222]"
+            : "hover:bg-[#FCFBFA]",
+      )}
     >
       {children}
     </div>
