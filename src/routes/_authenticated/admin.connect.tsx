@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { ClientDot, Dropdown } from "@/components/admin/Dropdown";
 import { pillClass, PillKnob } from "@/components/twino/split-cta";
-import { Plus, RotateCw, Search, Users } from "lucide-react";
+import { Plus, RotateCw, Users } from "lucide-react";
 import { EmptyState } from "@/components/admin/IconBox";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -94,7 +94,6 @@ function ConnectPage() {
   const [connectingStalled, setConnectingStalled] = useState(false);
   const [busyAccount, setBusyAccount] = useState<string | null>(null);
   const [busyPlatform, setBusyPlatform] = useState<Platform | null>(null);
-  const [clientQ, setClientQ] = useState("");
   const [allAccounts, setAllAccounts] = useState<{ company_id: string; platform: string; status: string }[]>([]);
   const [returnNotice, setReturnNotice] = useState<{
     kind: "info" | "error";
@@ -175,6 +174,11 @@ function ConnectPage() {
   useEffect(() => {
     void refreshAccounts(companyId);
   }, [companyId, refreshAccounts]);
+
+  // The sidebar's client sub-items link here with ?company=<id>.
+  useEffect(() => {
+    if (search.company) setCompanyId(search.company);
+  }, [search.company]);
 
   // Every client's accounts, for the "x of 5 connected" counts in the sub-panel.
   useEffect(() => {
@@ -419,74 +423,10 @@ function ConnectPage() {
             Create a client workspace before connecting social accounts.
           </EmptyState>
         ) : (
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-[290px_minmax(0,1fr)]">
-            {/* Client sub-panel */}
-            <aside className="hidden lg:sticky lg:top-6 lg:block lg:self-start">
-              <div className="rounded-[20px] border border-[#ECEBE7] bg-white p-2">
-                <div className="flex items-center justify-between px-3 pb-2 pt-2">
-                  <p className="text-[14px] font-semibold text-ink">Clients</p>
-                  <span className="text-[12px] tabular-nums text-slate">{companies.length}</span>
-                </div>
-                {companies.length > 6 && (
-                  <label className="relative mx-1 mb-2 block">
-                    <span className="sr-only">Search clients</span>
-                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate" />
-                    <input
-                      value={clientQ}
-                      onChange={(e) => setClientQ(e.target.value)}
-                      placeholder="Search clients"
-                      className="h-10 w-full rounded-[12px] bg-canvas pl-9 pr-3 text-[14px] outline-none placeholder:text-slate"
-                    />
-                  </label>
-                )}
-                <ul className="max-h-[calc(100vh-260px)] space-y-0.5 overflow-y-auto">
-                  {companies
-                    .filter((c) => c.name.toLowerCase().includes(clientQ.trim().toLowerCase()))
-                    .map((c) => {
-                      const on = c.id === companyId;
-                      const n = connectedBy.get(c.id) ?? 0;
-                      return (
-                        <li key={c.id}>
-                          <button
-                            type="button"
-                            aria-current={on ? "true" : undefined}
-                            onClick={() => setCompanyId(c.id)}
-                            className={`flex w-full items-center gap-3 rounded-[14px] px-2.5 py-2.5 text-left transition-colors ${
-                              on ? "bg-ink text-white" : "hover:bg-canvas"
-                            }`}
-                          >
-                            <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full bg-[#F1F0EC] text-[11px] font-bold uppercase text-ink">
-                              {c.profile_pic_url ? (
-                                <img src={c.profile_pic_url} alt="" className="h-full w-full object-cover" />
-                              ) : (
-                                c.name.slice(0, 2)
-                              )}
-                            </span>
-                            <span className="min-w-0 flex-1 leading-tight">
-                              <span className="block truncate text-[14px] font-medium">{c.name}</span>
-                              <span className="mt-1.5 flex items-center gap-2">
-                                <span className={`h-1 flex-1 overflow-hidden rounded-full ${on ? "bg-white/15" : "bg-canvas"}`}>
-                                  <span
-                                    className="block h-full rounded-full bg-coral transition-[width] duration-500"
-                                    style={{ width: `${(n / PLATFORMS.length) * 100}%` }}
-                                  />
-                                </span>
-                                <span className={`text-[11px] tabular-nums ${on ? "text-white/70" : "text-slate"}`}>
-                                  {n}/{PLATFORMS.length}
-                                </span>
-                              </span>
-                            </span>
-                          </button>
-                        </li>
-                      );
-                    })}
-                </ul>
-              </div>
-            </aside>
-
+          <div>
             <section className="min-w-0">
-              {/* phones: pick the client from a dropdown */}
-              <div className="mb-5 lg:hidden">
+              {/* Below xl the sidebar is a rail, so pick the client here */}
+              <div className="mb-5 max-w-md xl:hidden">
                 <Dropdown
                   label="Client"
                   variant="field"

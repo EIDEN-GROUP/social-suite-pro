@@ -80,6 +80,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const main = NAV.filter((n) => n.to !== "/admin/superadmins");
   const adminsOn = isActive("/admin/superadmins");
   const live = useLive(path);
+  const [connOpen, setConnOpen] = useState(false);
+  const connClient = useRouterState({
+    select: (st) => (st.location.search as { company?: string }).company,
+  });
 
   return (
     <div className="twino min-h-screen bg-[#F1F0EC] text-ink">
@@ -142,6 +146,69 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             const on = isActive(n.to, "exact" in n ? n.exact : false);
             const badge =
               n.to === "/admin/clients" ? live.waiting : n.to === "/admin/publishing" ? live.ready : 0;
+            if (n.to === "/admin/connect") {
+              const expanded = on || connOpen;
+              return (
+                <div key={n.to}>
+                  <div className="relative">
+                    <NavItem to={n.to} label={n.label} icon={n.icon} on={on} />
+                    {live.clients.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setConnOpen((v) => !v)}
+                        aria-expanded={expanded}
+                        aria-controls="connect-clients"
+                        aria-label={expanded ? "Hide clients" : "Show clients"}
+                        className="absolute right-1.5 top-1/2 hidden h-7 w-7 -translate-y-1/2 place-items-center rounded-full text-slate transition-colors hover:bg-canvas hover:text-ink xl:grid"
+                      >
+                        <ChevronDown
+                          className={cn("h-4 w-4 transition-transform duration-200", expanded && "rotate-180")}
+                        />
+                      </button>
+                    )}
+                  </div>
+                  <div
+                    id="connect-clients"
+                    className={cn(
+                      "hidden transition-[grid-template-rows] duration-300 ease-[cubic-bezier(.16,1,.3,1)] xl:grid",
+                      expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
+                    )}
+                  >
+                    <ul className="min-h-0 overflow-hidden">
+                      <li className="ml-[22px] mt-1 max-h-[260px] space-y-0.5 overflow-y-auto border-l border-[#E4E2DC] py-0.5 pl-2.5">
+                        {live.clients.map((c) => {
+                          const sel = on && (connClient ?? live.clients[0]?.id) === c.id;
+                          return (
+                            <Link
+                              key={c.id}
+                              to="/admin/connect"
+                              search={{ company: c.id } as never}
+                              tabIndex={expanded ? 0 : -1}
+                              aria-current={sel ? "page" : undefined}
+                              className={cn(
+                                "flex items-center gap-2 rounded-[10px] px-2 py-1.5 text-[13px] transition-colors",
+                                sel
+                                  ? "bg-white font-semibold text-ink shadow-[0_2px_8px_-4px_rgba(34,34,34,0.3)]"
+                                  : "text-ink-2 hover:bg-white/70 hover:text-ink",
+                              )}
+                            >
+                              <span className="grid h-5 w-5 shrink-0 place-items-center overflow-hidden rounded-full bg-ink text-[8px] font-bold uppercase text-white">
+                                {c.pic ? (
+                                  <img src={c.pic} alt="" className="h-full w-full object-cover" />
+                                ) : (
+                                  c.name.slice(0, 2)
+                                )}
+                              </span>
+                              <span className="min-w-0 flex-1 truncate">{c.name}</span>
+                            </Link>
+                          );
+                        })}
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              );
+            }
             return (
               <NavItem
                 key={n.to}
@@ -376,14 +443,15 @@ function useLive(path: string) {
     waiting: number;
     ready: number;
     top: { id: string; slug: string; name: string; pic: string | null; n: number }[];
-  }>({ loading: true, waiting: 0, ready: 0, top: [] });
+    clients: { id: string; slug: string; name: string; pic: string | null }[];
+  }>({ loading: true, waiting: 0, ready: 0, top: [], clients: [] });
   useEffect(() => {
     let alive = true;
     void (async () => {
       const [{ data: pend }, { count: ready }, { data: cs }] = await Promise.all([
         supabase.from("posts").select("company_id").eq("status", "pending").limit(5000),
         supabase.from("posts").select("id", { count: "exact", head: true }).eq("status", "approved"),
-        supabase.from("companies").select("id, slug, name, profile_pic_url"),
+        supabase.from("companies").select("id, slug, name, profile_pic_url").order("name"),
       ]);
       if (!alive) return;
       const per = new Map<string, number>();
@@ -394,7 +462,10 @@ function useLive(path: string) {
         .map((c) => ({ id: c.id, slug: c.slug, name: c.name, pic: c.profile_pic_url, n: per.get(c.id)! }))
         .sort((a, b) => b.n - a.n)
         .slice(0, 4);
-      setLive({ loading: false, waiting: pend?.length ?? 0, ready: ready ?? 0, top });
+      const clients = ((cs ?? []) as { id: string; slug: string; name: string; profile_pic_url: string | null }[]).map(
+        (c) => ({ id: c.id, slug: c.slug, name: c.name, pic: c.profile_pic_url }),
+      );
+      setLive({ loading: false, waiting: pend?.length ?? 0, ready: ready ?? 0, top, clients });
     })();
     return () => {
       alive = false;
