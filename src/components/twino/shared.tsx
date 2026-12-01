@@ -11,6 +11,8 @@ const files = import.meta.glob<string>("/src/assets/twino/img/*.webp", {
   import: "default",
 });
 const url = (name: string) => files[`/src/assets/twino/img/${name}.webp`];
+/** Public URL of a homepage photo crop, e.g. imgUrl("atlas-table-sq"). */
+export const imgUrl = url;
 
 export type Shot =
   | "atelier-portrait"
