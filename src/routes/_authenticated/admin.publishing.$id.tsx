@@ -133,7 +133,6 @@ function PublishingDetail() {
     }
   }
 
-  /*TMPDEMO*/ const __d = typeof window !== "undefined" ? (window as any).__TW_JOB__ : null;
   if (__d && !detail) {
     setDetail(__d);
     setLoading(false);
@@ -256,7 +255,12 @@ function PublishingDetail() {
               )}
 
               {/* timeline */}
-              <ol className="mt-6 grid gap-3 sm:grid-cols-3">
+              <ol
+                className={cn(
+                  "mt-6 grid gap-3",
+                  steps.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2",
+                )}
+              >
                 {steps.map((t, i) => (
                   <li key={t.label} className="relative">
                     {i < steps.length - 1 && (
@@ -358,7 +362,12 @@ function PublishingDetail() {
               ).map(([k, v]) => (
                 <div key={k} className="rounded-[16px] bg-canvas px-4 py-3">
                   <dt className="text-[12px] text-slate">{k}</dt>
-                  <dd className="mt-0.5 truncate text-[15px] font-medium capitalize text-ink">
+                  <dd
+                    className={cn(
+                      "mt-0.5 truncate text-[15px] font-medium text-ink",
+                      k === "Approval" && "capitalize",
+                    )}
+                  >
                     {v}
                   </dd>
                 </div>
