@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { StudioOverview, StudioRail, type CompanyStats } from "@/components/admin/StudioOverview";
+import { type CompanyStats } from "@/components/admin/StudioOverview";
+import { StudioDashboard } from "@/components/admin/StudioDashboard";
 import { pillClass, PillKnob } from "@/components/twino/split-cta";
 import { Plus } from "lucide-react";
 import { Building2 } from "lucide-react";
@@ -102,6 +103,8 @@ export function AdminHome({ view }: { view: "dashboard" | "clients" }) {
   }
   useEffect(() => {
     void load();
+    // "New client" in the sidebar links here with ?new=1
+    if (new URLSearchParams(window.location.search).get("new") === "1") setShowNew(true);
   }, []);
 
   async function createCompany(e: React.FormEvent) {
@@ -137,18 +140,13 @@ export function AdminHome({ view }: { view: "dashboard" | "clients" }) {
   });
 
   return (
-    <main className="min-h-screen bg-[#F7F6F3]">
+    <main className="min-h-full">
       <div
-        className={`mx-auto grid max-w-[1400px] grid-cols-1 gap-6 px-4 py-6 sm:px-6 lg:py-8 ${view === "dashboard" ? "xl:grid-cols-[minmax(0,1fr)_340px]" : ""}`}
+        className="mx-auto grid max-w-[1480px] grid-cols-1 gap-6 px-4 py-6 sm:px-6 lg:py-8"
       >
         <div className="min-w-0">
           {view === "dashboard" && (
-            <StudioOverview
-              name={me}
-              companies={companies}
-              stats={stats}
-              onNew={() => setShowNew(true)}
-            />
+            <StudioDashboard companies={companies} onNew={() => setShowNew(true)} />
           )}
           {view === "clients" && (
             <>
@@ -233,9 +231,6 @@ export function AdminHome({ view }: { view: "dashboard" | "clients" }) {
             </>
           )}
         </div>
-        {view === "dashboard" ? (
-          <StudioRail companies={companies} stats={stats} query={query} setQuery={setQuery} />
-        ) : null}
       </div>
 
       {showNew && (

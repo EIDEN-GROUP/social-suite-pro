@@ -1206,7 +1206,7 @@ div:has(> .tw-compare:focus-visible) {
    Studio panels: one restyle for every admin screen's page shell.
    ===================================================================== */
 .studio-page {
-  background: #f7f6f3;
+  background: transparent;
 }
 /* the old strip header becomes the page title row */
 .studio-page > .studio-head {

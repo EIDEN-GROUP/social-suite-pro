@@ -1,7 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   AtSign,
+  ChevronDown,
+  Plus,
+  Search,
   Building2,
   CalendarDays,
   LogOut,
@@ -15,8 +18,6 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { NotificationBell } from "@/components/NotificationBell";
 import { TwinoLogo, TwinoMark } from "@/components/twino/logo";
-import { ArtSlot } from "@/components/twino/art";
-import { pillClass, PillKnob } from "@/components/twino/split-cta";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -69,84 +70,63 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     navigate({ to: "/auth" });
   }
 
+  const main = NAV.filter((n) => n.to !== "/admin/superadmins");
+  const adminsOn = isActive("/admin/superadmins");
+
   return (
-    <div className="twino min-h-screen bg-[#F7F6F3] text-ink lg:pl-[72px] xl:pl-[248px]">
-      {/* Sidebar: icon rail on lg, full on xl */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[72px] flex-col overflow-y-auto border-r border-mist bg-white lg:flex xl:w-[248px]">
-        <Link
-          to="/admin"
-          className="flex h-16 shrink-0 items-center px-5 text-[22px] xl:px-6"
-          aria-label="Twino studio home"
-        >
+    <div className="twino min-h-screen bg-[#F1F0EC] text-ink">
+      {/* Desktop top bar */}
+      <header className="fixed inset-x-0 top-0 z-40 hidden h-16 items-center justify-between bg-[#F1F0EC] pl-5 pr-5 lg:flex xl:pl-7">
+        <Link to="/admin" className="text-[24px]" aria-label="Twino studio home">
           <span className="hidden xl:inline-flex">
             <TwinoLogo />
           </span>
           <TwinoMark className="h-8 w-8 xl:hidden" />
         </Link>
-        <nav aria-label="Studio" className="flex-1 space-y-1 px-3 py-4">
-          {NAV.map((n) => {
+        <div className="flex items-center gap-2">
+          <Link
+            to="/admin/clients"
+            aria-label="Search clients"
+            title="Search clients"
+            className="grid h-10 w-10 place-items-center rounded-full border border-[#E2E0DA] bg-white text-ink-2 transition-colors hover:text-ink"
+          >
+            <Search className="h-[18px] w-[18px]" />
+          </Link>
+          <span className="grid h-10 w-10 place-items-center rounded-full border border-[#E2E0DA] bg-white">
+            <NotificationBell />
+          </span>
+          <UserMenu who={who} onSignOut={signOut} />
+        </div>
+      </header>
+
+      {/* Sidebar: icon rail on lg, full on xl */}
+      <aside className="fixed bottom-0 left-0 top-16 z-30 hidden w-[72px] flex-col overflow-y-auto px-3 pb-4 pt-3 lg:flex xl:w-[248px] xl:px-5">
+        <Link
+          to="/admin/clients"
+          search={{ new: "1" } as never}
+          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-[12px] bg-coral-strong text-[15px] font-semibold text-white shadow-[0_10px_22px_-12px_rgba(212,61,26,0.8)] transition-[background-color,transform] hover:bg-coral-hover active:scale-[0.98]"
+          title="New client"
+        >
+          <Plus className="h-5 w-5" />
+          <span className="hidden xl:inline">New client</span>
+        </Link>
+        <nav aria-label="Studio" className="mt-6 flex-1 space-y-1.5">
+          {main.map((n) => {
             const on = isActive(n.to, "exact" in n ? n.exact : false);
-            return (
-              <Link
-                key={n.to}
-                to={n.to}
-                aria-current={on ? "page" : undefined}
-                title={n.label}
-                className={cn(
-                  "group flex h-11 items-center gap-3 rounded-[12px] px-3 text-[15px] font-medium transition-colors duration-150",
-                  on ? "bg-ink text-white" : "text-ink-2 hover:bg-canvas hover:text-ink",
-                )}
-              >
-                <n.icon
-                  className={cn(
-                    "h-5 w-5 shrink-0 transition-[color,transform] duration-200",
-                    on ? "text-coral" : "text-slate group-hover:-rotate-6 group-hover:text-ink",
-                  )}
-                  strokeWidth={2}
-                />
-                <span className="hidden xl:inline">{n.label}</span>
-              </Link>
-            );
+            return <NavItem key={n.to} to={n.to} label={n.label} icon={n.icon} on={on} />;
           })}
         </nav>
-        {/* promo: send a review link */}
-        <div className="mx-3 mb-3 hidden rounded-[20px] bg-canvas p-4 text-center xl:block">
-          <div className="mx-auto h-24 w-24 overflow-hidden rounded-[16px]">
-            <ArtSlot name="card-share" alt="" fallback={null} />
-          </div>
-          <p className="mt-3 text-[13px] leading-snug text-ink-2">
-            One link per client.
-            <br />
-            No accounts, no passwords.
-          </p>
-          <Link to="/admin/clients" className={pillClass("coral", "sm", "mt-3 w-full")}>
-            <span className="tw-pill-label relative whitespace-nowrap">Share a review</span>
-            <PillKnob tone="coral" size="sm" />
-          </Link>
-        </div>
-        <div className="space-y-1 border-t border-mist px-3 py-4">
-          <div className="flex h-11 items-center gap-3 px-1 xl:px-1.5">
-            <NotificationBell />
-            <span className="hidden text-[15px] text-ink-2 xl:inline">Notifications</span>
-          </div>
-          <div className="flex items-center gap-3 rounded-[16px] px-1.5 py-2 xl:bg-canvas xl:px-3">
-            <span className="hidden h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-coral-soft font-display text-sm font-bold text-coral-text xl:grid">
-              {who.charAt(0).toUpperCase()}
-            </span>
-            <div className="hidden min-w-0 flex-1 leading-tight xl:block">
-              <p className="text-[12px] text-slate">{greeting()}</p>
-              <p className="truncate text-[14px] font-semibold text-ink">{who}</p>
-            </div>
-            <button
-              type="button"
-              onClick={signOut}
-              title="Sign out"
-              aria-label="Sign out"
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-[12px] text-slate transition-colors hover:bg-white hover:text-ink"
-            >
-              <LogOut className="h-5 w-5" strokeWidth={2} />
-            </button>
-          </div>
+        <div className="space-y-1.5 pt-4">
+          <NavItem to="/admin/superadmins" label="Admins" icon={ShieldCheck} on={adminsOn} />
+          <button
+            type="button"
+            onClick={signOut}
+            title="Log out"
+            className="group flex h-11 w-full items-center gap-3 rounded-[12px] border border-transparent px-3 text-[15px] font-medium text-ink-2 transition-colors hover:bg-white/60 hover:text-ink"
+          >
+            <LogOut className="h-5 w-5 shrink-0" strokeWidth={2} />
+            <span className="hidden xl:inline">Log out</span>
+          </button>
         </div>
       </aside>
 
@@ -158,8 +138,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <NotificationBell />
       </header>
 
-      <div key={path} className="tw-page-in pb-20 lg:pb-0">
-        {children}
+      <div className="pb-20 lg:pb-4 lg:pl-[72px] lg:pr-4 lg:pt-16 xl:pl-[248px]">
+        <div
+          key={path}
+          className="tw-page-in min-h-[calc(100vh-56px)] bg-[#FAFAF8] lg:min-h-[calc(100vh-80px)] lg:rounded-[24px] lg:border lg:border-[#E4E2DC]"
+        >
+          {children}
+        </div>
       </div>
 
       {/* Phone/tablet bottom bar */}
@@ -221,6 +206,101 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             className="flex h-12 w-full items-center gap-3 rounded-[12px] px-3 text-[15px] text-ink hover:bg-canvas"
           >
             <LogOut className="h-5 w-5 text-slate" strokeWidth={2} /> Sign out
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function NavItem({
+  to,
+  label,
+  icon: Icon,
+  on,
+}: {
+  to: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+  on: boolean;
+}) {
+  return (
+    <Link
+      to={to}
+      aria-current={on ? "page" : undefined}
+      title={label}
+      className={cn(
+        "group flex h-11 items-center gap-3 rounded-[12px] border px-3 text-[15px] font-medium transition-colors duration-150",
+        on
+          ? "border-[#E2E0DA] bg-white text-ink shadow-[0_1px_2px_rgba(34,34,34,0.05)]"
+          : "border-transparent text-ink-2 hover:bg-white/60 hover:text-ink",
+      )}
+    >
+      <Icon
+        className={cn(
+          "h-5 w-5 shrink-0 transition-[color,transform] duration-200",
+          on ? "text-coral-strong" : "group-hover:-rotate-6",
+        )}
+        strokeWidth={2}
+      />
+      <span className="hidden xl:inline">{label}</span>
+    </Link>
+  );
+}
+
+function UserMenu({ who, onSignOut }: { who: string; onSignOut: () => void }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+  return (
+    <div ref={ref} className="relative ml-1">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        className="flex items-center gap-2.5 rounded-full py-1 pl-1 pr-2 transition-colors hover:bg-white/70"
+      >
+        <span className="grid h-9 w-9 place-items-center rounded-full bg-coral-soft font-display text-sm font-bold text-coral-text">
+          {who.charAt(0).toUpperCase()}
+        </span>
+        <span className="hidden text-left leading-tight sm:block">
+          <span className="block text-[14px] font-semibold text-ink">{who}</span>
+          <span className="block text-[12px] text-slate">Admin account</span>
+        </span>
+        <ChevronDown className={cn("h-4 w-4 text-ink-2 transition-transform", open && "rotate-180")} />
+      </button>
+      {open && (
+        <div
+          role="menu"
+          className="tw-menu absolute right-0 top-[calc(100%+8px)] w-52 rounded-[16px] border border-[#E4E2DC] bg-white p-1.5 shadow-[var(--shadow-floating)]"
+        >
+          <Link
+            to="/admin/superadmins"
+            role="menuitem"
+            className="flex h-10 items-center gap-2.5 rounded-[10px] px-3 text-[14px] text-ink hover:bg-canvas"
+          >
+            <ShieldCheck className="h-4 w-4 text-slate" /> Admins
+          </Link>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={onSignOut}
+            className="flex h-10 w-full items-center gap-2.5 rounded-[10px] px-3 text-[14px] text-ink hover:bg-canvas"
+          >
+            <LogOut className="h-4 w-4 text-slate" /> Log out
           </button>
         </div>
       )}
