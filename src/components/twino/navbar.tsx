@@ -63,10 +63,25 @@ const PRODUCT: Item[] = [
 ];
 
 const AUDIENCE = [
-  { label: "Creative agencies", icon: Users },
-  { label: "Social teams", icon: Layers },
-  { label: "Freelancers", icon: Monitor },
-  { label: "Clients", icon: User },
+  {
+    label: "Creative agencies",
+    icon: Users,
+    art: "menu-agencies",
+    line: "Every client in its own review room",
+  },
+  {
+    label: "Social teams",
+    icon: Layers,
+    art: "menu-teams",
+    line: "One sign-off across all your accounts",
+  },
+  {
+    label: "Freelancers",
+    icon: Monitor,
+    art: "menu-freelancers",
+    line: "Send one link, get a clear yes",
+  },
+  { label: "Clients", icon: User, art: "menu-clients", line: "Approve from your phone, no login" },
 ];
 
 type MenuId = "product" | "agencies" | null;
@@ -76,7 +91,6 @@ export function Navbar() {
   const [progress, setProgress] = useState(0);
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState<MenuId>(null);
-  const [preview, setPreview] = useState(0);
   const barRef = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLDivElement>(null);
   const [pill, setPill] = useState<{ x: number; w: number; on: boolean }>({
@@ -282,63 +296,34 @@ export function Navbar() {
           <div
             id="menu-product"
             onMouseEnter={() => openMenu("product")}
-            className="tw-menu absolute left-0 right-0 top-full z-10 mx-auto mt-2 hidden max-w-[880px] rounded-[24px] border border-mist bg-white p-3 shadow-[var(--shadow-floating)] lg:block"
+            className="tw-menu absolute left-1/2 top-full z-10 mt-2 hidden w-[620px] -translate-x-1/2 rounded-[24px] border border-mist bg-white p-3 shadow-[var(--shadow-floating)] lg:block"
           >
-            <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-3">
-              <ul className="grid grid-cols-1 gap-1">
-                {PRODUCT.map((it, k) => (
-                  <li key={it.label} className="tw-stagger" style={{ ["--i" as string]: k }}>
-                    <a
-                      href={it.href}
-                      onMouseEnter={() => setPreview(k)}
-                      onFocus={() => setPreview(k)}
-                      onClick={() => setMenu(null)}
-                      className={cn(
-                        "group flex items-center gap-4 rounded-[16px] p-3 transition-colors duration-150",
-                        preview === k ? "bg-canvas" : "hover:bg-canvas",
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          "grid h-11 w-11 shrink-0 place-items-center rounded-[12px] transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110",
-                          it.tint,
-                        )}
-                      >
-                        <it.icon className="h-5 w-5" strokeWidth={1.75} />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-[15px] font-semibold text-ink">{it.label}</span>
-                        <span className="block text-sm text-slate">{it.sub}</span>
-                      </span>
-                      <span
-                        aria-hidden
-                        className="text-ink opacity-0 transition-[opacity,transform] duration-200 group-hover:translate-x-0.5 group-hover:opacity-100"
-                      >
-                        →
-                      </span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-              <div className="relative overflow-hidden rounded-[18px] bg-[#EDE2D6]">
-                {PRODUCT.map((it, k) => (
-                  <div
-                    key={it.art}
-                    aria-hidden={preview !== k}
-                    className={cn(
-                      "absolute inset-0 transition-[opacity,transform] duration-500 ease-[cubic-bezier(.16,1,.3,1)]",
-                      preview === k ? "scale-100 opacity-100" : "scale-[1.06] opacity-0",
-                    )}
+            <p className="px-3 pb-2 pt-1.5 text-[14px] font-medium text-slate">
+              Everything a sign-off needs
+            </p>
+            <ul className="grid grid-cols-2 gap-1.5">
+              {PRODUCT.map((it, k) => (
+                <li key={it.label} className="tw-stagger" style={{ ["--i" as string]: k }}>
+                  <a
+                    href={it.href}
+                    onClick={() => setMenu(null)}
+                    className="group flex items-center gap-3 rounded-[18px] p-2 pr-3 transition-colors hover:bg-canvas"
                   >
-                    <ArtSlot name={it.art} alt="" fallback={null} />
-                  </div>
-                ))}
-                <div className="absolute inset-x-3 bottom-3 rounded-[12px] bg-white/90 px-3 py-2 text-sm backdrop-blur-sm">
-                  <span className="font-semibold text-ink">{PRODUCT[preview]!.label}</span>
-                  <span className="text-slate"> · {PRODUCT[preview]!.sub}</span>
-                </div>
-              </div>
-            </div>
+                    <span className="grid h-[72px] w-[72px] shrink-0 place-items-center overflow-hidden rounded-[16px] bg-[#EDE2D6] transition-transform duration-300 group-hover:-rotate-3 group-hover:scale-105">
+                      <ArtSlot
+                        name={it.art}
+                        alt=""
+                        fallback={<it.icon className="h-6 w-6 text-ink-2" strokeWidth={1.75} />}
+                      />
+                    </span>
+                    <span className="min-w-0 leading-tight">
+                      <span className="block text-[15px] font-semibold text-ink">{it.label}</span>
+                      <span className="mt-1 block text-[13px] text-slate">{it.sub}</span>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
           </div>
         )}
 
@@ -347,23 +332,30 @@ export function Navbar() {
           <div
             id="menu-agencies"
             onMouseEnter={() => openMenu("agencies")}
-            className="tw-menu absolute left-1/2 top-full z-10 mt-2 hidden w-[420px] -translate-x-1/2 rounded-[24px] border border-mist bg-white p-3 shadow-[var(--shadow-floating)] lg:block"
+            className="tw-menu absolute left-1/2 top-full z-10 mt-2 hidden w-[560px] -translate-x-1/2 rounded-[24px] border border-mist bg-white p-3 shadow-[var(--shadow-floating)] lg:block"
           >
-            <p className="px-3 pb-2 pt-1 font-heading text-[12px] font-bold uppercase tracking-[0.12em] text-slate">
+            <p className="px-3 pb-2 pt-1.5 text-[14px] font-medium text-slate">
               Made for the people who make the work
             </p>
-            <ul className="grid grid-cols-2 gap-1">
+            <ul className="grid grid-cols-2 gap-1.5">
               {AUDIENCE.map((a, k) => (
                 <li key={a.label} className="tw-stagger" style={{ ["--i" as string]: k }}>
                   <a
                     href="#features"
                     onClick={() => setMenu(null)}
-                    className="group flex items-center gap-3 rounded-[14px] p-3 text-[15px] font-medium text-ink transition-colors hover:bg-canvas"
+                    className="group flex items-center gap-3 rounded-[18px] p-2 pr-3 transition-colors hover:bg-canvas"
                   >
-                    <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-canvas transition-colors group-hover:bg-coral-soft group-hover:text-coral-text">
-                      <a.icon className="h-[18px] w-[18px]" strokeWidth={1.75} />
+                    <span className="grid h-[72px] w-[72px] shrink-0 place-items-center overflow-hidden rounded-[16px] bg-[#FBF7F3] transition-transform duration-300 group-hover:-rotate-3 group-hover:scale-105">
+                      <ArtSlot
+                        name={a.art}
+                        alt=""
+                        fallback={<a.icon className="h-6 w-6 text-ink-2" strokeWidth={1.75} />}
+                      />
                     </span>
-                    {a.label}
+                    <span className="min-w-0 leading-tight">
+                      <span className="block text-[15px] font-semibold text-ink">{a.label}</span>
+                      <span className="mt-1 block text-[13px] text-slate">{a.line}</span>
+                    </span>
                   </a>
                 </li>
               ))}
