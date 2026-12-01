@@ -1,6 +1,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { pillClass, PillKnob } from "@/components/twino/split-cta";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
+import { cn } from "@/lib/utils";
+import { IconBox } from "@/components/admin/IconBox";
+import { CountUp } from "@/components/admin/CountUp";
+import { PlatformIcon } from "@/components/social/PlatformBadge";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import type { Company, Post, Platform, PostType, Highlight } from "@/lib/types";
@@ -22,7 +26,29 @@ import { CSS } from "@dnd-kit/utilities";
 import { Media } from "@/components/Media";
 import { ClientSocialAccounts } from "@/components/social/ClientSocialAccounts";
 import { ClientAnalytics } from "@/components/analytics/ClientAnalytics";
-import { CalendarDays, Images, Play, Plus, Rocket, Trash2, Upload } from "lucide-react";
+import {
+  BarChart3,
+  CalendarDays,
+  Check,
+  CircleDashed,
+  ExternalLink,
+  GripVertical,
+  ImagePlus,
+  Images,
+  KeyRound,
+  LayoutGrid,
+  Link2,
+  Loader2,
+  Play,
+  Plus,
+  Rocket,
+  Send,
+  Trash2,
+  Upload,
+  UserRound,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin/companies/$slug")({
   validateSearch: (search: Record<string, unknown>): { tab?: "analytics" } => ({
@@ -69,6 +95,7 @@ function CompanyAdmin() {
   const [picBusy, setPicBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
+  const [dropOver, setDropOver] = useState(false);
   const [tab, setTab] = useState<"content" | "analytics">(
     search.tab === "analytics" ? "analytics" : "content",
   );
@@ -274,7 +301,19 @@ function CompanyAdmin() {
     navigate({ to: "/admin" });
   }
 
-  if (!company) return <div className="p-10 text-sm text-muted-foreground">Loading…</div>;
+  if (!company)
+    return (
+      <main className="studio-page min-h-screen" aria-busy="true">
+        <div className="studio-body mx-auto space-y-4 pt-7">
+          <div className="h-56 animate-pulse rounded-[28px] bg-white" />
+          <div className="h-12 w-64 animate-pulse rounded-full bg-white" />
+          <div className="grid gap-4 lg:grid-cols-[400px_1fr]">
+            <div className="h-[560px] animate-pulse rounded-[24px] bg-white" />
+            <div className="h-[560px] animate-pulse rounded-[24px] bg-white" />
+          </div>
+        </div>
+      </main>
+    );
 
   const counts = {
     pending: posts.filter((p) => p.status === "pending").length,
@@ -283,6 +322,7 @@ function CompanyAdmin() {
     posted: posts.filter((p) => p.status === "posted").length,
   };
   const view = posts.filter((p) => inGroup(p, viewFilter));
+  const platformLabel = PLATFORMS.find((p) => p.id === platform)?.label ?? platform;
   // Approved / posted posts open the "mark as posted" modal; everything else the full editor.
   const openPost = (p: Post) => {
     if (p.status === "approved" || p.status === "posted") setPostedFor(p);
@@ -290,337 +330,383 @@ function CompanyAdmin() {
   };
 
   return (
-    <main className="studio-page min-h-screen">
-      <header className="studio-head flex flex-wrap items-center justify-between gap-3 border-b editorial-rule px-6 py-4">
-        <div className="flex items-center gap-4">
-          <Link
-            to="/admin/clients"
-            className="text-xs uppercase tracking-widest text-muted-foreground hover:text-foreground"
-          >
-            ← Studio
-          </Link>
-          <div className="h-4 w-px bg-foreground/20" />
-          <span className="font-display text-xl">{company.name}</span>
-          <span className="rounded border editorial-rule px-2 py-0.5 text-[10px] uppercase tracking-widest text-muted-foreground">
-            /c/{company.slug}
-          </span>
-        </div>
-        <div className="flex items-center gap-2">
-          <Link
-            to="/admin/calendar"
-            search={{ company: company.slug }}
-            className="inline-flex items-center gap-1.5 rounded-sm border editorial-rule px-3 py-1.5 text-xs"
-          >
-            <CalendarDays className="h-3.5 w-3.5" /> Posted calendar
-          </Link>
-          <a
-            href={`/c/${company.slug}`}
-            target="_blank"
-            rel="noreferrer"
-            className="rounded-sm border editorial-rule px-3 py-1.5 text-xs"
-          >
-            Open client view ↗
-          </a>
-          <button
-            onClick={copyClientLink}
-            className="rounded-sm border editorial-rule px-3 py-1.5 text-xs"
-          >
-            Copy client link
-          </button>
-          <button
-            onClick={() => setConfirmDelete(true)}
-            className="rounded-sm border border-rose-300 px-3 py-1.5 text-xs text-rose-600 hover:bg-rose-50"
-          >
-            Delete
-          </button>
-        </div>
-      </header>
-
-      <div className="mx-auto max-w-7xl px-6 pt-6">
-        <div className="inline-flex border editorial-rule">
-          {(
-            [
-              ["content", "Content"],
-              ["analytics", "Analytics"],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              onClick={() => setTab(id)}
-              className={`px-4 py-2 text-xs uppercase tracking-widest ${tab === id ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"}`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {tab === "analytics" && (
-        <div className="mx-auto max-w-7xl px-6 py-8">
-          <ClientAnalytics company={company} />
-        </div>
-      )}
-
-      <div
-        className={
-          tab === "content"
-            ? "mx-auto grid max-w-7xl grid-cols-1 gap-8 px-6 py-8 lg:grid-cols-[380px_1fr]"
-            : "hidden"
-        }
-      >
-        {/* LEFT - live phone preview */}
-        <aside className="lg:sticky lg:top-6 lg:self-start">
-          <div className="rounded border editorial-rule p-4">
-            <p className="text-xs uppercase tracking-widest text-muted-foreground">Live preview</p>
-            <div className="mt-3">
-              <PhonePreview
-                platform={platform}
-                company={company}
-                posts={posts}
-                highlights={highlights}
-                onTap={openPost}
+    <main className="studio-page min-h-screen pb-16">
+      <div className="studio-body mx-auto space-y-6 pt-7">
+        {/* Client header card */}
+        <section className="relative overflow-hidden rounded-[28px] bg-white shadow-[var(--shadow-card)]">
+          <div className="relative h-28 overflow-hidden bg-gradient-to-r from-[#FFE4DA] via-[#FFD2C2] to-[#FDA788] sm:h-36">
+            {company.cover_url && (
+              <img src={company.cover_url} alt="" className="h-full w-full object-cover" />
+            )}
+          </div>
+          <div className="flex flex-col gap-5 px-5 pb-5 sm:px-7 lg:flex-row lg:items-end lg:justify-between">
+            <div className="flex items-end gap-4">
+              <span className="relative z-10 -mt-10 grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-full bg-ink text-xl font-bold uppercase text-white ring-4 ring-white sm:-mt-12 sm:h-24 sm:w-24">
+                {company.profile_pic_url ? (
+                  <img src={company.profile_pic_url} alt="" className="h-full w-full object-cover" />
+                ) : (
+                  company.name.slice(0, 2)
+                )}
+              </span>
+              <div className="min-w-0 pb-1">
+                <h1 className="truncate font-display text-[1.75rem] leading-tight tracking-[-0.03em] text-ink sm:text-[2.1rem]">
+                  {company.name}
+                </h1>
+                <p className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-slate">
+                  <span className="rounded-full bg-canvas px-2.5 py-0.5 font-mono text-[12px] text-ink-2">
+                    /c/{company.slug}
+                  </span>
+                  {company.category && <span>{company.category}</span>}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <button onClick={copyClientLink} className={pillClass("coral", "md", "flex-1 sm:flex-none")}>
+                <span className="tw-pill-label relative whitespace-nowrap">
+                  Copy <span className="hidden sm:inline">client </span>link
+                </span>
+                <PillKnob tone="coral" size="md" icon={Link2} />
+              </button>
+              <RoundAction
+                label="Open client view"
+                href={`/c/${company.slug}`}
+                icon={ExternalLink}
               />
+              <Link
+                to="/admin/calendar"
+                search={{ company: company.slug }}
+                aria-label="Posted calendar"
+                title="Posted calendar"
+                className={ROUND}
+              >
+                <CalendarDays className="h-[18px] w-[18px]" />
+              </Link>
+              <button
+                onClick={() => setConfirmDelete(true)}
+                aria-label="Delete client"
+                title="Delete client"
+                className={cn(ROUND, "hover:border-danger-ink/30 hover:bg-danger-soft hover:text-danger-ink")}
+              >
+                <Trash2 className="h-[18px] w-[18px]" />
+              </button>
             </div>
           </div>
-        </aside>
-
-        {/* RIGHT - content management */}
-        <section>
-          <div className="flex flex-wrap gap-1 border editorial-rule">
-            {PLATFORMS.map((p) => (
-              <button
-                key={p.id}
-                onClick={() => setPlatform(p.id)}
-                className={`px-3 py-1.5 text-xs uppercase tracking-widest ${platform === p.id ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"}`}
-              >
-                {p.label}
-              </button>
+          <div className="grid grid-cols-2 gap-px border-t border-mist bg-mist sm:grid-cols-4">
+            {(
+              [
+                ["pending", counts.pending, CircleDashed],
+                ["approved", counts.approved, Check],
+                ["rejected", counts.rejected, X],
+                ["posted", counts.posted, Send],
+              ] as const
+            ).map(([s, n, Icon]) => (
+              <div key={s} className="flex items-center gap-3 bg-white px-5 py-4 sm:px-7">
+                <span
+                  aria-hidden
+                  className={cn("grid h-9 w-9 place-items-center rounded-full", STATUS[s].chip)}
+                >
+                  <Icon className="h-4 w-4" strokeWidth={2.5} />
+                </span>
+                <div className="leading-tight">
+                  <p className="font-display text-2xl tabular-nums text-ink">
+                    <CountUp value={n} />
+                  </p>
+                  <p className="text-[12px] text-slate">
+                    {STATUS[s].label} on {platformLabel}
+                  </p>
+                </div>
+              </div>
             ))}
           </div>
+        </section>
 
-          <div className="mt-3 flex flex-wrap items-center gap-3 rounded border editorial-rule p-3">
-            <span className="text-xs uppercase tracking-widest text-muted-foreground">Add</span>
-            <div className="flex flex-wrap gap-1 border editorial-rule">
-              {POST_TYPES.map((t) => (
-                <button
-                  key={t.id}
-                  onClick={() => setAddType(t.id)}
-                  className={`px-3 py-1.5 text-xs uppercase tracking-widest ${addType === t.id ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"}`}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-            <label className={pillClass("ink", "sm", "ml-auto cursor-pointer")}>
-              <span className="tw-pill-label relative whitespace-nowrap">
-                <input
-                  type="file"
-                  multiple
-                  accept="image/*,video/*"
-                  className="hidden"
-                  onChange={(e) => e.target.files && uploadFiles(e.target.files)}
+        <Segmented
+          label="Workspace section"
+          value={tab}
+          onChange={setTab}
+          options={[
+            { id: "content", label: "Content", icon: LayoutGrid },
+            { id: "analytics", label: "Analytics", icon: BarChart3 },
+          ]}
+        />
+
+        {tab === "analytics" && <ClientAnalytics company={company} />}
+
+        <div
+          className={
+            tab === "content" ? "grid grid-cols-1 gap-6 lg:grid-cols-[400px_minmax(0,1fr)]" : "hidden"
+          }
+        >
+          {/* LEFT - live phone preview */}
+          <aside className="lg:sticky lg:top-6 lg:self-start">
+            <div className="rounded-[24px] bg-white p-5 shadow-[var(--shadow-card)]">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="grid h-9 w-9 place-items-center rounded-full bg-canvas">
+                    <PlatformIcon platform={platform} className="h-[18px] w-[18px]" />
+                  </span>
+                  <div className="leading-tight">
+                    <p className="text-[14px] font-semibold text-ink">Live preview</p>
+                    <p className="text-[12px] text-slate">What the client sees on {platformLabel}</p>
+                  </div>
+                </div>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-1 text-[11px] font-semibold text-success-ink">
+                  <span className="h-1.5 w-1.5 rounded-full bg-success" /> Synced
+                </span>
+              </div>
+              <div className="mt-4">
+                <PhonePreview
+                  platform={platform}
+                  company={company}
+                  posts={posts}
+                  highlights={highlights}
+                  onTap={openPost}
                 />
-                {uploading ? "Uploading…" : `+ Upload ${addType}`}
-              </span>
-              <PillKnob tone="ink" size="sm" icon={Upload} />
-            </label>
-            <p className="w-full text-[11px] text-muted-foreground">
-              {addType === "carousel"
-                ? "Select multiple files - they become one carousel (first = cover)."
-                : `Each file becomes a separate ${addType} on ${platform}. You can also drag tiles to reorder.`}{" "}
-              Images or videos, up to{" "}
-              <strong className="text-foreground">{MAX_UPLOAD_MB} MB</strong> each.
-            </p>
-          </div>
+              </div>
+              <p className="mt-3 text-center text-[12px] text-slate">Tap a post to open it.</p>
+            </div>
+          </aside>
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            {/* Separate Posts / Reels / Stories so they're never mixed */}
-            <div className="flex gap-1 border editorial-rule">
-              {VIEW_GROUPS.map((g) => {
-                const n = posts.filter((p) => inGroup(p, g.id)).length;
+          {/* RIGHT - content management */}
+          <section className="min-w-0 space-y-5">
+            <div
+              role="group"
+              aria-label="Platform"
+              className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]"
+            >
+              {PLATFORMS.map((p) => {
+                const on = platform === p.id;
                 return (
                   <button
-                    key={g.id}
-                    onClick={() => setViewFilter(g.id)}
-                    className={`px-3 py-1.5 text-xs uppercase tracking-widest ${viewFilter === g.id ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"}`}
+                    key={p.id}
+                    aria-pressed={on}
+                    onClick={() => setPlatform(p.id)}
+                    className={cn(
+                      "inline-flex h-11 shrink-0 items-center gap-2 rounded-full pl-1.5 pr-4 text-[14px] font-medium transition-[background-color,color,box-shadow] duration-200",
+                      on
+                        ? "bg-ink text-white shadow-[0_10px_24px_-12px_rgba(34,34,34,0.6)]"
+                        : "bg-white text-ink-2 shadow-[var(--shadow-card)] hover:text-ink",
+                    )}
                   >
-                    {g.label}
-                    <span className="ml-1 opacity-60">{n}</span>
+                    <span className="grid h-8 w-8 place-items-center rounded-full bg-white">
+                      <PlatformIcon platform={p.id} className="h-4 w-4" />
+                    </span>
+                    {p.label}
                   </button>
                 );
               })}
             </div>
-            <div className="flex gap-4 text-xs text-muted-foreground">
-              <span>
-                <strong className="text-foreground">{counts.pending}</strong> pending
-              </span>
-              <span>
-                <strong className="text-emerald-700">{counts.approved}</strong> approved
-              </span>
-              <span>
-                <strong className="text-rose-700">{counts.rejected}</strong> rejected
-              </span>
-              <span>
-                <strong className="text-sky-700">{counts.posted}</strong> posted
-              </span>
-            </div>
-          </div>
 
-          {view.length === 0 ? (
-            <p className="mt-10 py-10 text-center text-sm text-muted-foreground">
-              No {viewFilter} for {platform} yet. Pick{" "}
-              <strong className="text-foreground">{addType}</strong> above and upload.
-            </p>
-          ) : (
-            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-              <SortableContext items={view.map((p) => p.id)} strategy={rectSortingStrategy}>
-                <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-                  {view.map((p) => (
-                    <SortableTile key={p.id} post={p} onOpen={() => openPost(p)} />
-                  ))}
-                </div>
+            {/* Upload */}
+            <div className="rounded-[24px] bg-white p-5 shadow-[var(--shadow-card)]">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-[15px] font-semibold text-ink">Add to {platformLabel}</p>
+                <Segmented
+                  label="Type to add"
+                  value={addType}
+                  onChange={setAddType}
+                  options={POST_TYPES.map((t) => ({ id: t.id, label: t.label }))}
+                  small
+                />
+              </div>
+              <label
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  if (!dropOver) setDropOver(true);
+                }}
+                onDragLeave={() => setDropOver(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setDropOver(false);
+                  if (e.dataTransfer.files.length) void uploadFiles(e.dataTransfer.files);
+                }}
+                className={cn(
+                  "mt-4 flex cursor-pointer flex-col items-center gap-3 rounded-[20px] border-2 border-dashed px-6 py-8 text-center transition-colors duration-200 focus-within:border-coral sm:flex-row sm:text-left",
+                  dropOver
+                    ? "border-coral bg-coral-soft"
+                    : "border-mist bg-[#FAFAF8] hover:border-coral/50 hover:bg-cream",
+                  uploading && "pointer-events-none opacity-70",
+                )}
+              >
+                <input
+                  type="file"
+                  multiple
+                  accept="image/*,video/*"
+                  className="sr-only"
+                  disabled={uploading}
+                  onChange={(e) => {
+                    if (e.target.files) void uploadFiles(e.target.files);
+                    e.target.value = "";
+                  }}
+                />
+                <span
+                  aria-hidden
+                  className={cn(
+                    "grid h-14 w-14 shrink-0 place-items-center rounded-full bg-white text-coral-text shadow-[var(--shadow-card)] transition-transform duration-300",
+                    dropOver && "scale-110",
+                  )}
+                >
+                  {uploading ? (
+                    <Loader2 className="h-6 w-6 animate-spin" />
+                  ) : (
+                    <ImagePlus className="h-6 w-6" />
+                  )}
+                </span>
+                <span className="flex-1">
+                  <span className="block text-[15px] font-semibold text-ink">
+                    {uploading
+                      ? "Uploading…"
+                      : dropOver
+                        ? "Drop to upload"
+                        : addType === "carousel"
+                          ? "Drop files for one carousel, or browse"
+                          : `Drop ${addType}s here, or browse`}
+                  </span>
+                  <span className="mt-1 block text-[13px] text-slate">
+                    {addType === "carousel"
+                      ? "Several files become one carousel; the first is the cover."
+                      : `Each file becomes its own ${addType}.`}{" "}
+                    Images or videos, up to {MAX_UPLOAD_MB} MB each.
+                  </span>
+                </span>
+                <span className={pillClass("ink", "sm", "pointer-events-none")}>
+                  <span className="tw-pill-label relative whitespace-nowrap">Browse</span>
+                  <PillKnob tone="ink" size="sm" icon={Upload} />
+                </span>
+              </label>
+            </div>
+
+            {/* Grid */}
+            <div className="rounded-[24px] bg-white p-5 shadow-[var(--shadow-card)]">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <Segmented
+                  label="Show"
+                  value={viewFilter}
+                  onChange={setViewFilter}
+                  options={VIEW_GROUPS.map((g) => ({
+                    id: g.id,
+                    label: g.label,
+                    count: posts.filter((p) => inGroup(p, g.id)).length,
+                  }))}
+                />
                 {view.length > 1 && (
-                  <p className="mt-3 text-[11px] italic text-muted-foreground">
-                    Drag tiles to reorder within {viewFilter}.
+                  <p className="inline-flex items-center gap-1.5 text-[12px] text-slate">
+                    <GripVertical className="h-3.5 w-3.5" aria-hidden /> Drag tiles to reorder
                   </p>
                 )}
-              </SortableContext>
-            </DndContext>
-          )}
-          <div className="mt-8 grid gap-6 md:grid-cols-2">
-            <div className="rounded border editorial-rule p-4">
-              <p className="text-xs uppercase tracking-widest text-muted-foreground">
-                Client access
-              </p>
-              <div className="mt-3 space-y-2">
+              </div>
+
+              {view.length === 0 ? (
+                <div className="mt-5 flex flex-col items-center rounded-[20px] bg-canvas px-6 py-12 text-center">
+                  <IconBox icon={Images} tone="coral" size="lg" />
+                  <p className="mt-4 font-display text-xl text-ink">
+                    No {viewFilter} on {platformLabel} yet
+                  </p>
+                  <p className="mt-1 max-w-sm text-[13px] text-slate">
+                    Pick a type above and drop your files. They show up here and in the preview.
+                  </p>
+                </div>
+              ) : (
+                <DndContext
+                  sensors={sensors}
+                  collisionDetection={closestCenter}
+                  onDragEnd={onDragEnd}
+                >
+                  <SortableContext items={view.map((p) => p.id)} strategy={rectSortingStrategy}>
+                    <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+                      {view.map((p) => (
+                        <SortableTile key={p.id} post={p} onOpen={() => openPost(p)} />
+                      ))}
+                    </div>
+                  </SortableContext>
+                </DndContext>
+              )}
+            </div>
+
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-5 2xl:grid-cols-2">
+              <Panel icon={KeyRound} title="Client access">
                 <ProfileField
                   label="Client password"
                   value={company.client_password ?? ""}
                   onSave={(v) => saveCompany({ client_password: v })}
                 />
-                <p className="text-[11px] text-muted-foreground">
-                  Client visits <span className="font-mono">/c/{company.slug}</span> and enters this
-                  password.
+                <p className="mt-3 rounded-[14px] bg-canvas px-3.5 py-3 text-[13px] leading-snug text-ink-2">
+                  Your client opens <span className="font-mono text-ink">/c/{company.slug}</span>{" "}
+                  and enters this password. No account needed.
                 </p>
-              </div>
-            </div>
+              </Panel>
 
-            <div className="rounded border editorial-rule p-4">
-              <p className="text-xs uppercase tracking-widest text-muted-foreground">Profile</p>
-              <div className="mt-3 space-y-2">
-                <ProfileField
-                  label="Username"
-                  value={company.username ?? ""}
-                  onSave={(v) => saveCompany({ username: v })}
-                />
-                <ProfileField
-                  label="Category"
-                  value={company.category ?? ""}
-                  onSave={(v) => saveCompany({ category: v })}
-                />
-                <ProfileField
-                  label="Followers"
-                  value={company.followers ?? "0"}
-                  onSave={(v) => saveCompany({ followers: v })}
-                />
-                <ProfileField
-                  label="Following"
-                  value={String(company.following ?? 0)}
-                  onSave={(v) => saveCompany({ following: Number(v) || 0 })}
-                />
-                <ProfileField
-                  label="Link"
-                  value={company.link ?? ""}
-                  onSave={(v) => saveCompany({ link: v })}
-                />
-                <ProfileField
-                  label="Bio"
-                  value={company.bio ?? ""}
-                  multiline
-                  onSave={(v) => saveCompany({ bio: v })}
-                />
-                <div>
-                  <span className="text-xs uppercase tracking-widest text-muted-foreground">
-                    Logo / profile picture
-                  </span>
-                  <div className="mt-1 flex items-center gap-2">
-                    <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full bg-foreground/5 text-[10px] uppercase text-muted-foreground">
-                      {company.profile_pic_url ? (
-                        <img src={company.profile_pic_url} className="h-full w-full object-cover" />
-                      ) : (
-                        company.name.slice(0, 2)
-                      )}
-                    </span>
-                    <label className="cursor-pointer rounded-sm border editorial-rule px-2 py-1 text-[11px]">
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) => e.target.files?.[0] && uploadProfilePic(e.target.files[0])}
-                      />
-                      {picBusy ? "Uploading…" : company.profile_pic_url ? "Replace" : "Upload logo"}
-                    </label>
-                    {company.profile_pic_url && (
-                      <button
-                        onClick={() => saveCompany({ profile_pic_url: null })}
-                        className="text-[11px] text-muted-foreground hover:text-foreground"
-                      >
-                        Remove
-                      </button>
-                    )}
+              <Panel icon={UserRound} title="Profile" className="2xl:row-span-2">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <ProfileField
+                    label="Username"
+                    value={company.username ?? ""}
+                    onSave={(v) => saveCompany({ username: v })}
+                  />
+                  <ProfileField
+                    label="Category"
+                    value={company.category ?? ""}
+                    onSave={(v) => saveCompany({ category: v })}
+                  />
+                  <ProfileField
+                    label="Followers"
+                    value={company.followers ?? "0"}
+                    onSave={(v) => saveCompany({ followers: v })}
+                  />
+                  <ProfileField
+                    label="Following"
+                    value={String(company.following ?? 0)}
+                    onSave={(v) => saveCompany({ following: Number(v) || 0 })}
+                  />
+                  <div className="sm:col-span-2">
+                    <ProfileField
+                      label="Link"
+                      value={company.link ?? ""}
+                      onSave={(v) => saveCompany({ link: v })}
+                    />
                   </div>
-                  <p className="mt-1 text-[11px] text-muted-foreground">
-                    Upload a square image - shown as the avatar across every platform mockup.
-                  </p>
-                </div>
-                <div>
-                  <span className="text-xs uppercase tracking-widest text-muted-foreground">
-                    Cover / banner
-                  </span>
-                  <div className="mt-1 flex items-center gap-2">
-                    <span className="h-9 w-16 overflow-hidden rounded bg-foreground/5">
-                      {company.cover_url && (
-                        <img src={company.cover_url} className="h-full w-full object-cover" />
-                      )}
-                    </span>
-                    <label className="cursor-pointer rounded-sm border editorial-rule px-2 py-1 text-[11px]">
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) => e.target.files?.[0] && uploadCover(e.target.files[0])}
-                      />
-                      {coverBusy ? "Uploading…" : company.cover_url ? "Replace" : "Upload"}
-                    </label>
-                    {company.cover_url && (
-                      <button
-                        onClick={() => saveCompany({ cover_url: null })}
-                        className="text-[11px] text-muted-foreground hover:text-foreground"
-                      >
-                        Remove
-                      </button>
-                    )}
+                  <div className="sm:col-span-2">
+                    <ProfileField
+                      label="Bio"
+                      value={company.bio ?? ""}
+                      multiline
+                      onSave={(v) => saveCompany({ bio: v })}
+                    />
                   </div>
-                  <p className="mt-1 text-[11px] text-muted-foreground">
-                    Shown as the banner on Facebook, X &amp; LinkedIn pages.
-                  </p>
                 </div>
-              </div>
-            </div>
+                <div className="mt-5 space-y-3 border-t border-mist pt-5">
+                  <ImageRow
+                    title="Logo"
+                    help="Square image, used as the avatar on every platform."
+                    url={company.profile_pic_url}
+                    busy={picBusy}
+                    round
+                    onFile={uploadProfilePic}
+                    onRemove={() => saveCompany({ profile_pic_url: null })}
+                  />
+                  <ImageRow
+                    title="Cover"
+                    help="Banner on Facebook, X and LinkedIn pages."
+                    url={company.cover_url}
+                    busy={coverBusy}
+                    onFile={uploadCover}
+                    onRemove={() => saveCompany({ cover_url: null })}
+                  />
+                </div>
+              </Panel>
 
-            <div className="md:col-span-2">
               <HighlightsCard
                 company={company}
                 highlights={highlights}
                 onChanged={() => loadHighlights(company.id)}
               />
-            </div>
 
-            <div className="md:col-span-2">
-              <ClientSocialAccounts company={company} />
+              <div className="min-w-0 overflow-x-auto rounded-[24px] 2xl:col-span-2">
+                <ClientSocialAccounts company={company} />
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
+        </div>
       </div>
 
       {postedFor && (
@@ -649,37 +735,40 @@ function CompanyAdmin() {
 
       {confirmDelete && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4 backdrop-blur-[2px]"
           onClick={() => !deleteBusy && setConfirmDelete(false)}
         >
           <div
-            className="w-full max-w-md rounded bg-background p-6"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="del-title"
+            className="tw-page-in w-full max-w-md rounded-[28px] bg-white p-7 shadow-[var(--shadow-floating)]"
             onClick={(e) => e.stopPropagation()}
           >
-            <p className="text-xs uppercase tracking-widest text-rose-600">Danger zone</p>
-            <h2 className="mt-1 font-display text-3xl">Delete this company?</h2>
-            <p className="mt-3 text-sm text-muted-foreground">
-              This permanently removes <strong className="text-foreground">{company.name}</strong>{" "}
-              along with{" "}
-              <strong className="text-foreground">
-                all its posts, highlights and the client login
-              </strong>
-              . This cannot be undone.
+            <IconBox icon={Trash2} tone="danger" size="lg" />
+            <h2 id="del-title" className="mt-5 font-display text-[1.75rem] leading-tight text-ink">
+              Delete {company.name}?
+            </h2>
+            <p className="mt-2 text-[14px] leading-relaxed text-ink-2">
+              This removes <strong className="text-ink">all its posts, highlights and the client
+              login</strong>. It can&rsquo;t be undone.
             </p>
-            <div className="mt-6 flex gap-2">
+            <div className="mt-7 flex flex-col-reverse gap-2 sm:flex-row">
               <button
+                autoFocus
                 disabled={deleteBusy}
-                onClick={deleteCompany}
-                className="flex-1 rounded-sm bg-rose-600 py-2.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
+                onClick={() => setConfirmDelete(false)}
+                className="h-12 rounded-full bg-[#F0EEEA] px-6 text-[15px] font-semibold text-ink transition-colors hover:bg-mist"
               >
-                {deleteBusy ? "Deleting…" : "Delete company"}
+                Keep it
               </button>
               <button
                 disabled={deleteBusy}
-                onClick={() => setConfirmDelete(false)}
-                className="rounded-sm border editorial-rule px-4 py-2.5 text-sm"
+                onClick={deleteCompany}
+                className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-danger-ink px-6 text-[15px] font-semibold text-white transition-[background-color,transform] hover:bg-[#861830] active:scale-[0.97] disabled:opacity-60"
               >
-                Cancel
+                {deleteBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                {deleteBusy ? "Deleting…" : "Delete client"}
               </button>
             </div>
           </div>
@@ -689,42 +778,220 @@ function CompanyAdmin() {
   );
 }
 
+const ROUND =
+  "grid h-12 w-12 place-items-center rounded-full border border-mist bg-white text-ink-2 transition-[background-color,color,transform,border-color] duration-200 hover:-translate-y-0.5 hover:text-ink active:scale-95";
+
+function RoundAction({ label, href, icon: Icon }: { label: string; href: string; icon: LucideIcon }) {
+  return (
+    <a href={href} target="_blank" rel="noreferrer" aria-label={label} title={label} className={ROUND}>
+      <Icon className="h-[18px] w-[18px]" />
+    </a>
+  );
+}
+
+const STATUS: Record<string, { label: string; chip: string; ring: string }> = {
+  pending: { label: "Waiting", chip: "bg-pending-soft text-pending-ink", ring: "" },
+  approved: {
+    label: "Approved",
+    chip: "bg-success-soft text-success-ink",
+    ring: "ring-2 ring-success ring-offset-2",
+  },
+  rejected: {
+    label: "Rejected",
+    chip: "bg-danger-soft text-danger-ink",
+    ring: "ring-2 ring-danger-ink/70 ring-offset-2",
+  },
+  posted: {
+    label: "Posted",
+    chip: "bg-[#EAF0FC] text-[#2349A3]",
+    ring: "ring-2 ring-[#2349A3]/60 ring-offset-2",
+  },
+};
+const statusOf = (s: string) => STATUS[s] ?? STATUS.pending;
+
+function Segmented<T extends string>({
+  label,
+  value,
+  onChange,
+  options,
+  small = false,
+}: {
+  label: string;
+  value: T;
+  onChange: (v: T) => void;
+  options: { id: T; label: string; icon?: LucideIcon; count?: number }[];
+  small?: boolean;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="inline-flex max-w-full flex-wrap gap-1 rounded-full bg-[#EDEBE6] p-1"
+    >
+      {options.map((o) => {
+        const on = value === o.id;
+        const Icon = o.icon;
+        return (
+          <button
+            key={o.id}
+            aria-pressed={on}
+            onClick={() => onChange(o.id)}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-full font-medium transition-[background-color,color,box-shadow] duration-200",
+              small ? "h-8 px-3 text-[13px]" : "h-10 px-4 text-[14px]",
+              on
+                ? "bg-white text-ink shadow-[0_2px_10px_-3px_rgba(34,34,34,0.25)]"
+                : "text-ink-2 hover:text-ink",
+            )}
+          >
+            {Icon && <Icon className={cn("h-4 w-4", on && "text-coral-text")} aria-hidden />}
+            {o.label}
+            {o.count !== undefined && (
+              <span
+                className={cn(
+                  "min-w-5 rounded-full px-1.5 text-center text-[11px] tabular-nums",
+                  on ? "bg-coral-soft text-coral-text" : "bg-black/5",
+                )}
+              >
+                {o.count}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function Panel({
+  icon,
+  title,
+  className,
+  children,
+}: {
+  icon: LucideIcon;
+  title: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={cn("rounded-[24px] bg-white p-5 shadow-[var(--shadow-card)] sm:p-6", className)}>
+      <div className="mb-4 flex items-center gap-3">
+        <IconBox icon={icon} size="sm" />
+        <p className="text-[15px] font-semibold text-ink">{title}</p>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function ImageRow({
+  title,
+  help,
+  url,
+  busy,
+  round = false,
+  onFile,
+  onRemove,
+}: {
+  title: string;
+  help: string;
+  url: string | null | undefined;
+  busy: boolean;
+  round?: boolean;
+  onFile: (f: File) => void;
+  onRemove: () => void;
+}) {
+  return (
+    <div className="flex items-center gap-3">
+      <span
+        className={cn(
+          "grid shrink-0 place-items-center overflow-hidden bg-canvas text-slate",
+          round ? "h-12 w-12 rounded-full" : "h-12 w-20 rounded-[12px]",
+        )}
+      >
+        {url ? (
+          <img src={url} alt="" className="h-full w-full object-cover" />
+        ) : (
+          <ImagePlus className="h-4 w-4" aria-hidden />
+        )}
+      </span>
+      <div className="min-w-0 flex-1 leading-tight">
+        <p className="text-[13px] font-semibold text-ink">{title}</p>
+        <p className="text-[12px] text-slate">{help}</p>
+      </div>
+      <label className="inline-flex h-9 cursor-pointer items-center rounded-full bg-[#F0EEEA] px-4 text-[13px] font-semibold text-ink transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-ink hover:bg-mist">
+        <input
+          type="file"
+          accept="image/*"
+          className="sr-only"
+          onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])}
+        />
+        {busy ? "Uploading…" : url ? "Replace" : "Upload"}
+      </label>
+      {url && (
+        <button
+          onClick={onRemove}
+          aria-label={`Remove ${title.toLowerCase()}`}
+          className="grid h-9 w-9 place-items-center rounded-full text-slate transition-colors hover:bg-danger-soft hover:text-danger-ink"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      )}
+    </div>
+  );
+}
+
 function SortableTile({ post, onOpen }: { post: Post; onOpen: () => void }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: post.id,
   });
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    opacity: isDragging ? 0.5 : 1,
-  };
+  const st = statusOf(post.status);
   return (
     <button
       ref={setNodeRef}
-      style={style}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
       {...attributes}
       {...listeners}
+      draggable={false}
+      onDragStart={(e) => e.preventDefault()}
       onClick={onOpen}
-      className={`group relative aspect-square touch-none overflow-hidden rounded border editorial-rule bg-foreground/5 ${post.status === "approved" ? "ring-2 ring-emerald-500" : post.status === "rejected" ? "ring-2 ring-rose-500" : post.status === "posted" ? "ring-2 ring-sky-500" : ""}`}
+      className={cn(
+        "tw-drag group relative aspect-square touch-none overflow-hidden rounded-[18px] bg-canvas transition-[box-shadow,opacity] duration-200 hover:shadow-[0_18px_34px_-18px_rgba(34,34,34,0.55)]",
+        st.ring,
+        isDragging && "z-10 opacity-60 shadow-[0_24px_40px_-16px_rgba(212,61,26,0.55)]",
+      )}
     >
-      <Media post={post} className="h-full w-full object-cover" />
-      {(post.post_type === "reel" || post.media_type === "video") && (
-        <Play className="absolute right-1 top-1 h-3.5 w-3.5 fill-white text-white drop-shadow" />
-      )}
-      {post.post_type === "carousel" && (
-        <Images className="absolute right-1 top-1 h-3.5 w-3.5 text-white drop-shadow" />
-      )}
-      <span className="absolute bottom-1 right-1 rounded bg-background/90 px-1.5 py-0.5 text-[10px] uppercase tracking-widest">
-        {post.status}
-      </span>
-      {post.status === "approved" && (
-        <span className="absolute inset-x-0 bottom-0 hidden items-center justify-center gap-1 bg-sky-600/90 py-1 text-[10px] font-medium uppercase tracking-widest text-white group-hover:flex">
-          <Rocket className="h-3 w-3" /> Mark posted
-        </span>
-      )}
-      <span className="absolute left-1 top-1 rounded bg-background/90 px-1.5 py-0.5 text-[9px] uppercase tracking-widest text-muted-foreground">
+      <Media
+        post={post}
+        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+      />
+      <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold capitalize text-ink">
         {post.post_type}
       </span>
+      {(post.post_type === "reel" || post.media_type === "video") && (
+        <span className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-ink/60">
+          <Play className="h-3 w-3 fill-white text-white" />
+        </span>
+      )}
+      {post.post_type === "carousel" && (
+        <span className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-ink/60">
+          <Images className="h-3 w-3 text-white" />
+        </span>
+      )}
+      <span
+        className={cn(
+          "absolute bottom-2 left-2 rounded-full px-2 py-0.5 text-[11px] font-semibold",
+          st.chip,
+        )}
+      >
+        {st.label}
+      </span>
+      {post.status === "approved" && (
+        <span className="absolute inset-x-2 bottom-2 hidden h-8 items-center justify-center gap-1.5 rounded-full bg-ink text-[12px] font-semibold text-white group-hover:flex group-focus-visible:flex">
+          <Rocket className="h-3.5 w-3.5 text-coral" /> Mark posted
+        </span>
+      )}
     </button>
   );
 }
@@ -780,72 +1047,72 @@ function HighlightsCard({
   }
 
   return (
-    <div className="rounded border editorial-rule p-4">
-      <p className="text-xs uppercase tracking-widest text-muted-foreground">Highlights</p>
-      {highlights.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-3">
+    <Panel icon={CircleDashed} title="Highlights">
+      {highlights.length > 0 ? (
+        <div className="flex flex-wrap gap-4">
           {highlights.map((h) => (
-            <div key={h.id} className="flex w-14 flex-col items-center gap-1">
+            <div key={h.id} className="group flex w-16 flex-col items-center gap-1.5">
               <div className="relative">
-                <span className="grid h-12 w-12 place-items-center overflow-hidden rounded-full border editorial-rule bg-foreground/5">
+                <span className="grid h-14 w-14 place-items-center overflow-hidden rounded-full bg-canvas ring-2 ring-coral/40 ring-offset-2">
                   {h.image ? (
-                    <img src={h.image} className="h-full w-full object-cover" />
+                    <img src={h.image} alt="" className="h-full w-full object-cover" />
                   ) : (
-                    <span className="text-lg">{h.emoji || "○"}</span>
+                    <span className="text-xl">{h.emoji || "○"}</span>
                   )}
                 </span>
                 <button
                   onClick={() => remove(h.id)}
-                  className="absolute -right-1 -top-1 rounded-full bg-background p-0.5 shadow"
+                  aria-label={`Remove ${h.label || "highlight"}`}
+                  className="absolute -right-1.5 -top-1.5 grid h-6 w-6 place-items-center rounded-full bg-white text-slate shadow-[var(--shadow-card)] transition-colors hover:bg-danger-soft hover:text-danger-ink"
                 >
-                  <Trash2 className="h-3 w-3" />
+                  <X className="h-3 w-3" />
                 </button>
               </div>
-              <span className="max-w-[56px] truncate text-[10px] text-muted-foreground">
-                {h.label}
-              </span>
+              <span className="max-w-[64px] truncate text-[11px] text-ink-2">{h.label}</span>
             </div>
           ))}
         </div>
+      ) : (
+        <p className="text-[13px] text-slate">
+          The round stories under the bio. Add one with an emoji or an image.
+        </p>
       )}
-      <div className="mt-4 space-y-2">
-        <div className="flex gap-2">
+      <div className="mt-5 flex flex-wrap gap-2">
+        <input
+          value={emoji}
+          onChange={(e) => setEmoji(e.target.value)}
+          placeholder="Emoji"
+          aria-label="Highlight emoji"
+          className={cn(FIELD, "w-20 text-center")}
+        />
+        <input
+          value={label}
+          onChange={(e) => setLabel(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && void add()}
+          placeholder="Label"
+          aria-label="Highlight label"
+          className={cn(FIELD, "min-w-0 flex-1")}
+        />
+        <label className="inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-full bg-[#F0EEEA] px-4 text-[13px] font-semibold text-ink transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-ink hover:bg-mist">
           <input
-            value={emoji}
-            onChange={(e) => setEmoji(e.target.value)}
-            placeholder="😎"
-            className="w-14 rounded border editorial-rule bg-transparent px-2 py-1.5 text-center text-sm"
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            onChange={(e) => e.target.files?.[0] && uploadAndAdd(e.target.files[0])}
           />
-          <input
-            value={label}
-            onChange={(e) => setLabel(e.target.value)}
-            placeholder="Label"
-            className="flex-1 rounded border editorial-rule bg-transparent px-2 py-1.5 text-sm"
-          />
-        </div>
-        <div className="flex gap-2">
-          <button
-            disabled={busy}
-            onClick={() => add()}
-            className={pillClass("ink", "sm", "flex-1")}
-          >
-            <span className="tw-pill-label relative whitespace-nowrap">Add</span>
-            <PillKnob tone="ink" size="sm" icon={Plus} />
-          </button>
-          <label className="cursor-pointer rounded-sm border editorial-rule px-3 py-1.5 text-xs">
-            <input
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => e.target.files?.[0] && uploadAndAdd(e.target.files[0])}
-            />
-            Image
-          </label>
-        </div>
+          <ImagePlus className="h-4 w-4" aria-hidden /> Image
+        </label>
+        <button disabled={busy} onClick={() => add()} className={pillClass("ink", "sm")}>
+          <span className="tw-pill-label relative whitespace-nowrap">Add</span>
+          <PillKnob tone="ink" size="sm" icon={Plus} busy={busy} />
+        </button>
       </div>
-    </div>
+    </Panel>
   );
 }
+
+const FIELD =
+  "h-11 rounded-[12px] border border-mist bg-[#FAFAF8] px-3.5 text-[14px] text-ink outline-none transition-[border-color,background-color,box-shadow] placeholder:text-slate focus:border-ink focus:bg-white focus:shadow-[0_0_0_4px_rgba(34,34,34,0.06)]";
 
 function ProfileField({
   label,
@@ -860,33 +1127,40 @@ function ProfileField({
 }) {
   const [v, setV] = useState(value);
   useEffect(() => setV(value), [value]);
+  const id = useId();
+  const dirty = v !== value;
   return (
     <div>
-      <div className="flex items-center justify-between">
-        <span className="text-xs uppercase tracking-widest text-muted-foreground">{label}</span>
-        {v !== value && (
+      <label htmlFor={id} className="mb-1.5 block text-[12px] font-medium text-ink-2">
+        {label}
+      </label>
+      <div className="relative">
+        {multiline ? (
+          <textarea
+            id={id}
+            value={v}
+            onChange={(e) => setV(e.target.value)}
+            rows={3}
+            className={cn(FIELD, "h-auto w-full resize-none py-2.5 pr-20")}
+          />
+        ) : (
+          <input
+            id={id}
+            value={v}
+            onChange={(e) => setV(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && dirty && onSave(v)}
+            className={cn(FIELD, "w-full", dirty && "pr-20")}
+          />
+        )}
+        {dirty && (
           <button
             onClick={() => onSave(v)}
-            className="text-[10px] uppercase tracking-widest text-foreground"
+            className="tw-page-in absolute right-1.5 top-1.5 inline-flex h-8 items-center gap-1 rounded-full bg-coral-strong px-3 text-[12px] font-semibold text-white transition-colors hover:bg-coral-hover"
           >
-            Save
+            <Check className="h-3.5 w-3.5" strokeWidth={3} /> Save
           </button>
         )}
       </div>
-      {multiline ? (
-        <textarea
-          value={v}
-          onChange={(e) => setV(e.target.value)}
-          rows={2}
-          className="mt-1 w-full rounded border editorial-rule bg-transparent p-2 text-sm"
-        />
-      ) : (
-        <input
-          value={v}
-          onChange={(e) => setV(e.target.value)}
-          className="mt-1 w-full border-b editorial-rule bg-transparent py-1.5 text-sm outline-none focus:border-foreground"
-        />
-      )}
     </div>
   );
 }
