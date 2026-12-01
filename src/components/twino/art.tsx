@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useInView, useReducedMotion } from "./shared";
 
-/* Generated Twino art (see the prompt list): drop files named hero-scene,
+/* Generated Twino art (see the prompt list): drop files named
    card-preview, card-feedback, card-approval, card-share, footer-scene into
    src/assets/twino/art as .webp. Until a file exists its slot shows a fallback. */
 const art = import.meta.glob<string>("/src/assets/twino/art/*.webp", {

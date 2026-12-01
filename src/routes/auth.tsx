@@ -103,7 +103,7 @@ function AuthPage() {
           name="login-scene"
           eager
           alt="Agency lead celebrating an approval at her laptop"
-          className="absolute inset-0 object-[72%_30%] lg:object-[70%_40%]"
+          className="absolute inset-0 object-[68%_35%] lg:object-[68%_45%]"
           fallback={<Hills className="absolute inset-0" />}
         />
         <div
