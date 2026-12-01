@@ -168,10 +168,10 @@ export function StudioDashboard({
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid grid-cols-1 gap-5 2xl:grid-cols-[minmax(0,1fr)_340px]">
         {/* main column */}
         <div className="min-w-0 space-y-5">
-          <div className="grid grid-cols-2 gap-3 lg:gap-4 xl:grid-cols-5 [&>*:last-child]:col-span-2 xl:[&>*:last-child]:col-span-1">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-6 lg:gap-4 xl:grid-cols-5 [&>*:last-child]:col-span-2 md:[&>*]:col-span-2 md:[&>*:nth-child(n+4)]:col-span-3 xl:[&>*]:!col-span-1">
             <Kpi
               label="Waiting for review"
               value={k.pending}
@@ -225,9 +225,9 @@ export function StudioDashboard({
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] 2xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)]">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] 2xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)]">
             <Promo onNew={onNew} />
-            <div className="grid grid-cols-2 gap-4 md:col-span-1 2xl:col-span-2">
+            <div className="grid grid-cols-2 gap-4 lg:col-span-1 2xl:col-span-2">
               {(["instagram", "facebook", "tiktok", "linkedin"] as const).map((p) => {
                 const list = rows.filter((r) => r.platform === p);
                 return (
@@ -249,7 +249,7 @@ export function StudioDashboard({
         </div>
 
         {/* right column */}
-        <div className="grid min-w-0 grid-cols-1 content-start gap-5 md:grid-cols-2 xl:grid-cols-1">
+        <div className="grid min-w-0 grid-cols-1 content-start gap-5 md:grid-cols-2 2xl:grid-cols-1">
           <CalendarCard rows={rows} byId={byId} />
           <div className="space-y-5">
             <ClientsCard companies={companies} rows={rows} in7={k.in7} />
@@ -315,7 +315,7 @@ function Kpi({
 
 function Promo({ onNew }: { onNew: () => void }) {
   return (
-    <div className="relative flex min-h-[260px] flex-col justify-end overflow-hidden rounded-[20px] bg-[#FFE3D8] p-5 2xl:row-span-2">
+    <div className="relative flex min-h-[260px] flex-col justify-end overflow-hidden rounded-[20px] bg-[#FFE3D8] p-5 2xl:row-span-2 md:min-h-[220px]">
       <div className="absolute -right-4 -top-4 h-[50%] w-[58%]">
         <ArtSlot
           name="platforms-hub"
