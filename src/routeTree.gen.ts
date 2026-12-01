@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as CSlugRouteImport } from './routes/c.$slug'
+import { Route as DemoStudioRouteImport } from './routes/demo.studio'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
 import { Route as AuthenticatedAdminCalendarRouteImport } from './routes/_authenticated/admin.calendar'
 import { Route as AuthenticatedAdminClientsRouteImport } from './routes/_authenticated/admin.clients'
@@ -49,6 +50,11 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
 const CSlugRoute = CSlugRouteImport.update({
   id: '/c/$slug',
   path: '/c/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DemoStudioRoute = DemoStudioRouteImport.update({
+  id: '/demo/studio',
+  path: '/demo/studio',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
@@ -126,6 +132,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/c/$slug': typeof CSlugRoute
+  '/demo/studio': typeof DemoStudioRoute
   '/admin/calendar': typeof AuthenticatedAdminCalendarRoute
   '/admin/clients': typeof AuthenticatedAdminClientsRoute
   '/admin/connect': typeof AuthenticatedAdminConnectRoute
@@ -143,6 +150,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/c/$slug': typeof CSlugRoute
+  '/demo/studio': typeof DemoStudioRoute
   '/admin/calendar': typeof AuthenticatedAdminCalendarRoute
   '/admin/clients': typeof AuthenticatedAdminClientsRoute
   '/admin/connect': typeof AuthenticatedAdminConnectRoute
@@ -163,6 +171,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/c/$slug': typeof CSlugRoute
+  '/demo/studio': typeof DemoStudioRoute
   '/_authenticated/admin/calendar': typeof AuthenticatedAdminCalendarRoute
   '/_authenticated/admin/clients': typeof AuthenticatedAdminClientsRoute
   '/_authenticated/admin/connect': typeof AuthenticatedAdminConnectRoute
@@ -183,6 +192,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/admin'
     | '/c/$slug'
+    | '/demo/studio'
     | '/admin/calendar'
     | '/admin/clients'
     | '/admin/connect'
@@ -200,6 +210,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/c/$slug'
+    | '/demo/studio'
     | '/admin/calendar'
     | '/admin/clients'
     | '/admin/connect'
@@ -219,6 +230,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/_authenticated/admin'
     | '/c/$slug'
+    | '/demo/studio'
     | '/_authenticated/admin/calendar'
     | '/_authenticated/admin/clients'
     | '/_authenticated/admin/connect'
@@ -238,6 +250,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   CSlugRoute: typeof CSlugRoute
+  DemoStudioRoute: typeof DemoStudioRoute
   ApiComposioWebhookRoute: typeof ApiComposioWebhookRoute
   ApiCronPublishRoute: typeof ApiCronPublishRoute
 }
@@ -277,6 +290,13 @@ declare module '@tanstack/react-router' {
       path: '/c/$slug'
       fullPath: '/c/$slug'
       preLoaderRoute: typeof CSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/demo/studio': {
+      id: '/demo/studio'
+      path: '/demo/studio'
+      fullPath: '/demo/studio'
+      preLoaderRoute: typeof DemoStudioRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin/': {
@@ -412,6 +432,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   CSlugRoute: CSlugRoute,
+  DemoStudioRoute: DemoStudioRoute,
   ApiComposioWebhookRoute: ApiComposioWebhookRoute,
   ApiCronPublishRoute: ApiCronPublishRoute,
 }

@@ -59,10 +59,11 @@ const shortDate = (iso: string) =>
 const time = (iso: string) =>
   new Date(iso).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
 
-function useRows() {
-  const [rows, setRows] = useState<Row[]>([]);
-  const [loading, setLoading] = useState(true);
+function useRows(demo?: Row[]) {
+  const [rows, setRows] = useState<Row[]>(demo ?? []);
+  const [loading, setLoading] = useState(!demo);
   useEffect(() => {
+    if (demo) return;
     let alive = true;
     void (async () => {
       const all: Row[] = [];
@@ -91,14 +92,19 @@ function useRows() {
 
 /* ------------------------------------------------------------------ page */
 
+export type DashboardRow = Row;
+
 export function StudioDashboard({
   companies,
   onNew,
+  demoRows,
 }: {
   companies: Company[];
   onNew: () => void;
+  /** Homepage demo: render with these rows instead of loading from the database. */
+  demoRows?: Row[];
 }) {
-  const { rows, loading } = useRows();
+  const { rows, loading } = useRows(demoRows);
   const byId = useMemo(() => new Map(companies.map((c) => [c.id, c])), [companies]);
 
   const k = useMemo(() => {
