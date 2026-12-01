@@ -65,8 +65,28 @@ const CAPTIONS = [
   "Last call for the summer edition.",
   "Customer story: Salma's first pair.",
 ];
-const TYPES: Post["post_type"][] = ["carousel", "post", "reel", "post", "story", "reel", "post", "carousel", "post"];
-const START: Status[] = ["pending", "approved", "pending", "posted", "pending", "rejected", "approved", "pending", "posted"];
+const TYPES: Post["post_type"][] = [
+  "carousel",
+  "post",
+  "reel",
+  "post",
+  "story",
+  "reel",
+  "post",
+  "carousel",
+  "post",
+];
+const START: Status[] = [
+  "pending",
+  "approved",
+  "pending",
+  "posted",
+  "pending",
+  "rejected",
+  "approved",
+  "pending",
+  "posted",
+];
 
 function seedPosts(): Post[] {
   const out: Post[] = [];
@@ -117,7 +137,8 @@ export function Workspace() {
 
   const pf = toApp(tab);
   const list = useMemo(() => posts.filter((p) => p.platform === pf), [posts, pf]);
-  const selected = list.find((p) => p.id === selectedId) ?? list.find((p) => p.status === "pending") ?? list[0]!;
+  const selected =
+    list.find((p) => p.id === selectedId) ?? list.find((p) => p.status === "pending") ?? list[0]!;
   const idx = list.findIndex((p) => p.id === selected.id);
   const reviewed = posts.filter((p) => p.status !== "pending").length;
   const waiting = list.filter((p) => p.status === "pending").length;
@@ -151,7 +172,9 @@ export function Workspace() {
   }, [tab]);
 
   function setStatus(id: string, status: Status, comment: string | null) {
-    setPosts((all) => all.map((p) => (p.id === id ? { ...p, status, client_comment: comment } : p)));
+    setPosts((all) =>
+      all.map((p) => (p.id === id ? { ...p, status, client_comment: comment } : p)),
+    );
   }
   function decide(status: "approved" | "rejected") {
     if (status === "rejected" && !note.trim()) {
@@ -236,7 +259,6 @@ export function Workspace() {
           data-reveal="up"
           className="relative mt-8 rounded-[28px] bg-coral-soft p-2 sm:p-6 lg:p-10"
         >
-
           {/* Browser window around the real room */}
           <div className="overflow-hidden rounded-[22px] border border-mist bg-white shadow-[var(--shadow-floating)]">
             <div className="flex h-11 items-center gap-3 border-b border-[#F0EFEB] bg-[#FCFCFB] px-4">
@@ -251,7 +273,11 @@ export function Workspace() {
               <div className="flex min-w-0 items-center gap-2.5">
                 <span className="h-9 w-9 shrink-0 overflow-hidden rounded-full ring-2 ring-coral/40 ring-offset-2">
                   {COMPANY.profile_pic_url && (
-                    <img src={COMPANY.profile_pic_url} alt="" className="h-full w-full object-cover" />
+                    <img
+                      src={COMPANY.profile_pic_url}
+                      alt=""
+                      className="h-full w-full object-cover"
+                    />
                   )}
                 </span>
                 <div className="min-w-0 text-left leading-tight">
@@ -280,7 +306,10 @@ export function Workspace() {
                 </div>
               </div>
               <div className="flex items-center gap-1.5">
-                <span aria-hidden className="grid h-9 w-9 place-items-center rounded-full border border-[#E4E2DD] text-ink-2">
+                <span
+                  aria-hidden
+                  className="grid h-9 w-9 place-items-center rounded-full border border-[#E4E2DD] text-ink-2"
+                >
                   <Bell className="h-4 w-4" />
                 </span>
                 <button
@@ -330,14 +359,22 @@ export function Workspace() {
                   </p>
                 </div>
 
-                <div key={selected.id} className="animate-platform-in rounded-[20px] border border-[#ECEBE7] bg-white p-4">
+                <div
+                  key={selected.id}
+                  className="animate-platform-in rounded-[20px] border border-[#ECEBE7] bg-white p-4"
+                >
                   <div className="flex items-center justify-between gap-2">
                     <p className="flex flex-wrap items-center gap-2 text-[12px] text-slate">
                       <span className="font-semibold text-ink">
                         Post {idx + 1} of {list.length}
                       </span>
                       <span className="capitalize">· {selected.post_type}</span>
-                      <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold", st.chip)}>
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                          st.chip,
+                        )}
+                      >
                         <span className={cn("h-1.5 w-1.5 rounded-full", st.dot)} />
                         {st.label}
                       </span>
@@ -454,11 +491,18 @@ export function Workspace() {
                         aria-pressed={p.id === selected.id}
                         className={cn(
                           "relative aspect-square overflow-hidden rounded-[10px] transition-transform",
-                          p.id === selected.id ? "ring-2 ring-ink ring-offset-2" : "hover:-translate-y-0.5",
+                          p.id === selected.id
+                            ? "ring-2 ring-ink ring-offset-2"
+                            : "hover:-translate-y-0.5",
                         )}
                       >
                         <Media post={p} className="h-full w-full object-cover" />
-                        <span className={cn("absolute bottom-1 right-1 h-2.5 w-2.5 rounded-full ring-2 ring-white", ST[p.status]?.dot)} />
+                        <span
+                          className={cn(
+                            "absolute bottom-1 right-1 h-2.5 w-2.5 rounded-full ring-2 ring-white",
+                            ST[p.status]?.dot,
+                          )}
+                        />
                       </button>
                     ))}
                   </div>

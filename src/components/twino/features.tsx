@@ -7,7 +7,8 @@ import {
   Images,
   Layers,
   Link2,
-  MapPin,
+  Bell,
+  Zap,
   MessageSquare,
   MousePointerClick,
   RotateCcw,
@@ -171,52 +172,76 @@ function PreviewDemo() {
 /* ------------------------------------------------------------ 2 Feedback */
 
 function FeedbackDemo() {
-  // 0 idle, 1 cursor to spot, 2 pin drops, 3 comment typed, 4 reply, 5 resolved
-  const [ref, i] = useLoop(6, 1400, 5);
+  // 0 post, 1 quick note tapped, 2 note typed, 3 cursor to button, 4 sent, 5 studio sees it
+  const [ref, i] = useLoop(7, 1300, 5);
+  const note = "Adjust crop, can the sunset be a little warmer?";
   return (
     <div ref={ref} className="relative flex w-full max-w-[460px] items-start gap-3">
-      <div className={cn(panel, "relative w-[230px] shrink-0 overflow-hidden p-2")}>
+      <div className={cn(panel, "relative w-[220px] shrink-0 overflow-hidden p-2")}>
         <div className="relative aspect-[4/5] overflow-hidden rounded-[12px]">
           <Photo shot="atelier-portrait" ratio="45" alt="" />
-          {i >= 2 && (
+          <span
+            className={cn(
+              "absolute bottom-2 left-2 rounded-full px-2 py-0.5 text-[11px] font-semibold transition-colors duration-300",
+              i >= 4 ? "bg-danger-soft text-danger-ink" : "bg-pending-soft text-pending-ink",
+            )}
+          >
+            {i >= 4 ? "Changes asked" : "Waiting"}
+          </span>
+        </div>
+        <div className="mt-2 flex flex-wrap gap-1 px-0.5">
+          {["Adjust crop", "Update copy"].map((c, k) => (
             <span
+              key={c}
               className={cn(
-                "tw-stamp absolute left-[48%] top-[58%] grid h-8 w-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-white text-[13px] font-bold text-white shadow-[var(--shadow-floating)]",
-                i >= 5 ? "bg-success-ink" : "bg-coral-strong",
+                "rounded-full border px-2 py-0.5 text-[10px] font-medium transition-colors duration-300",
+                k === 0 && i >= 1
+                  ? "border-coral bg-coral-soft text-coral-text"
+                  : "border-mist text-ink-2",
               )}
             >
-              {i >= 5 ? <Check className="h-4 w-4" strokeWidth={3} /> : 1}
+              + {c}
             </span>
+          ))}
+        </div>
+        <div className="mt-1.5 min-h-[44px] rounded-[10px] border border-mist bg-[#FAFAF8] px-2 py-1.5 text-[11px] leading-snug text-ink">
+          {i >= 2 ? (
+            note
+          ) : i >= 1 ? (
+            "Adjust crop"
+          ) : (
+            <span className="text-slate">Note for your studio</span>
           )}
         </div>
+        <span
+          className={cn(
+            "mt-1.5 flex h-8 items-center justify-center rounded-full text-[11px] font-semibold transition-colors duration-300",
+            i >= 4 ? "bg-danger-soft text-danger-ink" : "bg-[#F0EEEA] text-ink",
+          )}
+        >
+          {i >= 4 ? "Sent to your studio" : "Ask for changes"}
+        </span>
         <Cursor
-          press={i === 2}
-          className={i >= 1 && i <= 2 ? "left-[52%] top-[60%]" : "left-[85%] top-[95%] opacity-0"}
+          press={i === 3}
+          className={i === 3 ? "left-[50%] top-[93%]" : "left-[85%] top-[105%] opacity-0"}
         />
       </div>
       <div className="mt-8 w-full space-y-2">
-        {i >= 3 && (
+        {i >= 5 && (
           <div className={cn(panel, "tw-arrive p-3")}>
-            <p className="text-[12px]">
-              <span className="font-semibold">Nadia</span>{" "}
-              <span className="text-slate">client · on pin 1</span>
+            <p className="flex items-center gap-1.5 text-[12px]">
+              <span className="h-1.5 w-1.5 rounded-full bg-coral" />
+              <span className="font-semibold">Studio</span>
+              <span className="text-slate">· just now</span>
             </p>
-            <p className="mt-1 text-[13px] leading-snug">Can the sunset be a little warmer?</p>
-          </div>
-        )}
-        {i >= 4 && (
-          <div className={cn(panel, "tw-arrive p-3")}>
-            <p className="text-[12px]">
-              <span className="font-semibold">Mehdi</span>{" "}
-              <span className="text-slate">agency</span>
-            </p>
-            <p className="mt-1 text-[13px] leading-snug">Done, V2 is up.</p>
+            <p className="mt-1 text-[13px] leading-snug">Nadia asked for changes on this post.</p>
           </div>
         )}
         {i >= 5 && (
-          <p className="tw-arrive inline-flex items-center gap-1.5 rounded-full bg-success-soft px-3 py-1 text-[12px] font-semibold text-success-ink">
-            <Check className="h-3.5 w-3.5" strokeWidth={3} /> Resolved
-          </p>
+          <div className="tw-arrive rounded-[16px] rounded-bl-[6px] bg-coral-soft px-3 py-2 text-[13px] leading-snug text-ink">
+            <p className="mb-0.5 text-[11px] font-semibold text-coral-text">Client note</p>
+            {note}
+          </div>
         )}
       </div>
     </div>
@@ -519,48 +544,42 @@ export function Features() {
         },
       ],
       demo: <PreviewDemo />,
-      doodle: (
-        <>
-        </>
-      ),
+      doodle: <></>,
     },
     {
       tag: "Feedback",
       tone: "blue",
       line1: "Feedback stays",
-      line2: "where it belongs.",
-      text: "Comments are attached to the content, so feedback is clear, organised and easy to act on.",
+      line2: "on the post.",
+      text: "Each note lives on the post it is about, so your team knows exactly what to change.",
       points: [
-        {
-          icon: MapPin,
-          text: (
-            <>
-              Clients <b>point at the exact spot</b>.
-            </>
-          ),
-        },
         {
           icon: MessageSquare,
           text: (
             <>
-              Agency and client <b>in one thread</b>.
+              Notes saved <b>on the post itself</b>.
             </>
           ),
         },
         {
-          icon: Check,
+          icon: Zap,
           text: (
             <>
-              Mark each note <b>resolved</b> as you fix it.
+              <b>Quick notes</b> in one tap: adjust crop, update copy.
+            </>
+          ),
+        },
+        {
+          icon: Bell,
+          text: (
+            <>
+              Your team sees <b>changes asked</b> the moment they are sent.
             </>
           ),
         },
       ],
       demo: <FeedbackDemo />,
-      doodle: (
-        <>
-        </>
-      ),
+      doodle: <></>,
     },
     {
       tag: "Approval",
@@ -589,16 +608,13 @@ export function Features() {
           icon: Undo2,
           text: (
             <>
-              <b>Undo</b> if you change your mind.
+              <b>Change your mind</b> until it goes live.
             </>
           ),
         },
       ],
       demo: <ApprovalDemo />,
-      doodle: (
-        <>
-        </>
-      ),
+      doodle: <></>,
     },
     {
       id: "share",
@@ -606,13 +622,13 @@ export function Features() {
       tone: "amber",
       line1: "Your clients don’t",
       line2: "need an account.",
-      text: "Send a link and review starts immediately. No sign-up, no passwords, no friction.",
+      text: "Send one private link and a room password. No sign-up, no app, no friction.",
       points: [
         {
           icon: Link2,
           text: (
             <>
-              <b>One link</b> per campaign.
+              <b>One link</b> per client.
             </>
           ),
         },
@@ -620,7 +636,7 @@ export function Features() {
           icon: ShieldCheck,
           text: (
             <>
-              <b>No sign-up</b>, no passwords.
+              <b>No sign-up</b>, just a room password.
             </>
           ),
         },
@@ -634,10 +650,7 @@ export function Features() {
         },
       ],
       demo: <ShareDemo />,
-      doodle: (
-        <>
-        </>
-      ),
+      doodle: <></>,
     },
   ];
 

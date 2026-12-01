@@ -50,7 +50,9 @@ function Phone({ t, done }: { t: number; done: boolean }) {
                 key={m.text}
                 className={cn(
                   "max-w-[86%] rounded-[16px] px-3 py-2 text-[14px] leading-snug text-ink shadow-[0_1px_2px_rgba(34,34,34,0.08)] transition-[opacity,transform] duration-500 ease-[cubic-bezier(.16,1,.3,1)]",
-                  m.me ? "self-end rounded-br-[5px] bg-[#FFDCD1]" : "self-start rounded-bl-[5px] bg-white",
+                  m.me
+                    ? "self-end rounded-br-[5px] bg-[#FFDCD1]"
+                    : "self-start rounded-bl-[5px] bg-white",
                   shown ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0",
                   done && "opacity-50",
                 )}
@@ -70,7 +72,10 @@ function Phone({ t, done }: { t: number; done: boolean }) {
             );
           })}
           {t > 0.5 && !done && (
-            <span className="flex w-14 gap-1 self-start rounded-[14px] bg-white px-3 py-2.5" aria-hidden>
+            <span
+              className="flex w-14 gap-1 self-start rounded-[14px] bg-white px-3 py-2.5"
+              aria-hidden
+            >
               {[0, 150, 300].map((d) => (
                 <span
                   key={d}
@@ -96,7 +101,10 @@ export function Problem() {
   const mail = t >= 0.3;
 
   return (
-    <section aria-labelledby="problem-title" className="relative overflow-hidden pb-10 pt-20 sm:pt-28">
+    <section
+      aria-labelledby="problem-title"
+      className="relative overflow-hidden pb-10 pt-20 sm:pt-28"
+    >
       <Container>
         <div className="grid grid-cols-1 items-center gap-14 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:gap-8">
           <div className="max-w-[560px]">
@@ -128,9 +136,15 @@ export function Problem() {
           </div>
 
           {/* Stage */}
-          <div ref={ref} className="relative mx-auto flex w-full max-w-[640px] justify-center py-10 lg:py-16">
+          <div
+            ref={ref}
+            className="relative mx-auto flex w-full max-w-[640px] justify-center py-10 lg:py-16"
+          >
             {/* soft rings */}
-            <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+            <div
+              aria-hidden
+              className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+            >
               {[640, 480, 330].map((s) => (
                 <span
                   key={s}
@@ -155,7 +169,12 @@ export function Problem() {
               <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#EAF0FC] text-[#2349A3]">
                 <Mail className="h-4 w-4" aria-hidden />
               </span>
-              <p className={cn("flex-1 text-[14px] leading-snug text-ink", done && "line-through decoration-slate/60")}>
+              <p
+                className={cn(
+                  "flex-1 text-[14px] leading-snug text-ink",
+                  done && "line-through decoration-slate/60",
+                )}
+              >
                 Which post was this again?
               </p>
               <span className="self-end font-mono text-[11px] text-slate">11:07</span>
@@ -180,7 +199,9 @@ export function Problem() {
               ) : (
                 <Clock className="h-6 w-6 text-pending-ink" aria-hidden />
               )}
-              <p className="mt-5 text-[13px] text-ink-2">{done ? "Approved" : "Waiting for approval"}</p>
+              <p className="mt-5 text-[13px] text-ink-2">
+                {done ? "Approved" : "Waiting for approval"}
+              </p>
               <p className="font-heading text-[26px] font-bold leading-tight text-ink">
                 {done ? "Today" : "6 days"}
               </p>

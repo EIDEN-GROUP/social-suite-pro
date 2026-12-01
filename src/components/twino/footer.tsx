@@ -85,7 +85,11 @@ export function Footer() {
       <div className="mx-auto w-full max-w-[1320px] px-4 pb-8 pt-14 sm:px-6 lg:pt-16">
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4 lg:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,1fr))]">
           <div className="col-span-2 md:col-span-4 lg:col-span-1 lg:pr-10">
-            <a href="#top" aria-label="Twino, back to top" className="inline-flex h-10 items-center text-[30px]">
+            <a
+              href="#top"
+              aria-label="Twino, back to top"
+              className="inline-flex h-10 items-center text-[30px]"
+            >
               <TwinoLogo />
             </a>
             <p className="mt-4 max-w-[300px] text-[15px] leading-relaxed text-ink-2">

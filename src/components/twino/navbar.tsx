@@ -39,7 +39,7 @@ const PRODUCT: Item[] = [
   {
     href: "#features",
     label: "Feedback on the post",
-    sub: "Comments pinned to the exact spot",
+    sub: "Notes saved on the post itself",
     icon: MessageSquare,
     art: "card-feedback",
     tint: "bg-[#EAF0FC] text-[#2349A3]",
@@ -47,7 +47,7 @@ const PRODUCT: Item[] = [
   {
     href: "#features",
     label: "One-tap approval",
-    sub: "Approve, request changes, undo",
+    sub: "Approve or ask for changes in a tap",
     icon: Workflow,
     art: "card-approval",
     tint: "bg-success-soft text-success-ink",
@@ -55,7 +55,7 @@ const PRODUCT: Item[] = [
   {
     href: "#share",
     label: "Share links",
-    sub: "No client accounts, no passwords",
+    sub: "One private link per client, no accounts",
     icon: Link2,
     art: "card-share",
     tint: "bg-pending-soft text-pending-ink",
@@ -81,7 +81,12 @@ const AUDIENCE = [
     art: "menu-freelancers",
     line: "Send one link, get a clear yes",
   },
-  { label: "Clients", icon: User, art: "menu-clients", line: "Approve from your phone, no login" },
+  {
+    label: "Clients",
+    icon: User,
+    art: "menu-clients",
+    line: "Approve from your phone, no account",
+  },
 ];
 
 type MenuId = "product" | "agencies" | null;

@@ -112,7 +112,7 @@ export function Hero() {
           </h1>
           <p className="mt-7 max-w-[480px] text-lg leading-relaxed text-ink-2">
             Your social campaigns, finally out of WhatsApp hell. Present content exactly as it will
-            appear. Let clients review, comment and approve, without another login.
+            appear. Let clients review, comment and approve, without an account.
           </p>
           <div className="mt-8 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
             <SplitCta href="#product" tone="coral">
@@ -127,8 +127,10 @@ export function Hero() {
         </div>
 
         {/* Stage */}
-        <div ref={stageRef} className="relative mx-auto aspect-square w-full max-w-[600px] xl:max-w-[520px] 2xl:max-w-[600px]">
-
+        <div
+          ref={stageRef}
+          className="relative mx-auto aspect-square w-full max-w-[600px] xl:max-w-[520px] 2xl:max-w-[600px]"
+        >
           {/* ring */}
           <div className="absolute inset-[9%] rounded-full bg-[conic-gradient(from_200deg,#FF5A36,#FFB49E,#FFE4DA,#FF8A6B,#FF5A36)] p-[22px] shadow-[0_40px_80px_-40px_rgba(212,61,26,0.6)]">
             <div className="h-full w-full rounded-full bg-[#FFEDE6]" />
@@ -244,7 +246,11 @@ export function Hero() {
   );
 }
 
-const TICKS: { p: Platform | "x"; status: "Approved" | "Waiting" | "Changes asked" | "Posted"; what: string }[] = [
+const TICKS: {
+  p: Platform | "x";
+  status: "Approved" | "Waiting" | "Changes asked" | "Posted";
+  what: string;
+}[] = [
   { p: "instagram", status: "Approved", what: "Winter campaign · post 3" },
   { p: "tiktok", status: "Waiting", what: "Reel · studio tour" },
   { p: "linkedin", status: "Posted", what: "Team announcement" },
@@ -282,7 +288,12 @@ function ReviewTicker({ paused }: { paused: boolean }) {
               <PlatformIcon platform={t.p} className="h-3.5 w-3.5" />
             </span>
             {t.what}
-            <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", TICK_TONE[t.status])}>
+            <span
+              className={cn(
+                "rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                TICK_TONE[t.status],
+              )}
+            >
               {t.status}
             </span>
           </span>
