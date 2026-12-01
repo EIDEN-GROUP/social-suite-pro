@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 
 /*
  * Twino pill CTA: a fully rounded pill with a round "knob" at the end that
- * holds an icon and the viewfinder dot. On hover the knob turns and the icon
+ * holds an icon. On hover the knob turns and the icon
  * becomes a check, like an approval toggle switching on.
  */
 
@@ -101,7 +101,7 @@ export function pillClass(tone: PillTone = "ink", size: PillSize = "md", classNa
   );
 }
 
-/** The knob: icon (arrow by default) that turns into a check on hover, plus the dot. */
+/** The knob: icon (arrow by default) that turns into a check on hover. */
 export function PillKnob({
   tone = "ink",
   size = "md",
@@ -127,7 +127,6 @@ export function PillKnob({
     >
       <Icon className={cn("tw-knob-a absolute", s.icon, t.icon)} strokeWidth={2.25} />
       <Check className={cn("tw-knob-c absolute", s.icon, t.icon)} strokeWidth={3} />
-      <span className={cn("absolute right-[14%] top-[14%] rounded-full", s.dot, t.dot)} />
     </span>
   );
 }
