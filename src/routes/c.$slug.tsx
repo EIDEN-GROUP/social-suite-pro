@@ -402,8 +402,8 @@ function StudioLogin({ slug, branding, pw, setPw, submitting, onSubmit }: LoginP
         {scene && (
           <img
             src={scene}
-            alt="Friends laughing over a post on a phone at a coral table"
-            className="absolute inset-0 h-full w-full object-cover object-[62%_40%]"
+            alt="Woman on an orange set, on the phone"
+            className="absolute inset-0 h-full w-full object-cover object-[45%_60%] lg:object-[40%_70%]"
           />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-ink/55 via-ink/5 to-ink/25" />

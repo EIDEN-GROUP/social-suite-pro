@@ -54,8 +54,8 @@ function Stage() {
       {/* the scene */}
       <ArtSlot
         name="cta-scene"
-        alt="Three friends at a coral table, two of them laughing at a phone"
-        className="absolute inset-0 object-[60%_50%]"
+        alt="Woman on an orange set, on the phone, waiting for a yes"
+        className="absolute inset-0 object-[50%_62%] lg:object-[50%_70%]"
         fallback={
           <WidePhoto
             name="atelier-nacre"
