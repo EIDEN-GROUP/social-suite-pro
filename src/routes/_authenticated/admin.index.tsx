@@ -19,7 +19,7 @@ const slugify = (v: string) =>
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { CalendarDays, ExternalLink, LayoutGrid, List, Search, BarChart3 } from "lucide-react";
+import { CalendarDays, ExternalLink, LayoutGrid, List, Search, BarChart3, X } from "lucide-react";
 import type { Company, ApprovalStatus } from "@/lib/types";
 import { postedAgo } from "@/lib/posted";
 
@@ -152,9 +152,7 @@ export function AdminHome({ view }: { view: "dashboard" | "clients" }) {
 
   return (
     <main className="min-h-full">
-      <div
-        className="mx-auto grid max-w-[1480px] grid-cols-1 gap-6 px-4 py-6 sm:px-6 lg:py-8"
-      >
+      <div className="mx-auto grid max-w-[1480px] grid-cols-1 gap-6 px-4 py-6 sm:px-6 lg:py-8">
         <div className="min-w-0">
           {view === "dashboard" && (
             <StudioDashboard companies={companies} onNew={() => setShowNew(true)} />
@@ -185,44 +183,63 @@ export function AdminHome({ view }: { view: "dashboard" | "clients" }) {
                 </EmptyState>
               ) : (
                 <>
-                  <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
-                    <label className="relative w-full max-w-xs">
-                      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <div className="mt-8 flex flex-wrap items-center gap-3">
+                    <label className="relative min-w-0 flex-1 sm:max-w-sm">
+                      <span className="sr-only">Search clients</span>
+                      <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate" />
                       <input
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
-                        placeholder="Search companies…"
-                        className="w-full rounded-sm border editorial-rule bg-transparent py-2 pl-9 pr-3 text-sm outline-none focus:border-foreground"
+                        placeholder="Search clients"
+                        className="tw-bare h-12 w-full rounded-full border border-[#E4E2DD] bg-white pl-11 pr-10 text-[15px] text-ink outline-none transition-[border-color,box-shadow] placeholder:text-slate focus:border-ink focus:shadow-[0_0_0_4px_rgba(34,34,34,0.06)]"
                       />
+                      {query && (
+                        <button
+                          type="button"
+                          onClick={() => setQuery("")}
+                          aria-label="Clear search"
+                          className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-slate hover:bg-canvas hover:text-ink"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      )}
                     </label>
-                    <div className="flex items-center gap-3">
-                      <span className="text-xs text-muted-foreground">
-                        {visible.length} of {companies.length}
-                      </span>
-                      <div className="flex border editorial-rule">
-                        {(
-                          [
-                            ["grid", LayoutGrid, "Card view"],
-                            ["list", List, "List view"],
-                          ] as const
-                        ).map(([id, Icon, label]) => (
-                          <button
-                            key={id}
-                            aria-label={label}
-                            title={label}
-                            onClick={() => changeLayout(id)}
-                            className={`p-2 ${layout === id ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"}`}
-                          >
-                            <Icon className="h-4 w-4" />
-                          </button>
-                        ))}
-                      </div>
+                    <span className="ml-auto rounded-full bg-canvas px-3 py-1.5 text-[13px] tabular-nums text-ink-2">
+                      {visible.length} of {companies.length}
+                    </span>
+                    <div
+                      role="group"
+                      aria-label="Layout"
+                      className="inline-flex rounded-full bg-[#EDEBE6] p-1"
+                    >
+                      {(
+                        [
+                          ["grid", LayoutGrid, "Card view"],
+                          ["list", List, "List view"],
+                        ] as const
+                      ).map(([id, Icon, label]) => (
+                        <button
+                          key={id}
+                          aria-label={label}
+                          aria-pressed={layout === id}
+                          title={label}
+                          onClick={() => changeLayout(id)}
+                          className={cn(
+                            "grid h-10 w-10 place-items-center rounded-full transition-[background-color,color,box-shadow]",
+                            layout === id
+                              ? "bg-white text-ink shadow-[0_2px_10px_-3px_rgba(34,34,34,0.25)]"
+                              : "text-ink-2 hover:text-ink",
+                          )}
+                        >
+                          <Icon className="h-[18px] w-[18px]" />
+                        </button>
+                      ))}
                     </div>
                   </div>
 
                   {visible.length === 0 ? (
                     <p className="mt-10 py-10 text-center text-sm text-muted-foreground">
-                      No company matches "{query}".
+                      No client matches &ldquo;{query}&rdquo;.
                     </p>
                   ) : (
                     <ul
