@@ -320,7 +320,8 @@ export function Workspace() {
               </div>
 
               {/* Review card + queue */}
-              <div className="min-w-0 space-y-3 text-left">
+              <div className="relative min-h-[560px] min-w-0 space-y-3 pb-20 text-left md:pb-0">
+                {toast && <Toast key={toast.id} toast={toast} onClose={closeToast} inline />}
                 <div className="flex flex-wrap items-end justify-between gap-2 px-1">
                   <p className="flex items-center gap-2 font-display text-[1.4rem] leading-tight text-ink">
                     <PlatformIcon platform={tab} className="h-5 w-5" />
@@ -469,7 +470,6 @@ export function Workspace() {
           </div>
         </div>
       </Container>
-      {toast && <Toast key={toast.id} toast={toast} onClose={closeToast} />}
     </section>
   );
 }

@@ -1466,3 +1466,18 @@ div:has(> .tw-compare:focus-visible) {
   outline: none;
   box-shadow: none;
 }
+
+/* Inline toast (inside a section): centred with margins, so no -50% shift. */
+@keyframes tw-toast-in-inline {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.tw-toast.tw-toast-inline {
+  animation-name: tw-toast-in-inline;
+}

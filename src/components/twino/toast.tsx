@@ -4,7 +4,16 @@ import { Check, Undo2, X } from "lucide-react";
 export type ToastData = { id: number; text: string; undo?: () => void };
 
 /** Inverse toast (design system p-toast): 5 s, paused while hovered or focused, optional Undo. */
-export function Toast({ toast, onClose }: { toast: ToastData; onClose: () => void }) {
+export function Toast({
+  toast,
+  onClose,
+  inline = false,
+}: {
+  toast: ToastData;
+  onClose: () => void;
+  /** Sit inside the nearest positioned parent instead of the window. */
+  inline?: boolean;
+}) {
   const [hold, setHold] = useState(false);
   const left = useRef(5000);
   const [pct, setPct] = useState(100);
@@ -41,7 +50,7 @@ export function Toast({ toast, onClose }: { toast: ToastData; onClose: () => voi
       onMouseLeave={() => setHold(false)}
       onFocus={() => setHold(true)}
       onBlur={() => setHold(false)}
-      className="tw-toast fixed bottom-4 left-1/2 z-50 w-[calc(100%-32px)] max-w-[420px] -translate-x-1/2 overflow-hidden rounded-[12px] bg-ink text-white shadow-[var(--shadow-floating)]"
+      className={`tw-toast ${inline ? "tw-toast-inline absolute inset-x-0 bottom-5 mx-auto" : "fixed bottom-4 left-1/2 -translate-x-1/2"} z-50 w-[calc(100%-32px)] max-w-[420px] overflow-hidden rounded-[12px] bg-ink text-white shadow-[var(--shadow-floating)]`}
     >
       <div className="flex items-center gap-3 py-2 pl-4 pr-2">
         <Check className="h-4 w-4 shrink-0 text-coral" strokeWidth={2.5} aria-hidden />
