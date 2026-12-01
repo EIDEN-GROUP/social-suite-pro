@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, MessageCircle, Link2 } from "lucide-react";
+import { Building2, Check, ChevronLeft, Link2, Mail, MessageCircle, UserRound } from "lucide-react";
+import { TwinoMark } from "./logo";
 import { cn } from "@/lib/utils";
 import { ArtSlot } from "./art";
 import { BrandIcon } from "./brand-icons";
-import { Container, Photo, WidePhoto, useInView, useReducedMotion } from "./shared";
+import { Container, Photo, WidePhoto, useInView, useReducedMotion, type Shot } from "./shared";
 import { pillClass, PillKnob } from "./split-cta";
 
 /** TODO(owner): confirm the real inbox before launch. */
@@ -65,7 +66,7 @@ function Stage({ screen }: { screen?: React.ReactNode }) {
       {/* see-through phone frame over the scene */}
       <div className="absolute bottom-[-6%] left-[6%] top-[7%] z-10 lg:bottom-[5%] lg:top-[5%] w-[56%] rounded-[clamp(28px,4vw,52px)] border-[clamp(7px,0.9vw,11px)] border-[#1d1d1d] shadow-[0_30px_60px_-20px_rgba(0,0,0,0.55),inset_0_0_0_1px_rgba(255,255,255,0.18)] sm:w-[30%] lg:w-[29%] xl:w-[27%]">
         {screen && (
-          <div className="absolute inset-0 hidden overflow-hidden rounded-[clamp(20px,3.2vw,42px)] bg-white/[0.93] pt-[13%] backdrop-blur-md lg:block">
+          <div className="absolute inset-0 hidden overflow-hidden rounded-[clamp(20px,3.2vw,42px)] lg:block isolate">
             {screen}
           </div>
         )}
@@ -155,6 +156,42 @@ function Stage({ screen }: { screen?: React.ReactNode }) {
 
 const SIZES = ["1 to 5", "6 to 20", "20+"] as const;
 
+const FLOAT_LABEL =
+  "pointer-events-none absolute left-9 top-1/2 -translate-y-1/2 text-[13px] text-slate transition-all duration-200 peer-focus:top-2.5 peer-focus:text-[10px] peer-focus:text-coral-text peer-[:not(:placeholder-shown)]:top-2.5 peer-[:not(:placeholder-shown)]:text-[10px]";
+
+/** Input wrapper with a leading icon, floating label and a check once valid. */
+function Field({
+  icon: Icon,
+  ok,
+  label,
+  children,
+}: {
+  icon: typeof Link2;
+  ok: boolean;
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className="relative block">
+      {children}
+      <Icon
+        className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate"
+        aria-hidden
+      />
+      <span className={FLOAT_LABEL}>{label}</span>
+      <span
+        aria-hidden
+        className={cn(
+          "absolute right-2.5 top-1/2 grid h-5 w-5 -translate-y-1/2 place-items-center rounded-full bg-success-ink text-white transition-[transform,opacity] duration-300 ease-[cubic-bezier(.34,1.56,.64,1)]",
+          ok ? "scale-100 opacity-100" : "scale-50 opacity-0",
+        )}
+      >
+        <Check className="h-3 w-3" strokeWidth={3.5} />
+      </span>
+    </label>
+  );
+}
+
 /** Set-up request. There is no backend for leads yet, so it opens an email with everything filled in. */
 function SetupForm() {
   const [name, setName] = useState("");
@@ -192,95 +229,179 @@ function SetupForm() {
     .slice(0, 2)
     .toUpperCase();
 
+  const okName = name.trim().length > 1;
+  const okAgency = agency.trim().length > 1;
+  const okEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  const done = [okName, okAgency, okEmail].filter(Boolean).length;
+  const ready = done === 3;
+  const faces: Shot[] = ["atlas-tea", "riad-pool", "surf-wave"];
+  const nFaces = SIZES.indexOf(size) + 1;
+
   const field =
-    "peer h-11 w-full rounded-[12px] border border-mist bg-[#FAFAF8] px-3.5 pt-3.5 text-[14px] text-ink outline-none transition-[border-color,background-color] placeholder:text-transparent focus:border-ink focus:bg-white";
-  const floatLabel =
-    "pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[13px] text-slate transition-all duration-200 peer-focus:top-2.5 peer-focus:text-[10px] peer-focus:text-coral-text peer-[:not(:placeholder-shown)]:top-2.5 peer-[:not(:placeholder-shown)]:text-[10px]";
-
+    "peer h-11 w-full rounded-[12px] border border-mist bg-[#FAFAF8] pl-9 pr-9 pt-3.5 text-[14px] text-ink outline-none transition-[border-color,background-color] placeholder:text-transparent focus:border-ink focus:bg-white";
   return (
-    <div className="flex h-full flex-col justify-center px-4 pb-4 xl:px-5">
-      {/* the room, filling in as they type */}
-      <span className="mx-auto inline-flex max-w-full items-center gap-1.5 truncate rounded-full bg-canvas px-2.5 py-1 font-mono text-[10px] text-ink-2">
-        <Link2 className="h-3 w-3 shrink-0 text-coral-text" />
-        <span className="truncate">
-          twino.ma/c/<span className="text-ink">{slug}</span>
+    <div className="relative flex h-full flex-col pt-[52px] xl:pt-[58px]">
+      {/* iPhone-style wallpaper */}
+      <div
+        aria-hidden
+        className="absolute inset-0 -z-10"
+        style={{
+          background:
+            "radial-gradient(120% 70% at 0% 0%, #FFB49E 0%, transparent 55%), radial-gradient(90% 60% at 100% 25%, #FF7A5C 0%, transparent 60%), radial-gradient(110% 70% at 30% 100%, #FFD9CC 0%, transparent 60%), linear-gradient(160deg, #FFE3D8, #FFC2AC)",
+        }}
+      />
+      {/* status bar around the notch */}
+      <div
+        aria-hidden
+        className="absolute inset-x-0 top-0 flex h-[46px] items-center justify-between px-6 text-[11px] font-semibold text-ink"
+      >
+        <span>9:41</span>
+        <span className="flex items-center gap-1">
+          <span className="flex items-end gap-[1.5px]">
+            {[4, 6, 8, 10].map((h) => (
+              <span key={h} className="w-[2.5px] rounded-sm bg-ink" style={{ height: h }} />
+            ))}
+          </span>
+          <span className="relative ml-0.5 h-[10px] w-[20px] rounded-[3px] border border-ink/70 p-[1.5px]">
+            <span className="block h-full w-[75%] rounded-[1.5px] bg-ink" />
+          </span>
         </span>
-      </span>
-      <div className="mt-3 flex items-center gap-2.5">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-coral-strong font-display text-[13px] font-bold text-white ring-2 ring-coral/30 ring-offset-2">
-          {initials}
-        </span>
-        <div className="min-w-0 leading-tight">
-          <p className="truncate font-display text-[1.05rem] text-ink">{brand}</p>
-          <p className="text-[11px] text-slate">Approval room · {size} clients</p>
-        </div>
       </div>
-      <p className="mt-3 text-[13px] font-semibold text-ink">Set up your room</p>
 
-      <form onSubmit={submit} noValidate className="mt-2 flex flex-col gap-2">
-        <label className="relative block">
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder=" "
-            autoComplete="name"
-            className={field}
-          />
-          <span className={floatLabel}>Your name</span>
-        </label>
-        <label className="relative block">
-          <input
-            value={agency}
-            onChange={(e) => setAgency(e.target.value)}
-            placeholder=" "
-            autoComplete="organization"
-            className={field}
-          />
-          <span className={floatLabel}>Agency</span>
-        </label>
-        <label className="relative block">
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder=" "
-            autoComplete="email"
-            aria-invalid={!!err}
-            className={field}
-          />
-          <span className={floatLabel}>Work email</span>
-        </label>
-        <div
-          role="group"
-          aria-label="How many clients"
-          className="grid grid-cols-3 gap-1 rounded-full bg-[#EDEBE6] p-1"
+      {/* app bar */}
+      <div className="flex items-center justify-between px-4 pb-2.5">
+        <span
+          aria-hidden
+          className="grid h-7 w-7 place-items-center rounded-full bg-white/60 text-ink-2 backdrop-blur-sm"
         >
-          {SIZES.map((v) => (
-            <button
-              key={v}
-              type="button"
-              aria-pressed={size === v}
-              onClick={() => setSize(v)}
+          <ChevronLeft className="h-4 w-4" />
+        </span>
+        <span className="text-[13px] font-semibold text-ink">New room</span>
+        <TwinoMark className="h-6 w-6" />
+      </div>
+
+      <div className="mx-2.5 mb-2 flex flex-1 flex-col rounded-[26px] bg-white/55 px-3 pb-3 pt-3 backdrop-blur-xl xl:px-3.5">
+        {/* the room, filling in as they type */}
+        <div className="rounded-[16px] bg-white/80 p-2.5">
+          <div className="flex items-center gap-2.5">
+            <span
               className={cn(
-                "h-8 rounded-full text-[11px] font-medium transition-colors",
-                size === v
-                  ? "bg-white text-ink shadow-[0_2px_8px_-3px_rgba(34,34,34,0.3)]"
-                  : "text-ink-2",
+                "grid h-10 w-10 shrink-0 place-items-center rounded-full font-display text-[13px] font-bold text-white transition-colors duration-300",
+                okAgency ? "bg-coral-strong" : "bg-ink/25",
               )}
             >
-              {v}
-            </button>
-          ))}
+              {initials}
+            </span>
+            <div className="min-w-0 flex-1 leading-tight">
+              <p className="truncate font-display text-[1rem] text-ink">{brand}</p>
+              <p className="flex items-center gap-1 truncate font-mono text-[10px] text-slate">
+                <Link2 className="h-2.5 w-2.5 shrink-0 text-coral-text" />
+                twino.ma/c/<span className="text-ink">{slug}</span>
+              </p>
+            </div>
+            <span className="flex shrink-0 -space-x-1.5" aria-label={`${size} clients`}>
+              {faces.slice(0, nFaces).map((f) => (
+                <span
+                  key={f}
+                  className="tw-arrive block h-6 w-6 overflow-hidden rounded-full ring-2 ring-white"
+                >
+                  <Photo shot={f} sizes="24px" alt="" />
+                </span>
+              ))}
+            </span>
+          </div>
+          <div className="mt-2.5 flex items-center gap-2">
+            <span className="flex h-1.5 flex-1 gap-1">
+              {[0, 1, 2].map((k) => (
+                <span key={k} className="h-full flex-1 overflow-hidden rounded-full bg-canvas">
+                  <span
+                    className="block h-full rounded-full bg-success transition-[width] duration-500"
+                    style={{ width: k < done ? "100%" : "0%" }}
+                  />
+                </span>
+              ))}
+            </span>
+            <span className="text-[10px] font-semibold tabular-nums text-ink-2">
+              {done} of 3 ready
+            </span>
+          </div>
         </div>
-        {err && <p className="text-[12px] text-danger-ink">{err}</p>}
-        <button type="submit" className={pillClass("coral", "md", "mt-1 w-full")}>
-          <span className="tw-pill-label relative whitespace-nowrap">Set up my room</span>
-          <PillKnob tone="coral" size="md" />
-        </button>
-        <p className="text-center text-[10px] text-slate">
-          Opens your email app with these details.
-        </p>
-      </form>
+
+        <form onSubmit={submit} noValidate className="mt-3 flex flex-col gap-2">
+          <Field icon={UserRound} ok={okName} label="Your name">
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder=" "
+              autoComplete="name"
+              className={field}
+            />
+          </Field>
+          <Field icon={Building2} ok={okAgency} label="Agency">
+            <input
+              value={agency}
+              onChange={(e) => setAgency(e.target.value)}
+              placeholder=" "
+              autoComplete="organization"
+              className={field}
+            />
+          </Field>
+          <Field icon={Mail} ok={okEmail} label="Work email">
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder=" "
+              autoComplete="email"
+              aria-invalid={!!err}
+              className={field}
+            />
+          </Field>
+          <div
+            role="group"
+            aria-label="How many clients"
+            className="grid grid-cols-3 gap-1 rounded-full bg-white/50 p-1"
+          >
+            {SIZES.map((v) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={size === v}
+                onClick={() => setSize(v)}
+                className={cn(
+                  "h-8 rounded-full text-[11px] font-medium transition-colors",
+                  size === v
+                    ? "bg-white text-ink shadow-[0_2px_8px_-3px_rgba(34,34,34,0.3)]"
+                    : "text-ink-2",
+                )}
+              >
+                {v}
+              </button>
+            ))}
+          </div>
+          {err && <p className="text-[12px] text-danger-ink">{err}</p>}
+          <button
+            type="submit"
+            className={pillClass(
+              "coral",
+              "md",
+              cn(
+                "mt-1 w-full transition-shadow duration-500",
+                ready && "shadow-[0_12px_28px_-10px_rgba(212,61,26,0.9)]",
+              ),
+            )}
+          >
+            <span className="tw-pill-label relative whitespace-nowrap">
+              {ready ? "Set up my room" : "Fill in to set up"}
+            </span>
+            <PillKnob tone="coral" size="md" />
+          </button>
+          <p className="text-center text-[10px] text-ink-2">
+            Opens your email app with these details.
+          </p>
+        </form>
+      </div>
+      <span aria-hidden className="mx-auto mb-2 h-1 w-24 shrink-0 rounded-full bg-ink" />
     </div>
   );
 }
@@ -321,7 +442,11 @@ export function FinalCta() {
           <Stage screen={<SetupForm />} />
         </div>
         {/* phones and tablets: the frame is too narrow, so the form sits under the photo */}
-        <div className="mx-auto mt-4 max-w-[420px] overflow-hidden rounded-[28px] border border-[#ECEBE7] bg-white pt-4 shadow-[var(--shadow-floating)] lg:hidden">
+        <div className="relative mx-auto mt-4 max-w-[400px] overflow-hidden rounded-[40px] border-[8px] border-[#1d1d1d] isolate shadow-[var(--shadow-floating)] lg:hidden">
+          <span
+            aria-hidden
+            className="absolute left-1/2 top-2.5 h-6 w-28 -translate-x-1/2 rounded-full bg-[#1d1d1d]"
+          />
           <SetupForm />
         </div>
       </Container>
