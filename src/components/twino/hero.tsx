@@ -60,7 +60,16 @@ export function Hero() {
       className="relative -mt-[68px] overflow-hidden bg-[#F6F5F2] pb-16 pt-[120px] lg:pb-24 lg:pt-[140px]"
     >
       {/* The coral room: the same tiled wall and table as the closing photo */}
-      <Room className="inset-0" />
+      <div aria-hidden className="pointer-events-none absolute inset-0">
+        <ArtSlot
+          name="hero-bg"
+          eager
+          className="object-[22%_45%] lg:object-[60%_75%]"
+          fallback={<Room className="inset-0" />}
+        />
+        {/* soften the wall behind the headline so the text reads */}
+        <div className="absolute inset-0 bg-gradient-to-b from-[#FFF1EB]/80 via-[#FFF1EB]/45 to-transparent lg:bg-gradient-to-r lg:from-[#FFF1EB]/85 lg:via-[#FFF1EB]/45 lg:to-transparent" />
+      </div>
 
       <div className="relative mx-auto grid w-full max-w-[1320px] grid-cols-1 items-center gap-14 px-4 sm:px-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-4 lg:px-6">
         <div className="relative max-w-[600px]">
