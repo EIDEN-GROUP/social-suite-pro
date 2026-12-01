@@ -343,7 +343,11 @@ function CompanyAdmin() {
             <div className="flex items-end gap-4">
               <span className="relative z-10 -mt-10 grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-full bg-ink text-xl font-bold uppercase text-white ring-4 ring-white sm:-mt-12 sm:h-24 sm:w-24">
                 {company.profile_pic_url ? (
-                  <img src={company.profile_pic_url} alt="" className="h-full w-full object-cover" />
+                  <img
+                    src={company.profile_pic_url}
+                    alt=""
+                    className="h-full w-full object-cover"
+                  />
                 ) : (
                   company.name.slice(0, 2)
                 )}
@@ -361,7 +365,10 @@ function CompanyAdmin() {
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <button onClick={copyClientLink} className={pillClass("coral", "md", "flex-1 sm:flex-none")}>
+              <button
+                onClick={copyClientLink}
+                className={pillClass("coral", "md", "flex-1 sm:flex-none")}
+              >
                 <span className="tw-pill-label relative whitespace-nowrap">
                   Copy <span className="hidden sm:inline">client </span>link
                 </span>
@@ -385,7 +392,10 @@ function CompanyAdmin() {
                 onClick={() => setConfirmDelete(true)}
                 aria-label="Delete client"
                 title="Delete client"
-                className={cn(ROUND, "hover:border-danger-ink/30 hover:bg-danger-soft hover:text-danger-ink")}
+                className={cn(
+                  ROUND,
+                  "hover:border-danger-ink/30 hover:bg-danger-soft hover:text-danger-ink",
+                )}
               >
                 <Trash2 className="h-[18px] w-[18px]" />
               </button>
@@ -434,11 +444,13 @@ function CompanyAdmin() {
 
         <div
           className={
-            tab === "content" ? "grid grid-cols-1 gap-6 lg:grid-cols-[400px_minmax(0,1fr)]" : "hidden"
+            tab === "content"
+              ? "grid grid-cols-1 gap-6 lg:grid-cols-[400px_minmax(0,1fr)]"
+              : "hidden"
           }
         >
           {/* LEFT - live phone preview */}
-          <aside className="lg:sticky lg:top-6 lg:self-start">
+          <aside className="lg:sticky lg:top-[84px] lg:self-start">
             <div className="rounded-[24px] bg-white p-5 shadow-[var(--shadow-card)]">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
@@ -447,20 +459,26 @@ function CompanyAdmin() {
                   </span>
                   <div className="leading-tight">
                     <p className="text-[14px] font-semibold text-ink">Live preview</p>
-                    <p className="text-[12px] text-slate">What the client sees on {platformLabel}</p>
+                    <p className="text-[12px] text-slate">
+                      What the client sees on {platformLabel}
+                    </p>
                   </div>
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-1 text-[11px] font-semibold text-success-ink">
                   <span className="h-1.5 w-1.5 rounded-full bg-success" /> Synced
                 </span>
               </div>
-              <div className="mt-4">
+              <div
+                className="mx-auto mt-4"
+                style={{ maxWidth: "min(100%, calc((100vh - 250px) * 0.4615 + 24px))" }}
+              >
                 <PhonePreview
                   platform={platform}
                   company={company}
                   posts={posts}
                   highlights={highlights}
                   onTap={openPost}
+                  frameClassName="max-w-none"
                 />
               </div>
               <p className="mt-3 text-center text-[12px] text-slate">Tap a post to open it.</p>
@@ -750,8 +768,9 @@ function CompanyAdmin() {
               Delete {company.name}?
             </h2>
             <p className="mt-2 text-[14px] leading-relaxed text-ink-2">
-              This removes <strong className="text-ink">all its posts, highlights and the client
-              login</strong>. It can&rsquo;t be undone.
+              This removes{" "}
+              <strong className="text-ink">all its posts, highlights and the client login</strong>.
+              It can&rsquo;t be undone.
             </p>
             <div className="mt-7 flex flex-col-reverse gap-2 sm:flex-row">
               <button
@@ -767,7 +786,11 @@ function CompanyAdmin() {
                 onClick={deleteCompany}
                 className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-danger-ink px-6 text-[15px] font-semibold text-white transition-[background-color,transform] hover:bg-[#861830] active:scale-[0.97] disabled:opacity-60"
               >
-                {deleteBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                {deleteBusy ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Trash2 className="h-4 w-4" />
+                )}
                 {deleteBusy ? "Deleting…" : "Delete client"}
               </button>
             </div>
@@ -781,9 +804,24 @@ function CompanyAdmin() {
 const ROUND =
   "grid h-12 w-12 place-items-center rounded-full border border-mist bg-white text-ink-2 transition-[background-color,color,transform,border-color] duration-200 hover:-translate-y-0.5 hover:text-ink active:scale-95";
 
-function RoundAction({ label, href, icon: Icon }: { label: string; href: string; icon: LucideIcon }) {
+function RoundAction({
+  label,
+  href,
+  icon: Icon,
+}: {
+  label: string;
+  href: string;
+  icon: LucideIcon;
+}) {
   return (
-    <a href={href} target="_blank" rel="noreferrer" aria-label={label} title={label} className={ROUND}>
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      aria-label={label}
+      title={label}
+      className={ROUND}
+    >
       <Icon className="h-[18px] w-[18px]" />
     </a>
   );
@@ -875,7 +913,9 @@ function Panel({
   children: React.ReactNode;
 }) {
   return (
-    <div className={cn("rounded-[24px] bg-white p-5 shadow-[var(--shadow-card)] sm:p-6", className)}>
+    <div
+      className={cn("rounded-[24px] bg-white p-5 shadow-[var(--shadow-card)] sm:p-6", className)}
+    >
       <div className="mb-4 flex items-center gap-3">
         <IconBox icon={icon} size="sm" />
         <p className="text-[15px] font-semibold text-ink">{title}</p>
