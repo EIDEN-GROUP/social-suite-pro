@@ -1,34 +1,40 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
-  AtSign,
+  Check,
   ChevronDown,
   Plus,
   Search,
-  Building2,
-  CalendarDays,
   LogOut,
   MoreHorizontal,
-  Plug,
-  Send,
   ShieldCheck,
-  LayoutDashboard,
   X,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { NotificationBell } from "@/components/NotificationBell";
 import { CommandSearch } from "./CommandSearch";
+import {
+  IcAdmins,
+  IcCalendar,
+  IcClients,
+  IcConnect,
+  IcDashboard,
+  IcLogout,
+  IcPlus,
+  IcPublishing,
+  IcSocial,
+} from "./StudioIcons";
 import { TwinoLogo, TwinoMark } from "@/components/twino/logo";
 import { cn } from "@/lib/utils";
 
 const NAV = [
-  { to: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
-  { to: "/admin/clients", label: "Clients", icon: Building2 },
-  { to: "/admin/publishing", label: "Publishing", icon: Send },
-  { to: "/admin/calendar", label: "Calendar", icon: CalendarDays },
-  { to: "/admin/connect", label: "Connect", icon: Plug },
-  { to: "/admin/social-accounts", label: "Social accounts", icon: AtSign },
-  { to: "/admin/superadmins", label: "Admins", icon: ShieldCheck },
+  { to: "/admin", label: "Dashboard", icon: IcDashboard, exact: true },
+  { to: "/admin/clients", label: "Clients", icon: IcClients },
+  { to: "/admin/publishing", label: "Publishing", icon: IcPublishing },
+  { to: "/admin/calendar", label: "Calendar", icon: IcCalendar },
+  { to: "/admin/connect", label: "Connect", icon: IcConnect },
+  { to: "/admin/social-accounts", label: "Social accounts", icon: IcSocial },
+  { to: "/admin/superadmins", label: "Admins", icon: IcAdmins },
 ] as const;
 
 function greeting() {
@@ -73,6 +79,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const main = NAV.filter((n) => n.to !== "/admin/superadmins");
   const adminsOn = isActive("/admin/superadmins");
+  const live = useLive(path);
 
   return (
     <div className="twino min-h-screen bg-[#F1F0EC] text-ink">
@@ -116,27 +123,99 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Link
           to="/admin/clients"
           search={{ new: "1" } as never}
-          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-[12px] bg-coral-strong text-[15px] font-semibold text-white shadow-[0_10px_22px_-12px_rgba(212,61,26,0.8)] transition-[background-color,transform] hover:bg-coral-hover active:scale-[0.98]"
+          className="group relative inline-flex h-12 shrink-0 items-center justify-center gap-2 overflow-hidden rounded-[14px] bg-coral-strong text-[15px] font-semibold text-white shadow-[0_12px_24px_-12px_rgba(212,61,26,0.85)] transition-[background-color,transform] hover:bg-coral-hover active:scale-[0.98]"
           title="New client"
         >
-          <Plus className="h-5 w-5" />
+          <span className="grid h-7 w-7 place-items-center rounded-[9px] bg-white/20 transition-transform duration-300 group-hover:rotate-90">
+            <IcPlus className="h-4 w-4" />
+          </span>
           <span className="hidden xl:inline">New client</span>
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 bg-white/20 transition-transform duration-700 group-hover:translate-x-[420%]"
+          />
         </Link>
-        <nav aria-label="Studio" className="mt-6 flex-1 space-y-1.5">
+
+        <p className="mb-2 mt-6 hidden px-3 text-[12px] font-medium text-slate xl:block">Workspace</p>
+        <nav aria-label="Studio" className="mt-4 space-y-1 xl:mt-0">
           {main.map((n) => {
             const on = isActive(n.to, "exact" in n ? n.exact : false);
-            return <NavItem key={n.to} to={n.to} label={n.label} icon={n.icon} on={on} />;
+            const badge =
+              n.to === "/admin/clients" ? live.waiting : n.to === "/admin/publishing" ? live.ready : 0;
+            return (
+              <NavItem
+                key={n.to}
+                to={n.to}
+                label={n.label}
+                icon={n.icon}
+                on={on}
+                badge={badge}
+                badgeTitle={
+                  n.to === "/admin/clients" ? "posts waiting for review" : "approved, not posted yet"
+                }
+              />
+            );
           })}
         </nav>
-        <div className="space-y-1.5 pt-4">
-          <NavItem to="/admin/superadmins" label="Admins" icon={ShieldCheck} on={adminsOn} />
+
+        {/* Waiting on clients: real pending reviews */}
+        <div className="mt-6 hidden rounded-[18px] border border-[#E4E2DC] bg-white p-3.5 xl:block">
+          <div className="flex items-center justify-between">
+            <p className="text-[13px] font-semibold text-ink">Waiting on clients</p>
+            {live.waiting > 0 && (
+              <span className="relative flex h-2 w-2" aria-hidden>
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-coral opacity-60 motion-reduce:hidden" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-coral" />
+              </span>
+            )}
+          </div>
+          {live.loading ? (
+            <div className="mt-3 space-y-2">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="h-8 animate-pulse rounded-[10px] bg-canvas" />
+              ))}
+            </div>
+          ) : live.top.length === 0 ? (
+            <p className="mt-2 flex items-center gap-2 text-[13px] text-slate">
+              <span className="grid h-6 w-6 place-items-center rounded-full bg-success-soft text-success-ink">
+                <Check className="h-3.5 w-3.5" strokeWidth={3} />
+              </span>
+              All caught up
+            </p>
+          ) : (
+            <ul className="mt-2.5 space-y-1">
+              {live.top.map((c) => (
+                <li key={c.id}>
+                  <Link
+                    to="/admin/companies/$slug"
+                    params={{ slug: c.slug }}
+                    className="flex items-center gap-2.5 rounded-[10px] p-1 transition-colors hover:bg-canvas"
+                  >
+                    <span className="grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-full bg-ink text-[10px] font-bold uppercase text-white">
+                      {c.pic ? <img src={c.pic} alt="" className="h-full w-full object-cover" /> : c.name.slice(0, 2)}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-[13px] text-ink">{c.name}</span>
+                    <span className="rounded-full bg-pending-soft px-1.5 text-[11px] font-semibold tabular-nums text-pending-ink">
+                      {c.n}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="mt-auto space-y-1 pt-4">
+          <NavItem to="/admin/superadmins" label="Admins" icon={IcAdmins} on={adminsOn} />
           <button
             type="button"
             onClick={signOut}
             title="Log out"
-            className="group flex h-11 w-full items-center gap-3 rounded-[12px] border border-transparent px-3 text-[15px] font-medium text-ink-2 transition-colors hover:bg-white/60 hover:text-ink"
+            className="si-nav group flex h-11 w-full items-center gap-3 rounded-[14px] border border-transparent px-1.5 text-[15px] font-medium text-ink-2 transition-colors hover:bg-white/70 hover:text-ink"
           >
-            <LogOut className="h-5 w-5 shrink-0" strokeWidth={2} />
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px]">
+              <IcLogout className="h-5 w-5" />
+            </span>
             <span className="hidden xl:inline">Log out</span>
           </button>
         </div>
@@ -193,10 +272,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span
                 className={cn(
                   "grid h-8 w-12 place-items-center rounded-full transition-colors duration-200",
-                  on ? "bg-ink text-coral" : "",
+                  on ? "bg-coral-soft text-ink" : "",
                 )}
               >
-                <n.icon className="h-5 w-5" strokeWidth={2} />
+                <n.icon className="h-5 w-5" />
               </span>
               {n.label}
             </Link>
@@ -223,7 +302,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               to={n.to}
               className="flex h-12 items-center gap-3 rounded-[12px] px-3 text-[15px] text-ink hover:bg-canvas"
             >
-              <n.icon className="h-5 w-5 text-slate" strokeWidth={2} /> {n.label}
+              <n.icon className="h-5 w-5 text-ink-2" /> {n.label}
             </Link>
           ))}
           <button
@@ -244,11 +323,15 @@ function NavItem({
   label,
   icon: Icon,
   on,
+  badge = 0,
+  badgeTitle,
 }: {
   to: string;
   label: string;
-  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+  icon: React.ComponentType<{ className?: string }>;
   on: boolean;
+  badge?: number;
+  badgeTitle?: string;
 }) {
   return (
     <Link
@@ -256,22 +339,68 @@ function NavItem({
       aria-current={on ? "page" : undefined}
       title={label}
       className={cn(
-        "group flex h-11 items-center gap-3 rounded-[12px] border px-3 text-[15px] font-medium transition-colors duration-150",
+        "si-nav group relative flex h-11 items-center gap-3 rounded-[14px] border px-1.5 text-[15px] font-medium transition-[background-color,color,box-shadow] duration-200",
         on
-          ? "border-[#E2E0DA] bg-white text-ink shadow-[0_1px_2px_rgba(34,34,34,0.05)]"
-          : "border-transparent text-ink-2 hover:bg-white/60 hover:text-ink",
+          ? "border-[#E4E2DC] bg-white text-ink shadow-[0_6px_16px_-10px_rgba(34,34,34,0.35)]"
+          : "border-transparent text-ink-2 hover:bg-white/70 hover:text-ink",
       )}
     >
-      <Icon
+      <span
         className={cn(
-          "h-5 w-5 shrink-0 transition-[color,transform] duration-200",
-          on ? "text-coral-strong" : "group-hover:-rotate-6",
+          "grid h-8 w-8 shrink-0 place-items-center rounded-[10px] transition-colors duration-200",
+          on ? "bg-coral-soft text-ink" : "group-hover:bg-white",
         )}
-        strokeWidth={2}
-      />
-      <span className="hidden xl:inline">{label}</span>
+      >
+        <Icon className="h-5 w-5" />
+      </span>
+      <span className="hidden flex-1 xl:inline">{label}</span>
+      {badge > 0 && (
+        <span
+          title={`${badge} ${badgeTitle ?? ""}`}
+          className={cn(
+            "absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[10px] font-bold tabular-nums xl:static xl:h-5 xl:min-w-5 xl:px-1.5 xl:text-[11px]",
+            on ? "bg-ink text-white" : "bg-coral-strong text-white",
+          )}
+        >
+          {badge > 99 ? "99+" : badge}
+        </span>
+      )}
     </Link>
   );
+}
+
+/** Live sidebar numbers: pending reviews per client and approved-not-posted posts. */
+function useLive(path: string) {
+  const [live, setLive] = useState<{
+    loading: boolean;
+    waiting: number;
+    ready: number;
+    top: { id: string; slug: string; name: string; pic: string | null; n: number }[];
+  }>({ loading: true, waiting: 0, ready: 0, top: [] });
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      const [{ data: pend }, { count: ready }, { data: cs }] = await Promise.all([
+        supabase.from("posts").select("company_id").eq("status", "pending").limit(5000),
+        supabase.from("posts").select("id", { count: "exact", head: true }).eq("status", "approved"),
+        supabase.from("companies").select("id, slug, name, profile_pic_url"),
+      ]);
+      if (!alive) return;
+      const per = new Map<string, number>();
+      for (const r of (pend ?? []) as { company_id: string }[])
+        per.set(r.company_id, (per.get(r.company_id) ?? 0) + 1);
+      const top = ((cs ?? []) as { id: string; slug: string; name: string; profile_pic_url: string | null }[])
+        .filter((c) => per.has(c.id))
+        .map((c) => ({ id: c.id, slug: c.slug, name: c.name, pic: c.profile_pic_url, n: per.get(c.id)! }))
+        .sort((a, b) => b.n - a.n)
+        .slice(0, 4);
+      setLive({ loading: false, waiting: pend?.length ?? 0, ready: ready ?? 0, top });
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [path]);
+  return live;
 }
 
 function UserMenu({ who, onSignOut }: { who: string; onSignOut: () => void }) {

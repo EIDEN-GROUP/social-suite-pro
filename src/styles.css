@@ -1406,3 +1406,56 @@ div:has(> .tw-compare:focus-visible) {
     animation: none;
   }
 }
+
+/* Studio icons: each one moves a little on hover and when its page is open. */
+.twino [class*="si-"] {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 380ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 300ms ease;
+}
+.twino .si-nav:hover .si-pop,
+.twino .si-nav[aria-current="page"] .si-pop {
+  transform: translate(1px, -1px) scale(1.12);
+}
+.twino .si-nav:hover .si-nod,
+.twino .si-nav[aria-current="page"] .si-nod {
+  transform: translateY(-1.2px) rotate(-6deg);
+}
+.twino .si-nav:hover .si-fly,
+.twino .si-nav[aria-current="page"] .si-fly {
+  transform: translate(1.6px, -1.6px);
+}
+.twino .si-trail {
+  opacity: 0;
+}
+.twino .si-nav:hover .si-trail,
+.twino .si-nav[aria-current="page"] .si-trail {
+  opacity: 1;
+}
+.twino .si-nav:hover .si-tick,
+.twino .si-nav[aria-current="page"] .si-tick {
+  transform: scale(1.25) rotate(8deg);
+}
+.twino .si-nav:hover .si-plug,
+.twino .si-nav[aria-current="page"] .si-plug {
+  transform: translateX(1.4px);
+}
+.twino .si-nav:hover .si-spin,
+.twino .si-nav[aria-current="page"] .si-spin {
+  transform: scale(1.2);
+}
+.twino .si-check {
+  stroke: #fff;
+}
+.twino .si-nav:hover .si-check {
+  transform: scale(1.15);
+}
+.twino .si-nav:hover .si-exit {
+  transform: translateX(1.8px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .twino [class*="si-"] {
+    transition: none;
+    transform: none !important;
+  }
+}
