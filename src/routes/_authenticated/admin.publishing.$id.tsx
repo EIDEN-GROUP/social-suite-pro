@@ -133,10 +133,6 @@ function PublishingDetail() {
     }
   }
 
-  if (__d && !detail) {
-    setDetail(__d);
-    setLoading(false);
-  }
   if (loading)
     return (
       <main className="studio-page min-h-screen" aria-busy="true">
