@@ -1481,3 +1481,36 @@ div:has(> .tw-compare:focus-visible) {
 .tw-toast.tw-toast-inline {
   animation-name: tw-toast-in-inline;
 }
+
+/* App toasts: a coral line drains along the bottom like the homepage toast. */
+@keyframes tw-sonner-drain {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+.tw-sonner [data-sonner-toast]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--tw-coral);
+  transform-origin: left;
+  animation: tw-sonner-drain 5s linear forwards;
+}
+.tw-sonner [data-sonner-toast]:hover::after,
+.tw-sonner [data-sonner-toast][data-expanded="true"]::after {
+  animation-play-state: paused;
+}
+.tw-sonner [data-sonner-toast][data-type="loading"]::after {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tw-sonner [data-sonner-toast]::after {
+    animation: none;
+  }
+}
