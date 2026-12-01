@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   Check,
+  CheckCheck,
   ChevronDown,
   Users,
+  UserRound,
   Plus,
   Search,
   LogOut,
@@ -331,29 +333,39 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      {/* Phone/tablet top bar */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-mist bg-white/95 px-4 backdrop-blur-sm lg:hidden">
-        <Link to="/admin" className="text-[22px]" aria-label="Twino studio home">
+      {/* Phone/tablet top bar: logo, search, bell, profile */}
+      <header className="sticky top-0 z-30 flex h-16 items-center justify-between bg-white/95 px-4 backdrop-blur-sm lg:hidden">
+        <Link to="/admin" className="text-[24px]" aria-label="Twino studio home">
           <TwinoLogo />
         </Link>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-2">
           <CommandSearch
             trigger={(open) => (
               <button
                 type="button"
                 onClick={open}
                 aria-label="Search the studio"
-                className="grid h-10 w-10 place-items-center rounded-full text-ink-2 hover:bg-canvas"
+                className="grid h-11 w-11 place-items-center rounded-full border border-mist bg-white text-ink-2"
               >
                 <Search className="h-5 w-5" />
               </button>
             )}
           />
-          <NotificationBell />
+          <span className="grid h-11 w-11 place-items-center rounded-full border border-mist bg-white">
+            <NotificationBell />
+          </span>
+          <button
+            type="button"
+            onClick={() => setMore(true)}
+            aria-label="Profile and more"
+            className="grid h-11 w-11 place-items-center rounded-full bg-coral-soft font-display text-[15px] font-bold text-coral-text"
+          >
+            {who.slice(0, 2).toUpperCase()}
+          </button>
         </div>
       </header>
 
-      <div className="pb-20 lg:pb-4 lg:pl-[72px] lg:pr-4 lg:pt-16 xl:pl-[248px]">
+      <div className="pb-[calc(88px+env(safe-area-inset-bottom))] lg:pb-4 lg:pl-[72px] lg:pr-4 lg:pt-16 xl:pl-[248px]">
         <div
           key={path}
           className="tw-page-in min-h-[calc(100vh-56px)] bg-white lg:min-h-[calc(100vh-80px)] lg:rounded-[24px] lg:border lg:border-[#E4E2DC]"
@@ -362,66 +374,110 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </div>
 
-      {/* Phone/tablet bottom bar */}
+      {/* Phone/tablet bottom bar: Home, Calendar, raised Create, Approve, Profile */}
       <nav
         aria-label="Studio"
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-mist bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 items-end border-t border-[#ECEBE7] bg-white px-1 pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
-        {NAV.slice(0, 4).map((n) => {
-          const on = isActive(n.to, "exact" in n ? n.exact : false);
-          return (
+        {(
+          [
+            { to: "/admin", label: "Home", icon: IcDashboard, exact: true },
+            { to: "/admin/calendar", label: "Calendar", icon: IcCalendar },
+            null,
+            { to: "/admin/clients", label: "Approve", icon: ApproveIcon, badge: live.waiting },
+          ] as const
+        ).map((n, i) =>
+          n === null ? (
             <Link
-              key={n.to}
+              key="create"
+              to="/admin/clients"
+              search={{ new: "1" } as never}
+              aria-label="Create a client"
+              className="flex h-[72px] flex-col items-center justify-end gap-1 pb-2 text-[12px] font-medium text-ink-2"
+            >
+              <span className="-mt-7 grid h-14 w-14 place-items-center rounded-full bg-ink text-white shadow-[0_12px_24px_-10px_rgba(34,34,34,0.6)] ring-4 ring-white transition-transform active:scale-95">
+                <IcPlus className="h-6 w-6" />
+              </span>
+              Create
+            </Link>
+          ) : (
+            <Link
+              key={n.to + i}
               to={n.to}
-              aria-current={on ? "page" : undefined}
+              aria-current={isActive(n.to, "exact" in n ? n.exact : false) ? "page" : undefined}
               className={cn(
-                "flex h-16 flex-col items-center justify-center gap-1 text-[11px]",
-                on ? "font-semibold text-ink" : "text-slate",
+                "si-nav relative flex h-[72px] flex-col items-center justify-end gap-1 pb-2 text-[12px]",
+                isActive(n.to, "exact" in n ? n.exact : false) ? "font-semibold text-ink" : "text-ink-2",
               )}
             >
-              <span
-                className={cn(
-                  "grid h-8 w-12 place-items-center rounded-full transition-colors duration-200",
-                  on ? "bg-coral-soft text-ink" : "",
-                )}
-              >
-                <n.icon className="h-5 w-5" />
-              </span>
+              <n.icon className="h-6 w-6" />
               {n.label}
+              {"badge" in n && n.badge > 0 && (
+                <span className="absolute right-[22%] top-3 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-coral-strong px-1 text-[10px] font-bold text-white ring-2 ring-white">
+                  {n.badge > 99 ? "99+" : n.badge}
+                </span>
+              )}
             </Link>
-          );
-        })}
+          ),
+        )}
         <button
           type="button"
           onClick={() => setMore((m) => !m)}
           aria-expanded={more}
           className={cn(
-            "flex h-16 flex-col items-center justify-center gap-1 text-[11px]",
-            more ? "font-semibold text-ink" : "text-slate",
+            "flex h-[72px] flex-col items-center justify-end gap-1 pb-2 text-[12px]",
+            more ? "font-semibold text-ink" : "text-ink-2",
           )}
         >
-          {more ? <X className="h-5 w-5" /> : <MoreHorizontal className="h-5 w-5" />}
-          More
+          <UserRound className="h-6 w-6" strokeWidth={1.8} />
+          Profile
         </button>
       </nav>
+
+      {/* Profile sheet */}
       {more && (
-        <div className="tw-menu fixed inset-x-3 bottom-[76px] z-40 rounded-[20px] border border-mist bg-white p-2 shadow-[var(--shadow-floating)] lg:hidden">
-          {NAV.slice(4).map((n) => (
-            <Link
-              key={n.to}
-              to={n.to}
-              className="flex h-12 items-center gap-3 rounded-[12px] px-3 text-[15px] text-ink hover:bg-canvas"
-            >
-              <n.icon className="h-5 w-5 text-ink-2" /> {n.label}
-            </Link>
-          ))}
-          <button
-            type="button"
-            onClick={signOut}
-            className="flex h-12 w-full items-center gap-3 rounded-[12px] px-3 text-[15px] text-ink hover:bg-canvas"
+        <div className="fixed inset-0 z-50 lg:hidden" onClick={() => setMore(false)}>
+          <div className="tw-modal-backdrop absolute inset-0 bg-ink/40 backdrop-blur-[2px]" />
+          <div
+            className="tw-modal absolute inset-x-0 bottom-0 rounded-t-[28px] bg-white p-3 pb-[max(16px,env(safe-area-inset-bottom))]"
+            onClick={(e) => e.stopPropagation()}
           >
-            <LogOut className="h-5 w-5 text-slate" strokeWidth={2} /> Sign out
-          </button>
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-mist" />
+            <div className="flex items-center gap-3 px-3 pb-3">
+              <span className="grid h-12 w-12 place-items-center rounded-full bg-coral-soft font-display text-[16px] font-bold text-coral-text">
+                {who.slice(0, 2).toUpperCase()}
+              </span>
+              <div className="leading-tight">
+                <p className="text-[16px] font-semibold text-ink">{who}</p>
+                <p className="text-[13px] text-slate">Admin account</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMore(false)}
+                aria-label="Close"
+                className="ml-auto grid h-11 w-11 place-items-center rounded-full bg-canvas text-ink-2"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            {NAV.filter((n) => !["/admin", "/admin/calendar"].includes(n.to)).map((n) => (
+              <Link
+                key={n.to}
+                to={n.to}
+                onClick={() => setMore(false)}
+                className="si-nav flex h-12 items-center gap-3 rounded-[14px] px-3 text-[15px] text-ink hover:bg-canvas"
+              >
+                <n.icon className="h-5 w-5" /> {n.label}
+              </Link>
+            ))}
+            <button
+              type="button"
+              onClick={signOut}
+              className="si-nav flex h-12 w-full items-center gap-3 rounded-[14px] px-3 text-[15px] text-ink hover:bg-canvas"
+            >
+              <IcLogout className="h-5 w-5" /> Log out
+            </button>
+          </div>
         </div>
       )}
     </div>
@@ -575,4 +631,8 @@ function UserMenu({ who, onSignOut }: { who: string; onSignOut: () => void }) {
       )}
     </div>
   );
+}
+
+function ApproveIcon({ className }: { className?: string }) {
+  return <CheckCheck className={className} strokeWidth={1.8} />;
 }
