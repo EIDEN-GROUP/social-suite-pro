@@ -1290,10 +1290,10 @@ div:has(> .tw-compare:focus-visible) {
   }
 }
 .tw-page-in {
-  animation: tw-page-in 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: tw-page-in 460ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 .tw-stagger-kids > * {
-  animation: tw-page-in 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: tw-page-in 560ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 .tw-stagger-kids > *:nth-child(2) {
   animation-delay: 70ms;
@@ -1309,7 +1309,7 @@ div:has(> .tw-compare:focus-visible) {
 }
 /* panel cards rise in a stagger too */
 .studio-page .studio-body > * {
-  animation: tw-page-in 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: tw-page-in 560ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 .studio-page .studio-body > *:nth-child(2) {
   animation-delay: 80ms;
