@@ -133,13 +133,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       ? [{ to: "/admin/platform", label: "Twino platform", icon: IcPlatform } as const]
       : []),
   ];
-  const planLabel = ws
-    ? ws.org.internal
-      ? "Internal"
-      : ws.org.status === "trialing" && ws.trialDaysLeft
-        ? `${ws.plan.name} trial · ${ws.trialDaysLeft}d`
-        : ws.plan.name
-    : "";
   const live = useLive(path);
   const [openSub, setOpenSub] = useState<Record<string, boolean>>({});
   const subClient = useRouterState({
@@ -194,27 +187,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Sidebar: icon rail on lg, full on xl */}
       <aside className="fixed bottom-0 left-0 top-16 z-30 hidden w-[72px] flex-col overflow-y-auto px-3 pb-4 pt-3 lg:flex xl:w-[248px] xl:px-5">
-        {ws && (
-          <Link
-            to="/admin/workspace"
-            title={ws.org.name}
-            className="mb-3 hidden items-center gap-2.5 rounded-[16px] border border-[#E4E2DC] bg-white p-2 pr-3 transition-shadow hover:shadow-[0_6px_16px_-10px_rgba(34,34,34,0.35)] xl:flex"
-          >
-            <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-[11px] bg-ink font-display text-[14px] font-bold text-white">
-              {ws.org.logo_url ? (
-                <img src={ws.org.logo_url} alt="" className="h-full w-full object-cover" />
-              ) : (
-                ws.org.name.slice(0, 1).toUpperCase()
-              )}
-            </span>
-            <span className="min-w-0 flex-1 leading-tight">
-              <span className="block truncate text-[14px] font-semibold text-ink">
-                {ws.org.name}
-              </span>
-              <span className="block truncate text-[12px] text-slate">{planLabel}</span>
-            </span>
-          </Link>
-        )}
         {(!ws || ws.isAdmin) && (
           <Link
             to="/admin/clients"
