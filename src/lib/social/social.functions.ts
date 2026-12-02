@@ -5,8 +5,9 @@ import type { Platform } from "@/lib/types";
 /**
  * Social-connection server functions.
  *
- * Every handler verifies the caller is a superadmin before touching the
- * service-role client. The Composio key and provider tokens never leave the
+ * Every handler verifies the caller belongs to the workspace that owns the
+ * client or account before touching the service-role client, and scopes its
+ * queries to that workspace. The Composio key and provider tokens never leave the
  * server (connection reads redact credentials).
  */
 
@@ -26,7 +27,7 @@ function mapStatus(
 export const platformAvailability = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({}).parse(input ?? {}))
   .handler(async () => {
-    await (await import("@/lib/server-auth.server")).requireSuperadmin();
+    await (await import("@/lib/server-auth.server")).requireMember();
     const { isComposioConfigured } = await import("@/lib/publishing/composio.server");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data } = await supabaseAdmin
@@ -53,12 +54,13 @@ export const listSocialAccounts = createServerFn({ method: "POST" })
       .parse(input ?? {}),
   )
   .handler(async ({ data }) => {
-    await (await import("@/lib/server-auth.server")).requireSuperadmin();
+    const member = await (await import("@/lib/server-auth.server")).requireMember();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     let query = supabaseAdmin
       .from("social_accounts")
       .select("*")
+      .eq("organization_id", member.orgId)
       .order("created_at", { ascending: false });
     if (data?.companyId) query = query.eq("company_id", data.companyId);
     const { data: accounts, error } = await query;
@@ -83,7 +85,9 @@ export const getConnectionLink = createServerFn({ method: "POST" })
     z.object({ companyId: z.string().uuid(), platform: z.enum(PLATFORMS) }).parse(input),
   )
   .handler(async ({ data }) => {
-    await (await import("@/lib/server-auth.server")).requireSuperadmin();
+    await (
+      await import("@/lib/server-auth.server")
+    ).requireCompany(data.companyId, { write: true, feature: "publishing" });
     const { createConnectionLink } = await import("@/lib/publishing/composio.server");
     const { getRequest } = await import("@tanstack/react-start/server");
     const request = getRequest();
@@ -110,7 +114,7 @@ export const verifyReturnedConnection = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data }) => {
-    await (await import("@/lib/server-auth.server")).requireSuperadmin();
+    await (await import("@/lib/server-auth.server")).requireCompany(data.companyId);
     const { assertAccountOwnership } = await import("@/lib/publishing/composio.server");
     const ok = await assertAccountOwnership(
       data.companyId,
@@ -129,7 +133,9 @@ export const syncSocialAccounts = createServerFn({ method: "POST" })
     z.object({ companyId: z.string().uuid(), platform: z.enum(PLATFORMS).optional() }).parse(input),
   )
   .handler(async ({ data }) => {
-    await (await import("@/lib/server-auth.server")).requireSuperadmin();
+    await (
+      await import("@/lib/server-auth.server")
+    ).requireCompany(data.companyId, { write: true, feature: "publishing" });
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const {
       listConnectedAccounts,
@@ -242,7 +248,8 @@ export const syncSocialAccounts = createServerFn({ method: "POST" })
 export const refreshSocialAccount = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ accountId: z.string().uuid() }).parse(input))
   .handler(async ({ data }) => {
-    await (await import("@/lib/server-auth.server")).requireSuperadmin();
+    const auth = await import("@/lib/server-auth.server");
+    const member = await auth.requireMember({ write: true });
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { getConnectedAccount, listToolkitToolSlugs, PLATFORM_TOOLKIT } =
       await import("@/lib/publishing/composio.server");
@@ -254,6 +261,7 @@ export const refreshSocialAccount = createServerFn({ method: "POST" })
       .eq("id", data.accountId)
       .maybeSingle();
     if (!account) throw new Error("Account not found.");
+    auth.assertSameOrg(member, account, "Account");
 
     const remote = await getConnectedAccount(account.connected_account_id);
     const toolkit = PLATFORM_TOOLKIT[account.platform as Platform];
@@ -291,7 +299,8 @@ export const refreshSocialAccount = createServerFn({ method: "POST" })
 export const disconnectSocialAccount = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ accountId: z.string().uuid() }).parse(input))
   .handler(async ({ data }) => {
-    await (await import("@/lib/server-auth.server")).requireSuperadmin();
+    const auth = await import("@/lib/server-auth.server");
+    const member = await auth.requireMember({ write: true });
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { deleteConnectedAccount } = await import("@/lib/publishing/composio.server");
 
@@ -301,6 +310,7 @@ export const disconnectSocialAccount = createServerFn({ method: "POST" })
       .eq("id", data.accountId)
       .maybeSingle();
     if (!account) throw new Error("Account not found.");
+    auth.assertSameOrg(member, account, "Account");
 
     // Best-effort provider-side revoke; always mark disconnected locally.
     try {
@@ -330,7 +340,8 @@ export const disconnectSocialAccount = createServerFn({ method: "POST" })
 export const listSocialDestinations = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ accountId: z.string().uuid() }).parse(input))
   .handler(async ({ data }) => {
-    await (await import("@/lib/server-auth.server")).requireSuperadmin();
+    const auth = await import("@/lib/server-auth.server");
+    const member = await auth.requireMember({ write: true });
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { listFacebookPages, getInstagramAccount, getLinkedInAuthor, listLinkedInOrganizations } =
       await import("@/lib/publishing/composio.server");
@@ -341,6 +352,7 @@ export const listSocialDestinations = createServerFn({ method: "POST" })
       .eq("id", data.accountId)
       .maybeSingle();
     if (!account) throw new Error("Account not found.");
+    auth.assertSameOrg(member, account, "Account");
 
     if (account.platform === "facebook") {
       const pages = await listFacebookPages(account.company_id, account.connected_account_id);
@@ -383,7 +395,8 @@ export const setSocialDestination = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data }) => {
-    await (await import("@/lib/server-auth.server")).requireSuperadmin();
+    const auth = await import("@/lib/server-auth.server");
+    const member = await auth.requireMember({ write: true });
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { canPublishFor, destinationRequired } = await import("@/lib/publishing/platforms");
 
@@ -393,6 +406,7 @@ export const setSocialDestination = createServerFn({ method: "POST" })
       .eq("id", data.accountId)
       .maybeSingle();
     if (!account) throw new Error("Account not found.");
+    auth.assertSameOrg(member, account, "Account");
 
     const capabilities = (account.capabilities as string[]) ?? [];
     const { normalizeLinkedInAuthor } = await import("@/lib/publishing/platforms");

@@ -2,9 +2,39 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 /**
- * Publishing server functions. All superadmin-guarded; all approval checks are
- * re-verified server-side inside the engine (never trusted from the client).
+ * Publishing server functions. Every handler checks the caller belongs to the
+ * workspace that owns the post/job; all approval checks are re-verified
+ * server-side inside the engine (never trusted from the client).
  */
+
+/** Member who may publish this post: same workspace, not locked, plan includes publishing. */
+async function memberForPost(postId: string) {
+  const auth = await import("@/lib/server-auth.server");
+  const member = await auth.requireMember({ write: true });
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: post } = await supabaseAdmin
+    .from("posts")
+    .select("organization_id")
+    .eq("id", postId)
+    .maybeSingle();
+  auth.assertSameOrg(member, post, "Post");
+  await auth.requireFeature(member, "publishing");
+  return member;
+}
+
+/** Member whose workspace owns this publishing job. */
+async function memberForJob(jobId: string, write = true) {
+  const auth = await import("@/lib/server-auth.server");
+  const member = await auth.requireMember({ write });
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: job } = await supabaseAdmin
+    .from("publishing_jobs")
+    .select("organization_id")
+    .eq("id", jobId)
+    .maybeSingle();
+  auth.assertSameOrg(member, job, "Job");
+  return member;
+}
 
 const PLATFORMS = ["instagram", "tiktok", "facebook", "twitter", "linkedin"] as const;
 
@@ -13,7 +43,7 @@ export const publishNow = createServerFn({ method: "POST" })
     z.object({ postId: z.string().uuid(), socialAccountId: z.string().uuid() }).parse(input),
   )
   .handler(async ({ data }) => {
-    const { userId } = await (await import("@/lib/server-auth.server")).requireSuperadmin();
+    const { userId } = await memberForPost(data.postId);
     const { createJob, runJob } = await import("@/lib/publishing/publish.server");
     const job = await createJob({
       postId: data.postId,
@@ -35,7 +65,7 @@ export const schedulePublish = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data }) => {
-    const { userId } = await (await import("@/lib/server-auth.server")).requireSuperadmin();
+    const { userId } = await memberForPost(data.postId);
     const { createJob, runJob } = await import("@/lib/publishing/publish.server");
 
     const when = new Date(data.scheduledFor);
@@ -62,7 +92,7 @@ export const schedulePublish = createServerFn({ method: "POST" })
 export const cancelPublishingJob = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data }) => {
-    const { userId } = await (await import("@/lib/server-auth.server")).requireSuperadmin();
+    const { userId } = await memberForJob(data.id);
     const { cancelJob } = await import("@/lib/publishing/publish.server");
     return cancelJob(data.id, userId);
   });
@@ -70,7 +100,7 @@ export const cancelPublishingJob = createServerFn({ method: "POST" })
 export const retryPublishingJob = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data }) => {
-    const { userId } = await (await import("@/lib/server-auth.server")).requireSuperadmin();
+    const { userId } = await memberForJob(data.id);
     const { retryJob } = await import("@/lib/publishing/publish.server");
     return retryJob(data.id, userId);
   });
@@ -78,7 +108,8 @@ export const retryPublishingJob = createServerFn({ method: "POST" })
 export const getPublishableContext = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ postId: z.string().uuid() }).parse(input))
   .handler(async ({ data }) => {
-    await (await import("@/lib/server-auth.server")).requireSuperadmin();
+    const auth = await import("@/lib/server-auth.server");
+    const member = await auth.requireMember();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const { data: post } = await supabaseAdmin
@@ -87,6 +118,7 @@ export const getPublishableContext = createServerFn({ method: "POST" })
       .eq("id", data.postId)
       .maybeSingle();
     if (!post) throw new Error("Post not found.");
+    auth.assertSameOrg(member, post, "Post");
 
     const [{ data: company }, { data: accounts }] = await Promise.all([
       supabaseAdmin
@@ -122,12 +154,13 @@ export const getPublishableContext = createServerFn({ method: "POST" })
 export const listPendingApprovalPopups = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({}).parse(input ?? {}))
   .handler(async () => {
-    await (await import("@/lib/server-auth.server")).requireSuperadmin();
+    const member = await (await import("@/lib/server-auth.server")).requireMember();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const { data: posts } = await supabaseAdmin
       .from("posts")
       .select("*")
+      .eq("organization_id", member.orgId)
       .eq("status", "approved")
       .not("approved_content_version", "is", null)
       .order("decided_at", { ascending: false })
@@ -182,12 +215,13 @@ export const listPublishingJobs = createServerFn({ method: "POST" })
       .parse(input ?? {}),
   )
   .handler(async ({ data }) => {
-    await (await import("@/lib/server-auth.server")).requireSuperadmin();
+    const member = await (await import("@/lib/server-auth.server")).requireMember();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     let query = supabaseAdmin
       .from("publishing_jobs")
       .select("*")
+      .eq("organization_id", member.orgId)
       .order("created_at", { ascending: false })
       .limit(300);
     if (data?.companyId) query = query.eq("company_id", data.companyId);
@@ -250,7 +284,8 @@ export const listPublishingJobs = createServerFn({ method: "POST" })
 export const getPublishingJob = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data }) => {
-    await (await import("@/lib/server-auth.server")).requireSuperadmin();
+    const auth = await import("@/lib/server-auth.server");
+    const member = await auth.requireMember();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const { data: job } = await supabaseAdmin
@@ -259,6 +294,7 @@ export const getPublishingJob = createServerFn({ method: "POST" })
       .eq("id", data.id)
       .maybeSingle();
     if (!job) throw new Error("Job not found.");
+    auth.assertSameOrg(member, job, "Job");
 
     const [
       { data: post },

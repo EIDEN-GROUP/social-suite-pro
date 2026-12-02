@@ -19,7 +19,9 @@ export const getClientAnalytics = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data }) => {
-    await (await import("@/lib/server-auth.server")).requireSuperadmin();
+    await (
+      await import("@/lib/server-auth.server")
+    ).requireCompany(data.companyId, { feature: "analytics" });
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const [{ data: posts }, { data: accounts }, { data: jobs }] = await Promise.all([

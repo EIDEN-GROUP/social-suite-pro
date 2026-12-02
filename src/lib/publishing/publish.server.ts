@@ -105,7 +105,47 @@ export async function assertPublishable(postId: string): Promise<Post> {
       "The approved content has changed since approval. Ask the client to re-approve.",
     );
   }
+  await assertWorkspaceCanPublish(post);
   return post as unknown as Post;
+}
+
+/**
+ * Workspace gates, checked again when a scheduled job fires: the workspace is
+ * not locked, its plan includes publishing, the client room is live, and X
+ * posts are covered by the X add-on.
+ */
+async function assertWorkspaceCanPublish(post: {
+  organization_id?: string | null;
+  company_id: string;
+  platform: string;
+}) {
+  if (!post.organization_id) return;
+  const [{ data: org }, { data: planCode }, { data: live }] = await Promise.all([
+    supabaseAdmin
+      .from("organizations")
+      .select("status, internal, x_accounts")
+      .eq("id", post.organization_id)
+      .maybeSingle(),
+    supabaseAdmin.rpc("org_effective_plan", { _org: post.organization_id }),
+    supabaseAdmin.rpc("company_is_live", { _company: post.company_id }),
+  ]);
+  if (!org) throw new Error("Workspace not found.");
+  if (org.status === "locked") {
+    throw new Error("This workspace is locked until the account is settled.");
+  }
+  if (org.internal) return;
+  const { data: plan } = await supabaseAdmin
+    .from("plans")
+    .select("publishing")
+    .eq("code", (planCode as string) ?? "free")
+    .maybeSingle();
+  if (!plan?.publishing) throw new Error("Publishing starts on the Solo plan.");
+  if (live === false) {
+    throw new Error("This client room is paused. Archive another client or upgrade to reopen it.");
+  }
+  if (post.platform === "twitter" && (org.x_accounts ?? 0) < 1) {
+    throw new Error("Posting to X needs the X add-on (49 MAD per account a month).");
+  }
 }
 
 export type CreateJobInput = {

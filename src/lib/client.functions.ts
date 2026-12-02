@@ -33,6 +33,56 @@ async function authCompany(slug: string, password: string) {
   return { supabaseAdmin, company: company as Company };
 }
 
+/**
+ * What the review room is allowed to show for this client, from the agency's
+ * workspace: paused/locked rooms, two-step approval, the Free badge and the
+ * agency's own logo on Agency plans.
+ */
+export type RoomInfo = {
+  open: boolean;
+  reason: "paused" | "locked" | null;
+  twoStep: boolean;
+  badge: boolean;
+  agency: { name: string; logo_url: string | null; brand_color: string | null } | null;
+};
+
+async function roomInfo(
+  supabaseAdmin: Awaited<typeof import("@/integrations/supabase/client.server")>["supabaseAdmin"],
+  company: { id: string; organization_id?: string | null },
+): Promise<RoomInfo> {
+  const orgId = company.organization_id;
+  if (!orgId) return { open: true, reason: null, twoStep: false, badge: false, agency: null };
+  const [{ data: org }, { data: planCode }, { data: live }] = await Promise.all([
+    supabaseAdmin
+      .from("organizations")
+      .select("name, status, internal, two_step, logo_url, brand_color")
+      .eq("id", orgId)
+      .maybeSingle(),
+    supabaseAdmin.rpc("org_effective_plan", { _org: orgId }),
+    supabaseAdmin.rpc("company_is_live", { _company: company.id }),
+  ]);
+  const { data: plan } = await supabaseAdmin
+    .from("plans")
+    .select("badge, two_step, white_label")
+    .eq("code", (planCode as string) ?? "free")
+    .maybeSingle();
+  const internal = Boolean(org?.internal);
+  const locked = org?.status === "locked";
+  const reason = locked ? "locked" : live === false ? "paused" : null;
+  return {
+    open: !reason,
+    reason,
+    twoStep: Boolean(org?.two_step && (internal || plan?.two_step)),
+    badge: !internal && Boolean(plan?.badge),
+    agency:
+      org && !internal && plan?.white_label
+        ? { name: org.name, logo_url: org.logo_url, brand_color: org.brand_color }
+        : null,
+  };
+}
+
+const CLOSED = "This review room is paused. Your agency has been notified.";
+
 function publicCompany(c: Company): Company {
   // Strip the password before it ever leaves the server.
   const { client_password: _omit, ...rest } = c;
@@ -57,10 +107,13 @@ export const getCompanyBranding = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: company } = await supabaseAdmin
       .from("companies")
-      .select("name, accent_color, logo_url, profile_pic_url")
+      .select("id, organization_id, name, accent_color, logo_url, profile_pic_url")
       .eq("slug", data.slug)
       .maybeSingle();
-    return { branding: (company as CompanyBranding | null) ?? null };
+    if (!company) return { branding: null, room: null };
+    const room = await roomInfo(supabaseAdmin, company);
+    const { id: _id, organization_id: _org, ...branding } = company;
+    return { branding: branding as CompanyBranding, room };
   });
 
 export const getClientWorkspace = createServerFn({ method: "POST" })
@@ -75,16 +128,25 @@ export const getClientWorkspace = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { supabaseAdmin, company } = await authCompany(data.slug, data.password);
     if (!company) throw new Error("Wrong password, or that workspace doesn't exist.");
+    const room = await roomInfo(supabaseAdmin, company);
+    if (!room.open) throw new Error(CLOSED);
 
     const [{ data: posts }, { data: highlights }] = await Promise.all([
       supabaseAdmin.from("posts").select("*").eq("company_id", company.id).order("position"),
       supabaseAdmin.from("highlights").select("*").eq("company_id", company.id).order("position"),
     ]);
 
+    // Two-step approval: the client only sees posts the team already signed off
+    // (posts the client decided earlier stay visible).
+    const visible = (posts ?? []).filter(
+      (p) => !room.twoStep || p.team_approved_at != null || p.status !== "pending",
+    );
+
     return {
       company: publicCompany(company),
-      posts: (posts ?? []).map((p) => normalizePost(p as Record<string, unknown>)),
+      posts: visible.map((p) => normalizePost(p as Record<string, unknown>)),
       highlights: (highlights ?? []) as Highlight[],
+      room,
     };
   });
 
@@ -190,6 +252,8 @@ export const clientDecide = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { supabaseAdmin, company } = await authCompany(data.slug, data.password);
     if (!company) throw new Error("Session expired. Please sign in again.");
+    const room = await roomInfo(supabaseAdmin, company);
+    if (!room.open) throw new Error(CLOSED);
 
     if (data.status === "rejected" && !data.comment?.trim()) {
       throw new Error("A comment is required when rejecting a post.");
@@ -198,7 +262,7 @@ export const clientDecide = createServerFn({ method: "POST" })
     // Ensure the post belongs to this company before touching it.
     const { data: post } = await supabaseAdmin
       .from("posts")
-      .select("id, company_id, status, content_version")
+      .select("id, company_id, status, content_version, team_approved_at")
       .eq("id", data.postId)
       .maybeSingle();
     if (!post || post.company_id !== company.id) {
@@ -206,6 +270,9 @@ export const clientDecide = createServerFn({ method: "POST" })
     }
     if (post.status === "posted") {
       throw new Error("This post is already published.");
+    }
+    if (room.twoStep && post.team_approved_at == null && post.status === "pending") {
+      throw new Error("That post is not part of this workspace.");
     }
 
     const { error } = await supabaseAdmin
@@ -310,6 +377,7 @@ export const clientAddComment = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { supabaseAdmin, company } = await authCompany(data.slug, data.password);
     if (!company) throw new Error("Session expired. Please sign in again.");
+    if (!(await roomInfo(supabaseAdmin, company)).open) throw new Error(CLOSED);
     const { data: post } = await supabaseAdmin
       .from("posts")
       .select("id, company_id")

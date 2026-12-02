@@ -3,19 +3,20 @@ import { z } from "zod";
 
 /**
  * Internal notification feed (approvals, publishing outcomes, account issues).
- * Superadmin-only. Notifications are written by server code (client approval,
+ * Scoped to the caller's workspace. Notifications are written by server code (client approval,
  * publishing engine) and read here.
  */
 
 export const listNotifications = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({}).parse(input ?? {}))
   .handler(async () => {
-    await (await import("@/lib/server-auth.server")).requireSuperadmin();
+    const member = await (await import("@/lib/server-auth.server")).requireMember();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const { data: items } = await supabaseAdmin
       .from("notifications")
       .select("*")
+      .eq("organization_id", member.orgId)
       .order("created_at", { ascending: false })
       .limit(40);
 
@@ -26,23 +27,25 @@ export const listNotifications = createServerFn({ method: "POST" })
 export const markNotificationRead = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data }) => {
-    await (await import("@/lib/server-auth.server")).requireSuperadmin();
+    const member = await (await import("@/lib/server-auth.server")).requireMember();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     await supabaseAdmin
       .from("notifications")
       .update({ read_at: new Date().toISOString() })
-      .eq("id", data.id);
+      .eq("id", data.id)
+      .eq("organization_id", member.orgId);
     return { ok: true };
   });
 
 export const markAllNotificationsRead = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({}).parse(input ?? {}))
   .handler(async () => {
-    await (await import("@/lib/server-auth.server")).requireSuperadmin();
+    const member = await (await import("@/lib/server-auth.server")).requireMember();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     await supabaseAdmin
       .from("notifications")
       .update({ read_at: new Date().toISOString() })
+      .eq("organization_id", member.orgId)
       .is("read_at", null);
     return { ok: true };
   });
