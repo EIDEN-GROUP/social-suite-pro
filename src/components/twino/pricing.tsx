@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Check, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Plan } from "@/lib/workspace";
@@ -74,25 +74,30 @@ function rows(p: Plan): Row[] {
   ];
 }
 
-const META: Record<string, { tab: string; dot: string; blurb: string }> = {
+/** Each plan gets its own paper colour; Studio stays dark as the focal card. */
+const META: Record<string, { tab: string; dot: string; fill: string; blurb: string }> = {
   free: {
     tab: "Free for good",
-    dot: "bg-slate",
+    dot: "bg-[#3F78D1]",
+    fill: "#E4EEFB",
     blurb: "Try Twino with one client. Review links carry a small “Reviewed with Twino” note.",
   },
   solo: {
     tab: "Freelancers",
     dot: "bg-pending",
+    fill: "#FFF0C4",
     blurb: "One person, up to three clients: approve, schedule and publish from one place.",
   },
   studio: {
     tab: "Recommended",
-    dot: "bg-ink",
+    dot: "bg-coral",
+    fill: "#232322",
     blurb: "Bring the whole team. A teammate checks each post before the client sees it.",
   },
   agency: {
     tab: "White label",
     dot: "bg-success",
+    fill: "#D8F1E2",
     blurb: "Your agency's logo and colour on every review link, for up to 25 clients.",
   },
 };
@@ -114,8 +119,6 @@ export function Pricing({ pricing }: { pricing: PublicPricing | null }) {
       <Container>
         <div
           data-reveal="up"
-          className="rounded-[36px] px-4 py-10 sm:px-8 sm:py-12 lg:px-10"
-          style={{ background: "linear-gradient(115deg, #F1F0EC 0%, #F7F2EC 45%, #FFE6DC 100%)" }}
         >
           {/* header */}
           <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
@@ -161,13 +164,19 @@ export function Pricing({ pricing }: { pricing: PublicPricing | null }) {
 
           {/* cards */}
           <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-            {grid.map((p) => (
-              <PlanCard key={p.code} plan={p} yearly={yearly} hot={p.code === "studio"} />
+            {grid.map((p, i) => (
+              <PlanCard
+                key={p.code}
+                plan={p}
+                yearly={yearly}
+                hot={p.code === "studio"}
+                delay={i * 110}
+              />
             ))}
           </div>
 
           {/* network + add-on */}
-          <div className="mt-5 flex flex-col gap-4 rounded-[28px] bg-white/70 p-6 sm:flex-row sm:items-center sm:p-7">
+          <div className="mt-5 flex flex-col gap-4 rounded-[28px] bg-canvas p-6 sm:flex-row sm:items-center sm:p-7">
             <div className="min-w-0 flex-1">
               <p className="text-[18px] font-semibold text-ink">
                 {network ? `${network.name}: ${network.rooms}+ client rooms` : "More clients?"}
@@ -198,30 +207,68 @@ export function Pricing({ pricing }: { pricing: PublicPricing | null }) {
   );
 }
 
-function PlanCard({ plan: p, yearly, hot }: { plan: Plan; yearly: boolean; hot: boolean }) {
-  const meta = META[p.code] ?? { tab: p.name, dot: "bg-slate", blurb: "" };
+/** Counts from the previous value to the new one when the period changes. */
+function useTween(target: number, ms = 520) {
+  const [v, setV] = useState(target);
+  const from = useRef(target);
+  useEffect(() => {
+    const start = from.current;
+    if (start === target) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      from.current = target;
+      setV(target);
+      return;
+    }
+    let raf = 0;
+    const t0 = performance.now();
+    const step = (t: number) => {
+      const k = Math.min(1, (t - t0) / ms);
+      const e = 1 - Math.pow(1 - k, 3);
+      const cur = start + (target - start) * e;
+      from.current = cur;
+      setV(cur);
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [target, ms]);
+  return v;
+}
+
+function PlanCard({
+  plan: p,
+  yearly,
+  hot,
+  delay,
+}: {
+  plan: Plan;
+  yearly: boolean;
+  hot: boolean;
+  delay: number;
+}) {
+  const meta = META[p.code] ?? { tab: p.name, dot: "bg-slate", fill: "#F6F5F2", blurb: "" };
   const paid = p.price_mad > 0;
   const perMonth = yearly && paid ? (p.price_mad * 10) / 12 : p.price_mad;
   // Yearly = 10 months for 12, so the saving is 2/12 ≈ 17%.
   const tabLabel = hot && yearly ? "Save 17%" : meta.tab;
+  const shown = useTween(perMonth);
 
   return (
-    <article className={cn("relative flex min-w-0", hot && "-m-[7px] p-[7px]")}>
+    <article
+      data-reveal="up"
+      style={{ ["--d" as string]: `${delay}ms` }}
+      className={cn("tw-plan group relative flex min-w-0", hot && "-m-[7px] p-[7px]")}
+    >
       {/* hatched coral frame behind the highlighted card */}
       {hot && (
         <div
           aria-hidden
-          className="absolute inset-0 rounded-[34px]"
-          style={{
-            background:
-              "repeating-linear-gradient(135deg, var(--color-coral) 0 2px, #FFD3C4 2px 7px)",
-          }}
+          className="tw-hatch absolute inset-0 rounded-[34px]"
         />
       )}
 
       <div className="relative flex w-full flex-col px-5 pb-6 sm:px-6" style={{ paddingTop: 18 }}>
-        {!hot && <Shape fill="rgba(34,34,34,0.13)" grow={1} />}
-        <Shape fill={hot ? "#232322" : "#FFFDFA"} />
+        <Shape fill={meta.fill} />
 
         {/* the tab */}
         <span
@@ -232,7 +279,15 @@ function PlanCard({ plan: p, yearly, hot }: { plan: Plan; yearly: boolean; hot: 
           style={{ width: TAB_W, height: TAB_H }}
         >
           {tabLabel}
-          <span className={cn("h-2 w-2 rounded-full", meta.dot)} />
+          <span className="relative flex h-2 w-2">
+            {hot && (
+              <span
+                className={cn("tw-ping absolute inset-0 rounded-full", meta.dot)}
+                aria-hidden
+              />
+            )}
+            <span className={cn("relative h-2 w-2 rounded-full", meta.dot)} />
+          </span>
         </span>
 
         <div className={cn("relative flex flex-1 flex-col", hot ? "text-white" : "text-ink")}>
@@ -261,7 +316,7 @@ function PlanCard({ plan: p, yearly, hot }: { plan: Plan; yearly: boolean; hot: 
                 hot && "text-coral",
               )}
             >
-              {num(perMonth)}
+              {num(shown)}
             </span>
             <span
               className={cn(
@@ -280,7 +335,7 @@ function PlanCard({ plan: p, yearly, hot }: { plan: Plan; yearly: boolean; hot: 
 
           <p
             className={cn(
-              "mt-5 min-h-[66px] text-[14px] leading-relaxed",
+              "mt-5 min-h-[72px] text-[14px] leading-relaxed",
               hot ? "text-white/70" : "text-ink-2",
             )}
           >

@@ -1531,3 +1531,51 @@ div:has(> .tw-compare:focus-visible) {
 .tw-note-in {
   animation: tw-note-in 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
+
+/* Homepage pricing cards: lift on hover, moving hatch on the focal plan. */
+.tw-plan {
+  transition:
+    translate 320ms var(--ease-out-soft),
+    filter 320ms var(--ease-out-soft);
+}
+@media (hover: hover) {
+  .tw-plan:hover {
+    translate: 0 -6px;
+    filter: drop-shadow(0 18px 28px rgba(34, 34, 34, 0.12));
+  }
+}
+.tw-hatch {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--color-coral) 0 2px,
+    #ffd3c4 2px 7px
+  );
+  background-size: 200% 200%;
+  animation: tw-hatch 6s linear infinite;
+}
+@keyframes tw-hatch {
+  to {
+    background-position: 19.8px 0;
+  }
+}
+.tw-ping {
+  animation: tw-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+@keyframes tw-ping {
+  75%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tw-plan,
+  .tw-plan:hover {
+    translate: none;
+    transition: none;
+  }
+  .tw-hatch,
+  .tw-ping {
+    animation: none;
+  }
+}
