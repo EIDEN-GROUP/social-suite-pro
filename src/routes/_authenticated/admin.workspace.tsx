@@ -6,6 +6,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { M_FIELD, M_LABEL } from "@/components/admin/Modal";
 import { hasFeature, toastError, UpgradeCard } from "@/components/admin/PlanGate";
+import artAgency from "@/assets/twino/art/ws-agency.webp";
+import artBilling from "@/assets/twino/art/ws-billing.webp";
+import artApproval from "@/assets/twino/art/ws-approval.webp";
+import artBrand from "@/assets/twino/art/ws-brand.webp";
 import { clearWorkspace, refreshWorkspace, useWorkspace, type Organization } from "@/lib/workspace";
 
 export const Route = createFileRoute("/_authenticated/admin/workspace")({
@@ -171,7 +175,13 @@ function WorkspaceSettings() {
 
         {/* agency + billing */}
         <form onSubmit={save} className="grid items-start gap-5 md:grid-cols-[1fr_1.4fr]">
-          <Card tone="#E4EEFB" dot="#2F64B8" title="Agency" sub="How your team and Twino know you.">
+          <Card
+            tone="#E4EEFB"
+            dot="#2F64B8"
+            title="Agency"
+            sub="How your team and Twino know you."
+            art={artAgency}
+          >
             <div className="grid gap-4">
               <Field label="Workspace name">
                 <input
@@ -199,6 +209,7 @@ function WorkspaceSettings() {
             dot="var(--color-pending-ink)"
             title="Billing details"
             sub="Printed on your Twino invoices."
+            art={artBilling}
           >
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Company name">
@@ -267,6 +278,7 @@ function WorkspaceSettings() {
             dot="var(--color-success-ink)"
             title="Approval flow"
             sub="Who sees a post before it goes live."
+            art={artApproval}
           >
             {twoStepOk ? (
               <>
@@ -327,6 +339,7 @@ function WorkspaceSettings() {
             dot="var(--color-coral-strong)"
             title="Your brand on review links"
             sub="Clients see your logo and colour instead of Twino's."
+            art={artBrand}
           >
             {whiteLabelOk ? (
               <div className="grid gap-5 sm:grid-cols-[1fr_200px]">
@@ -484,17 +497,31 @@ function Card({
   dot,
   title,
   sub,
+  art,
   children,
 }: {
   tone: string;
   dot: string;
   title: string;
   sub: string;
+  art?: string;
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-[26px] p-5 sm:p-7" style={{ background: tone }}>
-      <div className="mb-5 flex items-start gap-3">
+    <section
+      className="relative overflow-hidden rounded-[26px] p-5 sm:p-7"
+      style={{ background: tone }}
+    >
+      {art && (
+        <img
+          src={art}
+          alt=""
+          aria-hidden
+          className="pointer-events-none absolute right-4 top-3 h-[92px] w-auto sm:right-6"
+          onError={(e) => (e.currentTarget.style.display = "none")}
+        />
+      )}
+      <div className={cn("relative mb-5 flex min-h-[76px] items-start gap-3", art && "pr-[130px]")}>
         <span className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: dot }} />
         <div>
           <h2 className="text-[20px] font-medium tracking-[-0.02em] text-ink">{title}</h2>

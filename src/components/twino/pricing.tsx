@@ -75,7 +75,10 @@ function rows(p: Plan): Row[] {
 }
 
 /** Each plan gets its own paper colour; Studio stays dark as the focal card. */
-const META: Record<string, { tab: string; dot: string; fill: string; accent: string; blurb: string }> = {
+export const PLAN_META: Record<
+  string,
+  { tab: string; dot: string; fill: string; accent: string; blurb: string }
+> = {
   free: {
     tab: "Free for good",
     dot: "bg-[#3F78D1]",
@@ -121,9 +124,7 @@ export function Pricing({ pricing }: { pricing: PublicPricing | null }) {
   return (
     <section id="pricing" aria-labelledby="pricing-title" className="py-10 sm:py-16">
       <Container>
-        <div
-          data-reveal="up"
-        >
+        <div data-reveal="up">
           {/* header */}
           <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
             <div>
@@ -250,7 +251,13 @@ function PlanCard({
   hot: boolean;
   delay: number;
 }) {
-  const meta = META[p.code] ?? { tab: p.name, dot: "bg-slate", fill: "#F6F5F2", accent: "var(--color-ink)", blurb: "" };
+  const meta = PLAN_META[p.code] ?? {
+    tab: p.name,
+    dot: "bg-slate",
+    fill: "#F6F5F2",
+    accent: "var(--color-ink)",
+    blurb: "",
+  };
   const paid = p.price_mad > 0;
   const perMonth = yearly && paid ? (p.price_mad * 10) / 12 : p.price_mad;
   // Yearly = 10 months for 12, so the saving is 2/12 ≈ 17%.
@@ -264,12 +271,7 @@ function PlanCard({
       className={cn("tw-plan group relative flex min-w-0", hot && "-m-[7px] p-[7px]")}
     >
       {/* hatched coral frame behind the highlighted card */}
-      {hot && (
-        <div
-          aria-hidden
-          className="tw-hatch absolute inset-0 rounded-[34px]"
-        />
-      )}
+      {hot && <div aria-hidden className="tw-hatch absolute inset-0 rounded-[34px]" />}
 
       <div className="relative flex w-full flex-col px-5 pb-6 sm:px-6" style={{ paddingTop: 18 }}>
         <Shape fill={meta.fill} />
@@ -285,10 +287,7 @@ function PlanCard({
           {tabLabel}
           <span className="relative flex h-2 w-2">
             {hot && (
-              <span
-                className={cn("tw-ping absolute inset-0 rounded-full", meta.dot)}
-                aria-hidden
-              />
+              <span className={cn("tw-ping absolute inset-0 rounded-full", meta.dot)} aria-hidden />
             )}
             <span className={cn("relative h-2 w-2 rounded-full", meta.dot)} />
           </span>
