@@ -1,25 +1,25 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
+import { X } from "lucide-react";
 import {
-  Copy,
-  Crown,
-  Link2,
-  Mail,
-  MessageCircle,
-  ShieldCheck,
-  Trash2,
-  User,
-  UserPlus,
-  X,
-} from "lucide-react";
+  IcChat,
+  IcCopy,
+  IcCrown,
+  IcLink,
+  IcMail,
+  IcMember,
+  IcShield,
+  IcTrash,
+  IcUserPlus,
+} from "@/components/admin/StudioIcons";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
-import { IconBox } from "@/components/admin/IconBox";
 import { Dropdown } from "@/components/admin/Dropdown";
 import { M_FIELD, M_LABEL } from "@/components/admin/Modal";
-import { pillClass, PillKnob } from "@/components/twino/split-cta";
-import { toastError, UsageMeter } from "@/components/admin/PlanGate";
+import { toastError } from "@/components/admin/PlanGate";
+import artBadge from "@/assets/twino/art/ws-agency.webp";
+import artBubbles from "@/assets/twino/art/ws-approval.webp";
 import { clearWorkspace, refreshWorkspace, useWorkspace } from "@/lib/workspace";
 
 export const Route = createFileRoute("/_authenticated/admin/team")({
@@ -140,133 +140,176 @@ function TeamPage() {
   const seatLimit = ws && !ws.org.internal ? ws.plan.members : null;
   const canManage = ws?.isAdmin;
 
+  const owners = members.filter((x) => x.role === "owner").length;
+
   return (
     <main className="studio-page min-h-screen pb-16">
-      <div className="studio-body mx-auto space-y-6 pt-7">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="font-display text-[2rem] leading-tight tracking-[-0.03em] text-ink">
-              Team
+      <div className="studio-body mx-auto max-w-[1180px] space-y-5 pt-7">
+        {/* hero */}
+        <section className="relative overflow-hidden rounded-[28px] bg-[#D8F1E2] p-6 sm:p-8">
+          <img
+            src={artBadge}
+            alt=""
+            aria-hidden
+            className="pointer-events-none absolute -bottom-10 right-6 hidden h-[230px] rotate-[8deg] md:block lg:right-12"
+            onError={(e) => (e.currentTarget.style.display = "none")}
+          />
+          <div className="relative max-w-[640px]">
+            <p className="text-[13px] text-ink-2">Team</p>
+            <h1 className="mt-2 font-display text-[2.6rem] leading-none tracking-[-0.045em] text-ink sm:text-[3.2rem]">
+              {ws?.org.name ?? "Your team"}
             </h1>
-            <p className="mt-1 text-[14px] text-slate">
-              Everyone who works on {ws?.org.name ?? "this workspace"}. Clients never need an
-              account.
+            <p className="mt-3 max-w-[480px] text-[15px] leading-relaxed text-ink-2">
+              Everyone who prepares, checks and publishes your clients&rsquo; posts. Clients never
+              need an account.
             </p>
-          </div>
-          {ws && !ws.org.internal && (
-            <UsageMeter
-              className="w-full max-w-[260px]"
-              label="Team seats"
-              used={members.length}
-              limit={seatLimit}
-            />
-          )}
-        </div>
-
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
-          <section className="rounded-[24px] bg-white p-2 shadow-[var(--shadow-card)] sm:p-3">
-            <ul className="divide-y divide-mist">
-              {members.map((m) => {
-                const self = m.user_id === ws?.userId;
-                const editable =
-                  canManage && !self && !(ws?.role === "admin" && m.role === "owner");
-                return (
-                  <li
-                    key={m.user_id}
-                    className="flex flex-wrap items-center gap-3 px-3 py-3.5 sm:flex-nowrap"
-                  >
+            <div className="mt-6 flex flex-wrap items-center gap-4">
+              <div className="flex -space-x-2.5">
+                {members.slice(0, 5).map((m) => (
+                  <span key={m.user_id} className="rounded-full ring-[3px] ring-[#D8F1E2]">
                     <Avatar m={m} />
+                  </span>
+                ))}
+                {members.length > 5 && (
+                  <span className="grid h-11 w-11 place-items-center rounded-full bg-white text-[13px] font-semibold text-ink ring-[3px] ring-[#D8F1E2]">
+                    +{members.length - 5}
+                  </span>
+                )}
+              </div>
+              <p className="text-[14px] text-ink">
+                <span className="font-display text-[1.6rem] tabular-nums tracking-[-0.03em]">
+                  {members.length}
+                </span>
+                <span className="text-ink-2">
+                  {" "}
+                  {seatLimit != null
+                    ? `of ${seatLimit} seat${seatLimit === 1 ? "" : "s"}`
+                    : `teammate${members.length === 1 ? "" : "s"}`}
+                  {invites.length > 0 && ` · ${invites.length} invited`}
+                </span>
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
+          {/* members */}
+          <section className="grid content-start gap-3 sm:grid-cols-2">
+            {members.map((m) => {
+              const self = m.user_id === ws?.userId;
+              const editable = canManage && !self && !(ws?.role === "admin" && m.role === "owner");
+              const tone = ROLE_TONE[m.role];
+              return (
+                <article
+                  key={m.user_id}
+                  className="flex flex-col rounded-[24px] p-5 transition-transform duration-300 hover:-translate-y-0.5"
+                  style={{ background: tone.bg }}
+                >
+                  <div className="flex items-start gap-3">
+                    <Avatar m={m} size="lg" />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[15px] font-semibold text-ink">
+                      <p className="truncate text-[16px] font-semibold text-ink">
                         {m.name || m.email.split("@")[0]}
                         {self && (
-                          <span className="ml-2 text-[12px] font-medium text-slate">You</span>
+                          <span className="ml-2 rounded-full bg-white/80 px-2 py-0.5 text-[11px] font-medium text-ink-2">
+                            You
+                          </span>
                         )}
                       </p>
-                      <p className="truncate text-[13px] text-slate">
-                        {m.email}
+                      <p className="truncate text-[13px] text-ink-2">{m.email}</p>
+                      <p className="mt-0.5 text-[12px] text-ink-2/80">
                         {m.last_sign_in_at
-                          ? ` · active ${new Date(m.last_sign_in_at).toLocaleDateString()}`
-                          : " · hasn't signed in yet"}
+                          ? `Active ${new Date(m.last_sign_in_at).toLocaleDateString()}`
+                          : "Hasn't signed in yet"}
                       </p>
                     </div>
+                  </div>
+                  <div className="mt-5 flex items-center justify-between gap-2">
                     {editable ? (
                       <Dropdown
                         label={`Role for ${m.email}`}
                         value={m.role}
                         onChange={(v) => void changeRole(m, v)}
                         options={ROLES.filter((r) => ws?.role === "owner" || r.value !== "owner")}
-                        align="right"
                         className="w-[150px]"
                       />
                     ) : (
                       <RoleTag role={m.role} />
                     )}
-                    {(editable ||
-                      (self && m.role !== "owner") ||
-                      (self && members.filter((x) => x.role === "owner").length > 1)) && (
+                    {(editable || (self && m.role !== "owner") || (self && owners > 1)) && (
                       <button
                         onClick={() => void remove(m)}
                         aria-label={self ? "Leave workspace" : `Remove ${m.email}`}
                         title={self ? "Leave workspace" : "Remove"}
-                        className="grid h-10 w-10 place-items-center rounded-full text-slate transition-colors hover:bg-danger-soft hover:text-danger-ink"
+                        className="grid h-10 w-10 place-items-center rounded-full bg-white/70 text-ink-2 transition-colors hover:bg-danger-soft hover:text-danger-ink"
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <IcTrash className="h-4 w-4" />
                       </button>
                     )}
-                  </li>
-                );
-              })}
-              {invites.map((i) => (
-                <li
-                  key={i.id}
-                  className="flex flex-wrap items-center gap-3 px-3 py-3.5 sm:flex-nowrap"
-                >
-                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 border-dashed border-mist text-slate">
-                    <Mail className="h-4 w-4" />
+                  </div>
+                </article>
+              );
+            })}
+
+            {invites.map((i) => (
+              <article
+                key={i.id}
+                className="flex flex-col rounded-[24px] border-2 border-dashed border-ink/15 bg-white/60 p-5"
+              >
+                <div className="flex items-start gap-3">
+                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-canvas text-ink-2">
+                    <IcMail className="h-5 w-5" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[15px] font-semibold text-ink-2">{i.email}</p>
-                    <p className="text-[13px] text-slate">
+                    <p className="truncate text-[16px] font-semibold text-ink">{i.email}</p>
+                    <p className="text-[13px] text-ink-2">
                       Invited as {i.role} · expires {new Date(i.expires_at).toLocaleDateString()}
                     </p>
                   </div>
-                  {canManage && (
-                    <>
-                      <button
-                        onClick={() => void copy(inviteLink(i.token))}
-                        className="inline-flex h-10 items-center gap-2 rounded-full border border-mist px-4 text-[13px] font-semibold text-ink hover:border-ink"
-                      >
-                        <Link2 className="h-4 w-4" /> Copy link
-                      </button>
-                      <button
-                        onClick={() => void revoke(i)}
-                        aria-label={`Cancel invite for ${i.email}`}
-                        className="grid h-10 w-10 place-items-center rounded-full text-slate hover:bg-canvas hover:text-ink"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
-                    </>
-                  )}
-                </li>
-              ))}
-            </ul>
+                </div>
+                {canManage && (
+                  <div className="mt-5 flex items-center justify-between gap-2">
+                    <button
+                      onClick={() => void copy(inviteLink(i.token))}
+                      className="inline-flex h-10 items-center gap-2 rounded-full bg-ink px-4 text-[13px] font-semibold text-white transition-colors hover:bg-coral-strong"
+                    >
+                      <IcLink className="h-4 w-4" /> Copy link
+                    </button>
+                    <button
+                      onClick={() => void revoke(i)}
+                      aria-label={`Cancel invite for ${i.email}`}
+                      className="grid h-10 w-10 place-items-center rounded-full text-ink-2 hover:bg-canvas hover:text-ink"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                )}
+              </article>
+            ))}
           </section>
 
           <aside className="space-y-5">
             {canManage ? (
               <form
                 onSubmit={invite}
-                className="rounded-[24px] bg-white p-6 shadow-[var(--shadow-card)]"
+                className="relative overflow-hidden rounded-[26px] bg-[#FFF0EB] p-6 sm:p-7"
               >
-                <div className="flex items-center gap-3">
-                  <IconBox icon={UserPlus} tone="coral" />
-                  <div className="leading-tight">
-                    <h2 className="font-display text-[1.35rem] text-ink">Invite a teammate</h2>
-                    <p className="text-[13px] text-slate">They get a private link to join.</p>
-                  </div>
+                <img
+                  src={artBubbles}
+                  alt=""
+                  aria-hidden
+                  className="pointer-events-none absolute right-3 top-3 h-[78px]"
+                  onError={(e) => (e.currentTarget.style.display = "none")}
+                />
+                <div className="relative pr-[130px]">
+                  <h2 className="text-[20px] font-medium tracking-[-0.02em] text-ink">
+                    Invite a teammate
+                  </h2>
+                  <p className="mt-0.5 text-[13.5px] text-ink-2">
+                    They get a private link to join.
+                  </p>
                 </div>
-                <label className="mt-5 block">
+                <label className="relative mt-6 block">
                   <span className={M_LABEL}>Email</span>
                   <input
                     type="email"
@@ -274,12 +317,12 @@ function TeamPage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="name@agency.com"
-                    className={cn(M_FIELD, "h-12")}
+                    className={cn(M_FIELD, "h-12 border-transparent bg-white")}
                   />
                 </label>
-                <div className="mt-4">
+                <div className="relative mt-4">
                   <span className={M_LABEL}>Role</span>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 gap-2 rounded-full bg-white p-1">
                     {(["member", "admin"] as const).map((r) => (
                       <button
                         type="button"
@@ -287,10 +330,8 @@ function TeamPage() {
                         onClick={() => setRole(r)}
                         aria-pressed={role === r}
                         className={cn(
-                          "h-11 rounded-full border text-[14px] font-semibold capitalize transition-colors",
-                          role === r
-                            ? "border-ink bg-ink text-white"
-                            : "border-mist text-ink hover:border-ink",
+                          "h-10 rounded-full text-[14px] font-medium capitalize transition-colors",
+                          role === r ? "bg-ink text-white" : "text-ink hover:bg-canvas",
                         )}
                       >
                         {r}
@@ -301,20 +342,21 @@ function TeamPage() {
                 <button
                   type="submit"
                   disabled={busy}
-                  className={pillClass("coral", "md", "mt-5 w-full")}
+                  className="tw-plan-cta tw-cta-solid relative mt-5"
+                  style={{ ["--accent" as string]: "var(--color-coral-strong)" }}
                 >
-                  <span className="tw-pill-label relative">
-                    {busy ? "Creating…" : "Create invite"}
+                  <span>{busy ? "Creating…" : "Create invite"}</span>
+                  <span className="tw-plan-knob" aria-hidden>
+                    <IcUserPlus className="h-4 w-4" />
                   </span>
-                  <PillKnob tone="coral" size="md" icon={UserPlus} busy={busy} />
                 </button>
 
                 {fresh && (
-                  <div className="tw-note-in mt-5 rounded-[18px] bg-canvas p-4">
+                  <div className="tw-note-in relative mt-5 rounded-[18px] bg-white p-4">
                     <p className="text-[13px] font-semibold text-ink">
                       Send this link to {fresh.email}
                     </p>
-                    <p className="mt-2 break-all rounded-[10px] bg-white px-3 py-2 font-mono text-[12px] text-ink-2">
+                    <p className="mt-2 break-all rounded-[10px] bg-canvas px-3 py-2 font-mono text-[12px] text-ink-2">
                       {inviteLink(fresh.token)}
                     </p>
                     <div className="mt-3 grid grid-cols-3 gap-2">
@@ -323,13 +365,13 @@ function TeamPage() {
                         onClick={() => void copy(inviteLink(fresh.token))}
                         className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-ink text-[13px] font-semibold text-white"
                       >
-                        <Copy className="h-3.5 w-3.5" /> Copy
+                        <IcCopy className="h-4 w-4" /> Copy
                       </button>
                       <a
                         href={`mailto:${fresh.email}?subject=${encodeURIComponent(`Join ${ws?.org.name ?? "us"} on Twino`)}&body=${encodeURIComponent(message(fresh.token))}`}
                         className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-mist bg-white text-[13px] font-semibold text-ink"
                       >
-                        <Mail className="h-3.5 w-3.5" /> Email
+                        <IcMail className="h-4 w-4" /> Email
                       </a>
                       <a
                         href={`https://wa.me/?text=${encodeURIComponent(message(fresh.token))}`}
@@ -337,7 +379,7 @@ function TeamPage() {
                         rel="noreferrer"
                         className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-mist bg-white text-[13px] font-semibold text-ink"
                       >
-                        <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
+                        <IcChat className="h-4 w-4" /> WhatsApp
                       </a>
                     </div>
                     <p className="mt-3 text-[12px] text-slate">
@@ -347,36 +389,33 @@ function TeamPage() {
                 )}
               </form>
             ) : (
-              <div className="rounded-[24px] bg-white p-6 text-[14px] text-ink-2 shadow-[var(--shadow-card)]">
+              <div className="rounded-[26px] bg-[#FFF0EB] p-6 text-[14px] text-ink-2">
                 Ask an owner or admin to invite people to the workspace.
               </div>
             )}
 
-            <div className="rounded-[24px] bg-white p-6 shadow-[var(--shadow-card)]">
-              <h2 className="text-[13px] font-semibold uppercase tracking-[0.08em] text-slate">
+            <div className="rounded-[26px] bg-white p-6 shadow-[var(--shadow-card)]">
+              <h2 className="text-[20px] font-medium tracking-[-0.02em] text-ink">
                 Who can do what
               </h2>
-              <ul className="mt-4 space-y-4">
-                {[
-                  {
-                    r: "owner",
-                    t: "Owner",
-                    d: "Everything an admin can, plus the plan, billing and other owners.",
-                  },
-                  {
-                    r: "admin",
-                    t: "Admin",
-                    d: "Adds and archives clients, invites the team, edits workspace settings.",
-                  },
-                  {
-                    r: "member",
-                    t: "Member",
-                    d: "Creates posts, replies to comments, schedules and publishes.",
-                  },
-                ].map((x) => (
-                  <li key={x.r} className="flex gap-3">
-                    <RoleTag role={x.r as Member["role"]} compact />
-                    <p className="text-[13px] leading-relaxed text-ink-2">{x.d}</p>
+              <ul className="mt-4 space-y-2.5">
+                {(
+                  [
+                    ["owner", "Everything an admin can, plus the plan, billing and other owners."],
+                    [
+                      "admin",
+                      "Adds and archives clients, invites the team, edits workspace settings.",
+                    ],
+                    ["member", "Creates posts, replies to comments, schedules and publishes."],
+                  ] as const
+                ).map(([r, d]) => (
+                  <li
+                    key={r}
+                    className="rounded-[18px] p-4"
+                    style={{ background: ROLE_TONE[r].bg }}
+                  >
+                    <RoleTag role={r} />
+                    <p className="mt-2 text-[13.5px] leading-relaxed text-ink-2">{d}</p>
                   </li>
                 ))}
               </ul>
@@ -388,7 +427,14 @@ function TeamPage() {
   );
 }
 
-function Avatar({ m }: { m: Member }) {
+/** Each role keeps one colour everywhere on the page. */
+const ROLE_TONE: Record<Member["role"], { bg: string; chip: string; text: string }> = {
+  owner: { bg: "#FFF0EB", chip: "var(--color-coral-strong)", text: "#fff" },
+  admin: { bg: "#E4EEFB", chip: "#2F64B8", text: "#fff" },
+  member: { bg: "#FFF0C4", chip: "var(--color-pending-ink)", text: "#fff" },
+};
+
+function Avatar({ m, size = "md" }: { m: Member; size?: "md" | "lg" }) {
   const label = (m.name || m.email).trim();
   const initials = label
     .split(/[\s@._-]+/)
@@ -397,27 +443,31 @@ function Avatar({ m }: { m: Member }) {
     .map((w) => w[0]?.toUpperCase())
     .join("");
   return m.avatar_url ? (
-    <img src={m.avatar_url} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover" />
+    <img
+      src={m.avatar_url}
+      alt=""
+      className={cn(
+        "shrink-0 rounded-full object-cover",
+        size === "lg" ? "h-12 w-12" : "h-11 w-11",
+      )}
+    />
   ) : (
-    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink text-[14px] font-semibold text-white">
+    <span
+      className={cn(
+        "grid shrink-0 place-items-center rounded-full bg-ink font-semibold text-white",
+        size === "lg" ? "h-12 w-12 text-[15px]" : "h-11 w-11 text-[14px]",
+      )}
+    >
       {initials || "?"}
     </span>
   );
 }
 
-function RoleTag({ role, compact }: { role: Member["role"]; compact?: boolean }) {
-  const Icon = role === "owner" ? Crown : role === "admin" ? ShieldCheck : User;
+function RoleTag({ role }: { role: Member["role"] }) {
+  const Icon = role === "owner" ? IcCrown : role === "admin" ? IcShield : IcMember;
   return (
-    <span
-      className={cn(
-        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold capitalize",
-        role === "owner" && "bg-coral-soft text-coral-text",
-        role === "admin" && "bg-ink text-white",
-        role === "member" && "bg-canvas text-ink-2",
-        compact && "w-[92px] justify-center",
-      )}
-    >
-      <Icon className="h-3.5 w-3.5" />
+    <span className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-white px-3 pl-2 text-[13px] font-semibold capitalize text-ink shadow-[0_1px_2px_rgba(34,34,34,0.06)]">
+      <Icon className="h-[18px] w-[18px]" />
       {role}
     </span>
   );

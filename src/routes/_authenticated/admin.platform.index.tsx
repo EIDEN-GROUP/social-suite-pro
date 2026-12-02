@@ -1,19 +1,24 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { Check, Loader2 } from "lucide-react";
 import {
-  AlertTriangle,
-  Building2,
-  Inbox,
-  Search,
-  Settings2,
-  TrendingUp,
-  Users,
-} from "lucide-react";
+  IcAlert,
+  IcGear,
+  IcInbox,
+  IcSearch,
+  IcTeam,
+  IcTrend,
+  IcWorkspace,
+} from "@/components/admin/StudioIcons";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { M_FIELD, M_LABEL } from "@/components/admin/Modal";
-import { pillClass, PillKnob } from "@/components/twino/split-cta";
+import { PLAN_META } from "@/components/twino/pricing";
+import artTransfer from "@/assets/twino/art/billing-transfer.webp";
+import artPlans from "@/assets/twino/art/billing-plans.webp";
+import artInvoices from "@/assets/twino/art/billing-invoices.webp";
+import artInvoice from "@/assets/twino/art/ws-billing.webp";
 import { friendlyError, mad } from "@/lib/workspace";
 import { STATUS_TONE } from "@/lib/plans";
 import {
@@ -71,66 +76,80 @@ function PlatformPage() {
 
   return (
     <main className="studio-page min-h-screen pb-16">
-      <div className="studio-body mx-auto space-y-6 pt-7">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-coral-text">
-              Twino platform · EIDEN only
-            </p>
-            <h1 className="font-display text-[2rem] leading-tight tracking-[-0.03em] text-ink">
-              Workspaces
-            </h1>
-          </div>
-          <div className="inline-flex rounded-full bg-white p-1 shadow-[var(--shadow-card)]">
-            {(
-              [
-                ["workspaces", "Workspaces", Building2],
+      <div className="studio-body mx-auto max-w-[1180px] space-y-5 pt-7">
+        <section className="relative overflow-hidden rounded-[28px] bg-[#232322] p-6 text-white sm:p-8">
+          <img
+            src={artTransfer}
+            alt=""
+            aria-hidden
+            className="pointer-events-none absolute -right-4 top-6 hidden w-[260px] opacity-95 lg:block"
+            onError={(e) => (e.currentTarget.style.display = "none")}
+          />
+          <div className="relative flex flex-wrap items-end justify-between gap-5 lg:pr-[260px]">
+            <div>
+              <p className="inline-flex items-center gap-2 text-[13px] text-white/60">
+                <span className="h-2 w-2 rounded-full bg-coral" /> Twino platform · EIDEN only
+              </p>
+              <h1 className="mt-2 font-display text-[2.6rem] leading-none tracking-[-0.045em] sm:text-[3.2rem]">
+                Every agency on Twino
+              </h1>
+            </div>
+            <div className="inline-flex flex-wrap gap-1 rounded-full bg-white/10 p-1.5">
+              {(
                 [
-                  "requests",
-                  `Requests${data?.requests.length ? ` · ${data.requests.length}` : ""}`,
-                  Inbox,
-                ],
-                ["settings", "Billing settings", Settings2],
-              ] as const
-            ).map(([id, label, Icon]) => (
-              <button
-                key={id}
-                onClick={() => setTab(id)}
-                aria-pressed={tab === id}
-                className={cn(
-                  "inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold",
-                  tab === id ? "bg-ink text-white" : "text-ink-2 hover:text-ink",
-                )}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                {label}
-              </button>
+                  ["workspaces", "Workspaces", IcWorkspace],
+                  [
+                    "requests",
+                    `Requests${data?.requests.length ? ` · ${data.requests.length}` : ""}`,
+                    IcInbox,
+                  ],
+                  ["settings", "Billing settings", IcGear],
+                ] as const
+              ).map(([id, label, Icon]) => (
+                <button
+                  key={id}
+                  onClick={() => setTab(id)}
+                  aria-pressed={tab === id}
+                  className={cn(
+                    "inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-[14px] font-medium transition-colors",
+                    tab === id ? "bg-white text-ink" : "text-white/75 hover:text-white",
+                  )}
+                >
+                  <Icon className="h-[18px] w-[18px]" />
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="relative mt-7 grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:pr-[260px]">
+            {[
+              { l: "Monthly recurring", v: mad(mrr), tone: "#D8F1E2", i: IcTrend },
+              { l: "Paying workspaces", v: String(paying), tone: "#E4EEFB", i: IcWorkspace },
+              { l: "On trial", v: String(trials), tone: "#FFF0C4", i: IcTeam },
+              {
+                l: "Unpaid invoices",
+                v: mad(due),
+                tone: due > 0 ? "#FFDCD1" : "#F1F0EC",
+                i: IcAlert,
+              },
+            ].map((k) => (
+              <div key={k.l} className="rounded-[18px] p-4 text-ink" style={{ background: k.tone }}>
+                <k.i className="h-6 w-6 text-ink" />
+                <p className="mt-2 font-display text-[1.6rem] leading-none tracking-[-0.035em] tabular-nums">
+                  {k.v}
+                </p>
+                <p className="mt-1.5 text-[12px] text-ink/65">{k.l}</p>
+              </div>
             ))}
           </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {[
-            { l: "Monthly recurring", v: mad(mrr), i: TrendingUp },
-            { l: "Paying workspaces", v: String(paying), i: Building2 },
-            { l: "On trial", v: String(trials), i: Users },
-            { l: "Unpaid invoices", v: mad(due), i: AlertTriangle },
-          ].map((k) => (
-            <div key={k.l} className="rounded-[22px] bg-white p-5 shadow-[var(--shadow-card)]">
-              <k.i className="h-5 w-5 text-coral-text" />
-              <p className="mt-3 font-heading text-[1.6rem] font-bold tracking-[-0.03em] text-ink">
-                {k.v}
-              </p>
-              <p className="text-[13px] text-slate">{k.l}</p>
-            </div>
-          ))}
-        </div>
+        </section>
 
         {tab === "workspaces" && (
-          <section className="rounded-[24px] bg-white p-4 shadow-[var(--shadow-card)] sm:p-5">
+          <section className="rounded-[26px] bg-white p-4 shadow-[var(--shadow-card)] sm:p-6">
             <div className="flex flex-wrap items-center gap-2">
               <label className="relative min-w-[200px] flex-1">
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate" />
+                <IcSearch className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-2" />
                 <input
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
@@ -144,7 +163,7 @@ function PlatformPage() {
                   onClick={() => setFilter(f)}
                   aria-pressed={filter === f}
                   className={cn(
-                    "h-10 rounded-full px-4 text-[13px] font-semibold capitalize",
+                    "h-10 rounded-full px-4 text-[13px] font-medium capitalize transition-colors",
                     filter === f ? "bg-ink text-white" : "bg-canvas text-ink-2 hover:text-ink",
                   )}
                 >
@@ -155,7 +174,16 @@ function PlatformPage() {
             {!data ? (
               <p className="py-10 text-center text-sm text-slate">Loading…</p>
             ) : orgs.length === 0 ? (
-              <p className="py-10 text-center text-sm text-slate">No workspaces match.</p>
+              <div className="mt-4 flex flex-col items-center gap-3 rounded-[20px] bg-canvas py-10 text-center">
+                <img
+                  src={artPlans}
+                  alt=""
+                  aria-hidden
+                  className="h-20 w-auto"
+                  onError={(e) => (e.currentTarget.style.display = "none")}
+                />
+                <p className="text-[14px] text-ink-2">No workspaces match.</p>
+              </div>
             ) : (
               <div className="mt-4 overflow-x-auto">
                 <table className="w-full min-w-[760px] text-left text-[13px]">
@@ -183,13 +211,30 @@ function PlatformPage() {
         )}
 
         {tab === "requests" && (
-          <section className="rounded-[24px] bg-white p-5 shadow-[var(--shadow-card)]">
+          <section className="rounded-[26px] bg-white p-4 shadow-[var(--shadow-card)] sm:p-6">
             {!data?.requests.length ? (
-              <p className="py-8 text-center text-sm text-slate">No open requests.</p>
+              <div className="flex flex-col items-center gap-3 rounded-[20px] bg-canvas py-10 text-center">
+                <img
+                  src={artInvoices}
+                  alt=""
+                  aria-hidden
+                  className="h-24 w-auto"
+                  onError={(e) => (e.currentTarget.style.display = "none")}
+                />
+                <p className="text-[14px] text-ink-2">
+                  No open requests. Plan changes agencies ask for land here.
+                </p>
+              </div>
             ) : (
-              <ul className="divide-y divide-mist">
+              <ul className="grid gap-3 md:grid-cols-2">
                 {data.requests.map((r) => (
-                  <li key={r.id} className="flex flex-wrap items-center gap-3 py-3.5">
+                  <li
+                    key={r.id}
+                    className="flex flex-col gap-3 rounded-[22px] p-5"
+                    style={{
+                      background: (r.plan_code && PLAN_META[r.plan_code]?.fill) || "#FFF0EB",
+                    }}
+                  >
                     <div className="min-w-0 flex-1">
                       <Link
                         to="/admin/platform/$orgId"
@@ -214,24 +259,26 @@ function PlatformPage() {
                         <p className="mt-1 text-[13px] italic text-slate">&ldquo;{r.note}&rdquo;</p>
                       )}
                     </div>
-                    <button
-                      onClick={async () => {
-                        await handle({ data: { id: r.id, status: "declined" } });
-                        void load();
-                      }}
-                      className="h-9 rounded-full px-4 text-[13px] font-semibold text-ink-2 hover:bg-canvas"
-                    >
-                      Decline
-                    </button>
-                    <button
-                      onClick={async () => {
-                        await handle({ data: { id: r.id, status: "done" } });
-                        void load();
-                      }}
-                      className="h-9 rounded-full bg-ink px-4 text-[13px] font-semibold text-white"
-                    >
-                      Mark handled
-                    </button>
+                    <div className="flex justify-end gap-2">
+                      <button
+                        onClick={async () => {
+                          await handle({ data: { id: r.id, status: "declined" } });
+                          void load();
+                        }}
+                        className="h-10 rounded-full bg-white/70 px-4 text-[13px] font-semibold text-ink-2 hover:bg-white"
+                      >
+                        Decline
+                      </button>
+                      <button
+                        onClick={async () => {
+                          await handle({ data: { id: r.id, status: "done" } });
+                          void load();
+                        }}
+                        className="h-10 rounded-full bg-ink px-4 text-[13px] font-semibold text-white transition-colors hover:bg-coral-strong"
+                      >
+                        Mark handled
+                      </button>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -251,26 +298,47 @@ function PlatformPage() {
 
 function Row({ o }: { o: PlatformOrg }) {
   return (
-    <tr className="hover:bg-canvas/60">
-      <td className="px-3 py-3">
-        <Link
-          to="/admin/platform/$orgId"
-          params={{ orgId: o.id }}
-          className="font-semibold text-ink hover:underline"
-        >
-          {o.name}
-        </Link>
-        <p className="font-mono text-[11px] text-slate">
-          since {new Date(o.created_at).toLocaleDateString()}
-          {o.open_requests > 0 && (
-            <span className="ml-2 rounded-full bg-coral px-1.5 py-0.5 font-sans font-semibold text-white">
-              request
-            </span>
-          )}
-        </p>
+    <tr className="transition-colors hover:bg-canvas/70">
+      <td className="px-3 py-3.5">
+        <div className="flex items-center gap-3">
+          <span
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-[12px] font-display text-[15px] font-semibold"
+            style={{
+              background: PLAN_META[o.effective_plan]?.fill ?? "#F1F0EC",
+              color: o.effective_plan === "studio" ? "#fff" : "var(--color-ink)",
+            }}
+          >
+            {o.name.slice(0, 1).toUpperCase()}
+          </span>
+          <div className="min-w-0">
+            <Link
+              to="/admin/platform/$orgId"
+              params={{ orgId: o.id }}
+              className="font-semibold text-ink hover:underline"
+            >
+              {o.name}
+            </Link>
+            <p className="font-mono text-[11px] text-slate">
+              since {new Date(o.created_at).toLocaleDateString()}
+              {o.open_requests > 0 && (
+                <span className="ml-2 rounded-full bg-coral px-1.5 py-0.5 font-sans font-semibold text-white">
+                  request
+                </span>
+              )}
+            </p>
+          </div>
+        </div>
       </td>
       <td className="px-3 py-3 capitalize">
-        {o.effective_plan}
+        <span
+          className="inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-semibold"
+          style={{
+            background: PLAN_META[o.effective_plan]?.fill ?? "#F1F0EC",
+            color: o.effective_plan === "studio" ? "#fff" : "var(--color-ink)",
+          }}
+        >
+          {o.effective_plan}
+        </span>
         {o.effective_plan !== o.plan_code && (
           <span className="text-slate"> (was {o.plan_code})</span>
         )}
@@ -368,11 +436,23 @@ function SettingsForm({
     }
   }
 
-  const input = cn(M_FIELD, "h-11");
+  const input = cn(M_FIELD, "h-11 border-transparent bg-white/85");
   return (
     <form onSubmit={submit} className="grid gap-5 lg:grid-cols-2">
-      <section className="space-y-4 rounded-[24px] bg-white p-6 shadow-[var(--shadow-card)]">
-        <h2 className="font-display text-[1.35rem] text-ink">Prices and rules</h2>
+      <section className="relative space-y-4 overflow-hidden rounded-[26px] bg-[#E4EEFB] p-6 sm:p-7">
+        <img
+          src={artPlans}
+          alt=""
+          aria-hidden
+          className="pointer-events-none absolute right-4 top-3 h-[78px]"
+          onError={(e) => (e.currentTarget.style.display = "none")}
+        />
+        <div className="relative min-h-[60px] pr-[150px]">
+          <h2 className="text-[20px] font-medium tracking-[-0.02em] text-ink">Prices and rules</h2>
+          <p className="mt-0.5 text-[13.5px] text-ink-2">
+            What every agency pays on top of its plan.
+          </p>
+        </div>
         <div className="grid grid-cols-2 gap-3">
           <label>
             <span className={M_LABEL}>Extra room (MAD / month)</span>
@@ -425,7 +505,7 @@ function SettingsForm({
           <span className={M_LABEL}>How to pay (shown to customers)</span>
           <textarea
             rows={5}
-            className={cn(M_FIELD, "py-3")}
+            className={cn(M_FIELD, "border-transparent bg-white/85 py-3")}
             value={f.payment_instructions}
             onChange={txt("payment_instructions")}
             placeholder="Bank, RIB, beneficiary, reference to use…"
@@ -435,8 +515,22 @@ function SettingsForm({
           Plan prices live in the plans table; change them there so every page stays in sync.
         </p>
       </section>
-      <section className="space-y-4 rounded-[24px] bg-white p-6 shadow-[var(--shadow-card)]">
-        <h2 className="font-display text-[1.35rem] text-ink">Seller on invoices</h2>
+      <section className="relative space-y-4 overflow-hidden rounded-[26px] bg-[#FFF0C4] p-6 sm:p-7">
+        <img
+          src={artInvoice}
+          alt=""
+          aria-hidden
+          className="pointer-events-none absolute right-4 top-3 h-[82px]"
+          onError={(e) => (e.currentTarget.style.display = "none")}
+        />
+        <div className="relative min-h-[60px] pr-[110px]">
+          <h2 className="text-[20px] font-medium tracking-[-0.02em] text-ink">
+            Seller on invoices
+          </h2>
+          <p className="mt-0.5 text-[13.5px] text-ink-2">
+            Your company details, printed on every invoice.
+          </p>
+        </div>
         <label className="block">
           <span className={M_LABEL}>Legal name</span>
           <input className={input} value={f.seller_name} onChange={txt("seller_name")} />
@@ -468,9 +562,20 @@ function SettingsForm({
             onChange={txt("seller_email")}
           />
         </label>
-        <button type="submit" disabled={busy} className={pillClass("coral", "md", "w-full")}>
-          <span className="tw-pill-label relative">{busy ? "Saving…" : "Save settings"}</span>
-          <PillKnob tone="coral" size="md" busy={busy} />
+        <button
+          type="submit"
+          disabled={busy}
+          className="tw-plan-cta tw-cta-solid"
+          style={{ ["--accent" as string]: "var(--color-coral-strong)" }}
+        >
+          <span>{busy ? "Saving…" : "Save settings"}</span>
+          <span className="tw-plan-knob" aria-hidden>
+            {busy ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Check className="h-4 w-4" strokeWidth={2.5} />
+            )}
+          </span>
         </button>
       </section>
     </form>

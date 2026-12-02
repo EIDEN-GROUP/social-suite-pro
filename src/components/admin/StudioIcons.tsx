@@ -247,3 +247,183 @@ export function IcPlatform({ className }: P) {
     </Svg>
   );
 }
+
+/* Team and platform pages: same charcoal outline + one coral shape. */
+export function IcTrend({ className }: P) {
+  return (
+    <Svg className={className}>
+      <path d="M3.5 20.5h17" {...S} />
+      <path d="M4.5 16l4.5-4.5 3.5 3 6.5-7" {...S} />
+      <g className="si-pop">
+        <path d="M15 6.5h4.5V11Z" fill={C} />
+      </g>
+    </Svg>
+  );
+}
+
+export function IcInbox({ className }: P) {
+  return (
+    <Svg className={className}>
+      <path
+        d="M3.5 13.5 6 5.8A2 2 0 0 1 7.9 4.5h8.2A2 2 0 0 1 18 5.8l2.5 7.7v4a3 3 0 0 1-3 3h-11a3 3 0 0 1-3-3Z"
+        {...S}
+      />
+      <g className="si-pop">
+        <path d="M3.5 13.5h4.3l1.2 2.5h6l1.2-2.5h4.3v4a3 3 0 0 1-3 3h-11a3 3 0 0 1-3-3Z" fill={C} />
+      </g>
+    </Svg>
+  );
+}
+
+export function IcAlert({ className }: P) {
+  return (
+    <Svg className={className}>
+      <path d="M10.3 4.4a2 2 0 0 1 3.4 0l7 12.2a2 2 0 0 1-1.7 3H5a2 2 0 0 1-1.7-3Z" {...S} />
+      <path d="M12 9.5v4" stroke={C} strokeWidth={2.2} strokeLinecap="round" />
+      <circle cx="12" cy="16.6" r="1.2" fill={C} />
+    </Svg>
+  );
+}
+
+export function IcMail({ className }: P) {
+  return (
+    <Svg className={className}>
+      <rect x="3" y="5.5" width="18" height="13" rx="3" {...S} />
+      <path d="m4 7.5 8 6 8-6" {...S} />
+      <g className="si-pop">
+        <circle cx="18.5" cy="6" r="2.6" fill={C} />
+      </g>
+    </Svg>
+  );
+}
+
+export function IcLink({ className }: P) {
+  return (
+    <Svg className={className}>
+      <path d="M10.5 13.5a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" {...S} />
+      <path
+        d="M13.5 10.5a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"
+        stroke={C}
+        strokeWidth={2}
+        strokeLinecap="round"
+        fill="none"
+      />
+    </Svg>
+  );
+}
+
+export function IcCopy({ className }: P) {
+  return (
+    <Svg className={className}>
+      <rect x="8.5" y="8.5" width="12" height="12" rx="2.8" {...S} />
+      <path
+        d="M15.5 5.5V5a1.5 1.5 0 0 0-1.5-1.5H5A1.5 1.5 0 0 0 3.5 5v9A1.5 1.5 0 0 0 5 15.5h.5"
+        {...S}
+      />
+      <rect x="11.5" y="11.5" width="6" height="2.2" rx="1.1" fill={C} />
+    </Svg>
+  );
+}
+
+export function IcChat({ className }: P) {
+  return (
+    <Svg className={className}>
+      <path d="M20.5 11.5a8 8 0 0 1-11.7 7.1L3.5 20l1.4-4.8A8 8 0 1 1 20.5 11.5Z" {...S} />
+      <g className="si-pop">
+        <circle cx="8.5" cy="11.5" r="1.3" fill={C} />
+        <circle cx="12.5" cy="11.5" r="1.3" fill={C} />
+        <circle cx="16.5" cy="11.5" r="1.3" fill={C} />
+      </g>
+    </Svg>
+  );
+}
+
+export function IcUserPlus({ className }: P) {
+  return (
+    <Svg className={className}>
+      <circle cx="9.5" cy="8.5" r="3.5" {...S} />
+      <path d="M3.5 20c.5-3.6 2.9-6 6-6 1.6 0 3 .6 4.1 1.7" {...S} />
+      <g className="si-pop">
+        <circle cx="18" cy="17" r="4" fill={C} />
+        <path d="M18 15v4M16 17h4" stroke="#fff" strokeWidth={1.6} strokeLinecap="round" />
+      </g>
+    </Svg>
+  );
+}
+
+export function IcCrown({ className }: P) {
+  return (
+    <Svg className={className}>
+      <path d="M4 8.5 7.8 12 12 5.5l4.2 6.5L20 8.5l-1.5 9h-13Z" {...S} />
+      <path d="M5.5 17.5h13v1.5a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19Z" fill={C} />
+    </Svg>
+  );
+}
+
+export function IcShield({ className }: P) {
+  return (
+    <Svg className={className}>
+      <path d="M12 3.5 19.5 6v5.5c0 4.5-3.2 7.9-7.5 9-4.3-1.1-7.5-4.5-7.5-9V6Z" {...S} />
+      <path
+        d="m8.8 12 2.2 2.2 4.4-4.6"
+        stroke={C}
+        strokeWidth={2.2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+      />
+    </Svg>
+  );
+}
+
+export function IcMember({ className }: P) {
+  return (
+    <Svg className={className}>
+      <path d="M5 20.5c.6-3.9 3.4-6.5 7-6.5s6.4 2.6 7 6.5" {...S} />
+      <circle cx="12" cy="8" r="4" fill={C} />
+    </Svg>
+  );
+}
+
+export function IcSearch({ className }: P) {
+  return (
+    <Svg className={className}>
+      <circle cx="10.5" cy="10.5" r="6.5" {...S} />
+      <path d="m15.5 15.5 5 5" stroke={C} strokeWidth={2.4} strokeLinecap="round" />
+    </Svg>
+  );
+}
+
+export function IcCamera({ className }: P) {
+  return (
+    <Svg className={className}>
+      <path
+        d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.4-2h4.6l1.4 2h1.8A2.5 2.5 0 0 1 20 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5Z"
+        {...S}
+      />
+      <g className="si-pop">
+        <circle cx="12" cy="13" r="3.4" fill={C} />
+      </g>
+    </Svg>
+  );
+}
+
+export function IcKey({ className }: P) {
+  return (
+    <Svg className={className}>
+      <path d="m11 13 8.5-8.5M16.5 7.5l2 2M14.5 9.5l1.5 1.5" {...S} />
+      <circle cx="8" cy="16" r="4.5" fill={C} />
+      <circle cx="8" cy="16" r="1.4" fill="#fff" />
+    </Svg>
+  );
+}
+
+export function IcEye({ className, off }: P & { off?: boolean }) {
+  return (
+    <Svg className={className}>
+      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" {...S} />
+      <circle cx="12" cy="12" r="3" fill={C} />
+      {off && <path d="m4 4 16 16" {...S} />}
+    </Svg>
+  );
+}
