@@ -15,25 +15,110 @@ import touchIconUrl from "@/assets/twino/apple-touch-icon.png";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 
-function NotFoundComponent() {
+/* Art is optional: drop lost.webp / broken.webp into src/assets/twino/art and it shows up. */
+const ART = import.meta.glob<string>("../assets/twino/art/{lost,broken}.webp", {
+  eager: true,
+  import: "default",
+});
+const art = (name: string) => ART[`../assets/twino/art/${name}.webp`];
+
+function StatusPage({
+  code,
+  tone,
+  title,
+  body,
+  image,
+  actions,
+}: {
+  code: string;
+  tone: string;
+  title: string;
+  body: string;
+  image?: string;
+  actions: ReactNode;
+}) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
-        </p>
-        <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Go home
-          </Link>
+    <main className="twino grid min-h-screen place-items-center bg-white px-4 py-10 text-ink">
+      <div
+        className="relative grid w-full max-w-[1080px] overflow-hidden rounded-[32px] md:grid-cols-[1.05fr_1fr]"
+        style={{ background: tone }}
+      >
+        <div className="relative z-10 flex flex-col justify-center p-7 sm:p-12">
+          <a href="/" className="font-heading text-[22px] font-bold tracking-[-0.03em] text-ink">
+            twino
+          </a>
+          <p className="mt-10 font-display text-[5.5rem] leading-none tracking-[-0.05em] text-ink/90 sm:text-[7.5rem]">
+            {code}
+          </p>
+          <h1 className="mt-4 font-display text-[2rem] leading-[1.08] tracking-[-0.03em] sm:text-[2.5rem]">
+            {title}
+          </h1>
+          <p className="mt-3 max-w-[420px] text-[16px] leading-relaxed text-ink-2">{body}</p>
+          <div className="mt-8 flex flex-wrap gap-3">{actions}</div>
+        </div>
+        <div className="relative min-h-[240px] md:min-h-[520px]">
+          {image ? (
+            <img
+              src={image}
+              alt=""
+              aria-hidden
+              className="absolute inset-0 h-full w-full object-contain p-6 sm:p-10"
+            />
+          ) : (
+            <div aria-hidden className="absolute inset-6 grid place-items-center sm:inset-10">
+              <span className="tw-hatch h-full w-full rounded-[24px] opacity-40" />
+            </div>
+          )}
         </div>
       </div>
-    </div>
+    </main>
+  );
+}
+
+const CTA = "tw-plan-cta tw-cta-solid tw-cta-auto";
+const CTA_STYLE = { ["--accent" as string]: "var(--color-coral-strong)" };
+const GHOST =
+  "inline-flex h-14 items-center rounded-full bg-white/70 px-6 text-[15px] font-semibold text-ink transition-colors hover:bg-white";
+
+function Knob() {
+  return (
+    <span className="tw-plan-knob">
+      <svg
+        viewBox="0 0 24 24"
+        className="h-4 w-4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2.2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden
+      >
+        <path d="M5 12h14M13 6l6 6-6 6" />
+      </svg>
+    </span>
+  );
+}
+
+function NotFoundComponent() {
+  return (
+    <StatusPage
+      code="404"
+      tone="#FFF0EB"
+      title="This page took another route."
+      body="The link may be old, or the page was moved. Your clients, posts and review links are safe."
+      image={art("lost")}
+      actions={
+        <>
+          <Link to="/" className={CTA} style={CTA_STYLE}>
+            <span>Back to Twino</span>
+            <Knob />
+          </Link>
+          <a href="/admin" className={GHOST}>
+            Open my studio
+          </a>
+        </>
+      }
+    />
   );
 }
 
@@ -47,33 +132,32 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
   }, [error]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
+    <StatusPage
+      code="Oops"
+      tone="#FFF0C4"
+      title="This page didn't load."
+      body="Something went wrong on our side. Try again in a moment, or head back home."
+      image={art("broken")}
+      actions={
+        <>
           <button
+            type="button"
             onClick={() => {
-              router.invalidate();
+              void router.invalidate();
               reset();
             }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className={CTA}
+            style={CTA_STYLE}
           >
-            Try again
+            <span>Try again</span>
+            <Knob />
           </button>
-          <a
-            href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-          >
+          <a href="/" className={GHOST}>
             Go home
           </a>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    />
   );
 }
 
