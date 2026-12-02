@@ -14,6 +14,8 @@ import type { Post, PostType } from "@/lib/types";
 import { POST_TYPES } from "@/lib/types";
 import { safeStorageName, splitBySize, MAX_UPLOAD_MB } from "@/lib/utils";
 import { X } from "lucide-react";
+import { useWorkspace } from "@/lib/workspace";
+import { hasFeature, toastError } from "@/components/admin/PlanGate";
 
 interface Props {
   post: Post;
@@ -33,6 +35,13 @@ export function PostDialog({ post, mode, open, onClose, onChanged, onDecide }: P
   const [mediaUrl, setMediaUrl] = useState(post.media_url);
   const [mediaType, setMediaType] = useState(post.media_type);
   const [busy, setBusy] = useState(false);
+  const [teamOk, setTeamOk] = useState<string | null>(post.team_approved_at ?? null);
+  const ws = useWorkspace();
+  const twoStep =
+    mode === "admin" &&
+    !!ws?.org.two_step &&
+    hasFeature(ws, "two_step") &&
+    post.status === "pending";
   const commentsApi = useMemo(
     () => (mode === "admin" ? studioCommentsApi(post.company_id) : undefined),
     [mode, post.company_id],
@@ -90,10 +99,25 @@ export function PostDialog({ post, mode, open, onClose, onChanged, onDecide }: P
       toast.success("Saved");
       onChanged();
     } catch (err) {
-      toast.error((err as Error).message);
+      toastError(err);
     } finally {
       setBusy(false);
     }
+  }
+
+  /** Two-step approval: a teammate clears the post so the client can see it. */
+  async function teamApprove(on: boolean) {
+    setBusy(true);
+    const at = on ? new Date().toISOString() : null;
+    const { error } = await supabase
+      .from("posts")
+      .update({ team_approved_at: at, team_approved_by: on ? (ws?.userId ?? null) : null })
+      .eq("id", post.id);
+    setBusy(false);
+    if (error) return toastError(error);
+    setTeamOk(at);
+    toast.success(on ? "Cleared. The client can review it now." : "Hidden from the client again.");
+    onChanged();
   }
 
   async function addCarouselMedia(fileList: FileList) {
@@ -122,7 +146,7 @@ export function PostDialog({ post, mode, open, onClose, onChanged, onDecide }: P
       toast.success("Added to carousel");
       onChanged();
     } catch (err) {
-      toast.error((err as Error).message);
+      toastError(err);
     } finally {
       setBusy(false);
     }
@@ -149,7 +173,7 @@ export function PostDialog({ post, mode, open, onClose, onChanged, onDecide }: P
       toast.success("Media replaced");
       onChanged();
     } catch (err) {
-      toast.error((err as Error).message);
+      toastError(err);
     } finally {
       setBusy(false);
     }
@@ -162,7 +186,7 @@ export function PostDialog({ post, mode, open, onClose, onChanged, onDecide }: P
   async function remove() {
     if (!confirm("Delete this post?")) return;
     const { error } = await supabase.from("posts").delete().eq("id", post.id);
-    if (error) return toast.error(error.message);
+    if (error) return toastError(error);
     toast.success("Deleted");
     onChanged();
     onClose();
@@ -195,9 +219,20 @@ export function PostDialog({ post, mode, open, onClose, onChanged, onDecide }: P
           <IcTrash className="h-5 w-5" />
         </button>
         <span className="flex-1" />
-        <button onClick={onClose} className={M_SOFT}>
-          Close
-        </button>
+        {twoStep ? (
+          <button
+            disabled={busy}
+            onClick={() => teamApprove(!teamOk)}
+            className={M_SOFT}
+            title={teamOk ? "Hide it from the client again" : "Let the client see and decide"}
+          >
+            {teamOk ? "Undo clear" : "Clear for client"}
+          </button>
+        ) : (
+          <button onClick={onClose} className={M_SOFT}>
+            Close
+          </button>
+        )}
         <button disabled={busy} onClick={saveAdmin} className={pillClass("ink", "md")}>
           <span className="tw-pill-label relative whitespace-nowrap">Save</span>
           <PillKnob tone="ink" size="md" icon={Check} busy={busy} />
@@ -314,6 +349,16 @@ export function PostDialog({ post, mode, open, onClose, onChanged, onDecide }: P
                 <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", st.cls)}>
                   {st.label}
                 </span>
+                {twoStep && (
+                  <span
+                    className={cn(
+                      "rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                      teamOk ? "bg-success-soft text-success-ink" : "bg-canvas text-ink-2",
+                    )}
+                  >
+                    {teamOk ? "Client can see it" : "Waiting for team"}
+                  </span>
+                )}
                 <span className="capitalize">
                   {post.platform === "twitter" ? "X" : post.platform}
                 </span>

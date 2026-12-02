@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
+import { toastError } from "@/components/admin/PlanGate";
 import { Link2, RefreshCw, Search, Unplug } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Company, Platform } from "@/lib/types";
@@ -89,7 +90,7 @@ function SocialAccountsPage() {
       setAccounts((res.accounts as AccountRow[]) ?? []);
       setConfigured(avail.configured);
     } catch (err) {
-      toast.error((err as Error).message);
+      toastError(err);
     } finally {
       setLoading(false);
     }
@@ -120,7 +121,7 @@ function SocialAccountsPage() {
       toast.success(`Synced ${res.upserted} account(s)`);
       await reload();
     } catch (err) {
-      toast.error((err as Error).message);
+      toastError(err);
     } finally {
       setSyncing(false);
     }
@@ -133,7 +134,7 @@ function SocialAccountsPage() {
       toast.success("Account refreshed");
       await reload();
     } catch (err) {
-      toast.error((err as Error).message);
+      toastError(err);
     } finally {
       setBusyId(null);
     }
@@ -147,7 +148,7 @@ function SocialAccountsPage() {
       toast.success("Account disconnected");
       await reload();
     } catch (err) {
-      toast.error((err as Error).message);
+      toastError(err);
     } finally {
       setBusyId(null);
     }

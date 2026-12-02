@@ -3,6 +3,7 @@ import { pillClass, PillKnob } from "@/components/twino/split-cta";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
+import { toastError } from "@/components/admin/PlanGate";
 import { AtSign, History, Link2, Plus, RefreshCw, Unplug } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { IconBox } from "@/components/admin/IconBox";
@@ -51,7 +52,7 @@ export function ClientSocialAccounts({ company }: { company: Company }) {
       const res = await load({ data: { companyId: company.id } });
       setAccounts((res.accounts as unknown as AccountRow[]) ?? []);
     } catch (err) {
-      toast.error((err as Error).message);
+      toastError(err);
     } finally {
       setLoading(false);
     }
@@ -68,7 +69,7 @@ export function ClientSocialAccounts({ company }: { company: Company }) {
       toast.success(`Synced ${res.upserted} account(s)`);
       await reload();
     } catch (err) {
-      toast.error((err as Error).message);
+      toastError(err);
     } finally {
       setBusy(null);
     }
@@ -81,7 +82,7 @@ export function ClientSocialAccounts({ company }: { company: Company }) {
       toast.success("Refreshed");
       await reload();
     } catch (err) {
-      toast.error((err as Error).message);
+      toastError(err);
     } finally {
       setBusy(null);
     }
@@ -95,7 +96,7 @@ export function ClientSocialAccounts({ company }: { company: Company }) {
       toast.success("Disconnected");
       await reload();
     } catch (err) {
-      toast.error((err as Error).message);
+      toastError(err);
     } finally {
       setBusy(null);
     }
@@ -118,11 +119,7 @@ export function ClientSocialAccounts({ company }: { company: Company }) {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <button
-            onClick={onSyncAll}
-            disabled={busy === "sync"}
-            className={SOFT}
-          >
+          <button onClick={onSyncAll} disabled={busy === "sync"} className={SOFT}>
             <RefreshCw className={cn("h-4 w-4", busy === "sync" && "animate-spin")} /> Sync
           </button>
           <Link
@@ -153,9 +150,7 @@ export function ClientSocialAccounts({ company }: { company: Company }) {
               <div className="min-w-0 flex-1 leading-tight">
                 <p className="truncate text-[14px] font-semibold text-ink">
                   {a ? a.display_name : p.label}
-                  {a?.username && (
-                    <span className="font-normal text-slate"> · @{a.username}</span>
-                  )}
+                  {a?.username && <span className="font-normal text-slate"> · @{a.username}</span>}
                 </p>
                 {loading ? (
                   <span className="mt-1.5 block h-3 w-24 animate-pulse rounded-full bg-mist" />

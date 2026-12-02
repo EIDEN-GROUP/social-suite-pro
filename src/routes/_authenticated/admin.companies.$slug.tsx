@@ -7,6 +7,8 @@ import { CountUp } from "@/components/admin/CountUp";
 import { PlatformIcon } from "@/components/social/PlatformBadge";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { hasFeature, toastError, UpgradeCard } from "@/components/admin/PlanGate";
+import { refreshWorkspace, useWorkspace } from "@/lib/workspace";
 import type { Company, Post, Platform, PostType, Highlight } from "@/lib/types";
 import { PLATFORMS, POST_TYPES } from "@/lib/types";
 import { PhonePreview } from "@/components/PhonePreview";
@@ -83,6 +85,7 @@ function CompanyAdmin() {
   const search = Route.useSearch();
   const navigate = useNavigate();
   const [company, setCompany] = useState<Company | null>(null);
+  const ws = useWorkspace();
   const [platform, setPlatform] = useState<Platform>("instagram");
   const [posts, setPosts] = useState<Post[]>([]);
   const [highlights, setHighlights] = useState<Highlight[]>([]);
@@ -209,7 +212,7 @@ function CompanyAdmin() {
       toast.success(`Added ${addType}${addType !== "carousel" && media.length > 1 ? "s" : ""}`);
       await loadPosts(company.id, platform);
     } catch (err) {
-      toast.error((err as Error).message);
+      toastError(err);
     } finally {
       setUploading(false);
     }
@@ -218,7 +221,7 @@ function CompanyAdmin() {
   async function saveCompany(patch: Partial<Company>) {
     if (!company) return;
     const { error } = await supabase.from("companies").update(patch).eq("id", company.id);
-    if (error) return toast.error(error.message);
+    if (error) return toastError(error);
     setCompany({ ...company, ...patch });
     toast.success("Saved");
   }
@@ -235,7 +238,7 @@ function CompanyAdmin() {
       const url = supabase.storage.from("media").getPublicUrl(path).data.publicUrl;
       await saveCompany({ cover_url: url });
     } catch (err) {
-      toast.error((err as Error).message);
+      toastError(err);
     } finally {
       setCoverBusy(false);
     }
@@ -253,7 +256,7 @@ function CompanyAdmin() {
       const url = supabase.storage.from("media").getPublicUrl(path).data.publicUrl;
       await saveCompany({ profile_pic_url: url });
     } catch (err) {
-      toast.error((err as Error).message);
+      toastError(err);
     } finally {
       setPicBusy(false);
     }
@@ -296,9 +299,28 @@ function CompanyAdmin() {
     // Posts, highlights and the client role cascade via ON DELETE CASCADE.
     const { error } = await supabase.from("companies").delete().eq("id", company.id);
     setDeleteBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) return toastError(error);
     toast.success(`Deleted ${company.name}`);
+    await refreshWorkspace();
     navigate({ to: "/admin" });
+  }
+
+  /** Archive keeps every post but frees the room on the plan; restore needs a free room. */
+  async function setArchived(archived: boolean) {
+    if (!company) return;
+    setDeleteBusy(true);
+    const archived_at = archived ? new Date().toISOString() : null;
+    const { error } = await supabase.from("companies").update({ archived_at }).eq("id", company.id);
+    setDeleteBusy(false);
+    if (error) return toastError(error);
+    setConfirmDelete(false);
+    setCompany({ ...company, archived_at });
+    await refreshWorkspace();
+    toast.success(
+      archived
+        ? `${company.name} archived. Its review link is closed.`
+        : `${company.name} restored.`,
+    );
   }
 
   if (!company)
@@ -331,6 +353,21 @@ function CompanyAdmin() {
 
   return (
     <main className="studio-page min-h-screen pb-16">
+      {company.archived_at && (
+        <div className="flex flex-wrap items-center gap-3 bg-canvas px-4 py-3 text-[14px] text-ink-2 sm:px-6">
+          <span className="min-w-0 flex-1">
+            <strong className="text-ink">Archived.</strong> Posts are kept, the review link is
+            closed and the client doesn&rsquo;t count toward your plan.
+          </span>
+          <button
+            disabled={deleteBusy}
+            onClick={() => setArchived(false)}
+            className="h-9 rounded-full bg-ink px-4 text-[13px] font-semibold text-white disabled:opacity-60"
+          >
+            Restore
+          </button>
+        </div>
+      )}
       <div className="studio-body mx-auto space-y-6 pt-7">
         {/* Client header card */}
         <section className="relative overflow-hidden rounded-[28px] bg-white shadow-[var(--shadow-card)]">
@@ -440,7 +477,16 @@ function CompanyAdmin() {
           ]}
         />
 
-        {tab === "analytics" && <ClientAnalytics company={company} />}
+        {tab === "analytics" &&
+          (hasFeature(ws, "analytics") ? (
+            <ClientAnalytics company={company} />
+          ) : (
+            <UpgradeCard
+              title="Analytics"
+              body="Followers, reach and what each post did, for every connected account."
+              plan="Solo"
+            />
+          ))}
 
         <div
           className={
@@ -720,7 +766,15 @@ function CompanyAdmin() {
               />
 
               <div className="min-w-0 overflow-x-auto rounded-[24px] 2xl:col-span-2">
-                <ClientSocialAccounts company={company} />
+                {hasFeature(ws, "publishing") ? (
+                  <ClientSocialAccounts company={company} />
+                ) : (
+                  <UpgradeCard
+                    title="Connect accounts and publish"
+                    body="Link Instagram, Facebook, LinkedIn or X and publish approved posts from Twino."
+                    plan="Solo"
+                  />
+                )}
               </div>
             </div>
           </section>
@@ -781,6 +835,16 @@ function CompanyAdmin() {
               >
                 Keep it
               </button>
+              {!company.archived_at && (
+                <button
+                  disabled={deleteBusy}
+                  onClick={() => setArchived(true)}
+                  title="Keeps the posts, closes the review link and frees the room"
+                  className="h-12 rounded-full border border-mist px-6 text-[15px] font-semibold text-ink transition-colors hover:border-ink"
+                >
+                  Archive instead
+                </button>
+              )}
               <button
                 disabled={deleteBusy}
                 onClick={deleteCompany}
@@ -1060,7 +1124,7 @@ function HighlightsCard({
       position: highlights.length,
     });
     setBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) return toastError(error);
     setEmoji("");
     setLabel("");
     onChanged();
@@ -1075,14 +1139,14 @@ function HighlightsCard({
       const { data } = supabase.storage.from("media").getPublicUrl(path);
       await add(data.publicUrl);
     } catch (err) {
-      toast.error((err as Error).message);
+      toastError(err);
       setBusy(false);
     }
   }
 
   async function remove(id: string) {
     const { error } = await supabase.from("highlights").delete().eq("id", id);
-    if (error) return toast.error(error.message);
+    if (error) return toastError(error);
     onChanged();
   }
 

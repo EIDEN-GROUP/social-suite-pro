@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { pillClass, PillKnob } from "@/components/twino/split-cta";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
+import { toastError } from "@/components/admin/PlanGate";
 import { Check, ChevronDown } from "lucide-react";
 import type { Platform } from "@/lib/types";
 import { listSocialDestinations, setSocialDestination } from "@/lib/social/social.functions";
@@ -115,7 +116,7 @@ export function DestinationPicker({
         toast.message(`No ${label} found for this connection.`);
       }
     } catch (err) {
-      toast.error((err as Error).message);
+      toastError(err);
     } finally {
       setLoading(false);
     }
@@ -129,7 +130,7 @@ export function DestinationPicker({
       setOpen(false);
       onChanged();
     } catch (err) {
-      toast.error((err as Error).message);
+      toastError(err);
     } finally {
       setBusy(false);
     }
@@ -171,11 +172,17 @@ export function DestinationPicker({
             </div>
 
             {loading ? (
-              <div className="space-y-2 px-6 pb-4">{[0, 1, 2].map((i) => <div key={i} className="h-14 animate-pulse rounded-[16px] bg-canvas" />)}</div>
+              <div className="space-y-2 px-6 pb-4">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="h-14 animate-pulse rounded-[16px] bg-canvas" />
+                ))}
+              </div>
             ) : (
               <>
                 {items.length === 0 ? (
-                  <p className="mx-6 rounded-[14px] bg-canvas px-3.5 py-3 text-[13px] text-ink-2">{emptyHint(platform)}</p>
+                  <p className="mx-6 rounded-[14px] bg-canvas px-3.5 py-3 text-[13px] text-ink-2">
+                    {emptyHint(platform)}
+                  </p>
                 ) : (
                   <ul className="space-y-2 px-6">
                     {items.map((d) => (
@@ -186,11 +193,17 @@ export function DestinationPicker({
                           className={`flex w-full items-center justify-between gap-3 rounded-[16px] border px-3.5 py-3 text-left transition-colors disabled:opacity-50 ${selected === d.id ? "border-ink bg-white" : "border-mist bg-[#FAFAF8] hover:border-ink/30"}`}
                         >
                           <span className="min-w-0">
-                            <span className="block truncate text-[14px] font-semibold text-ink">{d.name}</span>
-                            <span className="block truncate font-mono text-[11px] text-slate">{d.id}</span>
+                            <span className="block truncate text-[14px] font-semibold text-ink">
+                              {d.name}
+                            </span>
+                            <span className="block truncate font-mono text-[11px] text-slate">
+                              {d.id}
+                            </span>
                           </span>
                           {selected === d.id && (
-                            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-success-ink text-white"><Check className="h-3.5 w-3.5" strokeWidth={3} /></span>
+                            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-success-ink text-white">
+                              <Check className="h-3.5 w-3.5" strokeWidth={3} />
+                            </span>
                           )}
                         </button>
                       </li>
@@ -238,9 +251,7 @@ export function DestinationPicker({
                         Will save as {normalizeLinkedInAuthor(manual.trim()).urn}
                       </p>
                     )}
-                    {manualHint && (
-                      <p className="mt-2 text-[12px] text-slate">{manualHint}</p>
-                    )}
+                    {manualHint && <p className="mt-2 text-[12px] text-slate">{manualHint}</p>}
                   </div>
                 )}
               </>

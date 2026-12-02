@@ -81,7 +81,7 @@ async function roomInfo(
   };
 }
 
-const CLOSED = "This review room is paused. Your agency has been notified.";
+const CLOSED = "This review room is paused. Ask your studio to reopen it.";
 
 function publicCompany(c: Company): Company {
   // Strip the password before it ever leaves the server.

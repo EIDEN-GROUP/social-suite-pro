@@ -37,6 +37,7 @@ const FILTERS: { id: Filter; label: string }[] = [
 
 const QUICK_CHIPS = ["Adjust crop", "Update copy", "Ready to publish", "Loved it"];
 
+import type { RoomInfo } from "@/lib/client.functions";
 interface Props {
   company: Company;
   posts: Post[];
@@ -45,6 +46,7 @@ interface Props {
   onDecide: (post: Post, status: "approved" | "rejected", comment: string) => Promise<void>;
   onLogout: () => void;
   commentsApi?: CommentsApi;
+  room?: RoomInfo | null;
 }
 
 function formatCount(n: number): string {
@@ -62,6 +64,7 @@ export function ApprovalRoom({
   onDecide,
   onLogout,
   commentsApi,
+  room,
 }: Props) {
   const [platform, setPlatform] = useState<Platform>("instagram");
   const [filter, setFilter] = useState<Filter>("all");
@@ -305,7 +308,23 @@ export function ApprovalRoom({
             </span>
             <div className="min-w-0 leading-tight">
               <p className="truncate text-[15px] font-semibold text-ink">{company.name}</p>
-              <p className="text-[12px] text-slate">Approval room</p>
+              <p className="truncate text-[12px] text-slate">
+                Approval room
+                {room?.agency && <> · by {room.agency.name}</>}
+                {room?.badge && (
+                  <>
+                    {" · "}
+                    <a
+                      href="/?ref=room"
+                      target="_blank"
+                      rel="noopener"
+                      className="font-medium text-ink-2 underline decoration-mist underline-offset-2 hover:text-ink"
+                    >
+                      Reviewed with Twino
+                    </a>
+                  </>
+                )}
+              </p>
             </div>
           </div>
 

@@ -13,6 +13,7 @@ import {
   clientAddComment,
   type CompanyBranding,
   type ClientSnapshot,
+  type RoomInfo,
 } from "@/lib/client.functions";
 import { ApprovalRoom } from "@/components/client/ApprovalRoom";
 import { artUrl } from "@/components/twino/art";
@@ -41,6 +42,7 @@ function ClientRoom() {
   const [submitting, setSubmitting] = useState(false);
   const [company, setCompany] = useState<Company | null>(null);
   const [branding, setBranding] = useState<CompanyBranding | null>(null);
+  const [room, setRoom] = useState<RoomInfo | null>(null);
   const [posts, setPosts] = useState<Post[]>([]);
   const [highlights, setHighlights] = useState<Highlight[]>([]);
   const [snapshot, setSnapshot] = useState<ClientSnapshot | null>(null);
@@ -63,6 +65,7 @@ function ClientRoom() {
     setCompany(res.company);
     setPosts(res.posts);
     setHighlights(res.highlights);
+    setRoom(res.room);
     setAuthed(true);
     sessionStorage.setItem(storageKey, password);
     setPw(password);
@@ -71,7 +74,10 @@ function ClientRoom() {
   useEffect(() => {
     // Greet the client in their own colours/logo before they sign in.
     loadBranding({ data: { slug } })
-      .then((r) => setBranding(r.branding))
+      .then((r) => {
+        setBranding(r.branding);
+        setRoom(r.room);
+      })
       .catch(() => setBranding(null));
 
     const saved = sessionStorage.getItem(storageKey);
@@ -105,6 +111,7 @@ function ClientRoom() {
       setPosts(res.posts);
       setHighlights(res.highlights);
       setCompany(res.company);
+      setRoom(res.room);
     } catch {
       /* ignore transient refresh errors */
     }
@@ -139,10 +146,13 @@ function ClientRoom() {
       </div>
     );
 
+  if (room && !room.open) return <RoomPaused slug={slug} branding={branding} />;
+
   if (!authed || !company) {
     const shared: LoginProps = {
       slug,
       branding,
+      room,
       pw,
       setPw,
       submitting,
@@ -158,6 +168,7 @@ function ClientRoom() {
       posts={posts}
       highlights={highlights}
       snapshot={snapshot}
+      room={room}
       onLogout={logout}
       onDecide={async (post, status, comment) => {
         await decide({ data: { slug, password: pw, postId: post.id, status, comment } });
@@ -170,6 +181,7 @@ function ClientRoom() {
 type LoginProps = {
   slug: string;
   branding: CompanyBranding | null;
+  room: RoomInfo | null;
   pw: string;
   setPw: (v: string) => void;
   submitting: boolean;
@@ -194,7 +206,7 @@ function prettyName(slug: string) {
  * sign-in panel on the right. The company's own accent colour tints everything,
  * so the design never needs per-company edits.
  */
-function StudioLogin({ slug, branding, pw, setPw, submitting, onSubmit }: LoginProps) {
+function StudioLogin({ slug, branding, room, pw, setPw, submitting, onSubmit }: LoginProps) {
   const [show, setShow] = useState(false);
   const accent = branding?.accent_color || "#FF5A36";
   const logo = branding?.logo_url || branding?.profile_pic_url || null;
@@ -339,12 +351,55 @@ function StudioLogin({ slug, branding, pw, setPw, submitting, onSubmit }: LoginP
         </div>
 
         <p className="mx-auto mt-10 flex items-center gap-2 text-[12px] text-slate lg:absolute lg:bottom-8 lg:left-1/2 lg:-translate-x-1/2">
-          Powered by
-          <span className="text-[16px] text-ink">
-            <TwinoLogo />
-          </span>
+          {room?.agency ? (
+            <>
+              Shared by
+              {room.agency.logo_url ? (
+                <img
+                  src={room.agency.logo_url}
+                  alt={room.agency.name}
+                  className="h-6 max-w-[120px] object-contain"
+                />
+              ) : (
+                <span className="font-semibold text-ink">{room.agency.name}</span>
+              )}
+            </>
+          ) : (
+            <>
+              {room?.badge ? "Reviewed with" : "Powered by"}
+              <a href="/?ref=room" target="_blank" rel="noopener" className="text-[16px] text-ink">
+                <TwinoLogo />
+              </a>
+            </>
+          )}
         </p>
       </section>
+    </main>
+  );
+}
+
+/** Shown when the agency's workspace is locked or this room is over the plan. */
+function RoomPaused({ slug, branding }: { slug: string; branding: CompanyBranding | null }) {
+  const name = branding?.name || prettyName(slug);
+  const logo = branding?.logo_url || branding?.profile_pic_url || null;
+  return (
+    <main className="twino grid min-h-screen place-items-center bg-[#FBFAF8] px-5 py-10 text-ink">
+      <div className="w-full max-w-[440px] rounded-[28px] bg-white p-7 text-center shadow-[var(--shadow-floating)] sm:p-9">
+        <span className="mx-auto grid h-16 w-16 place-items-center overflow-hidden rounded-full bg-ink text-lg font-bold text-white">
+          {logo ? (
+            <img src={logo} alt="" className="h-full w-full object-cover" />
+          ) : (
+            name.slice(0, 2).toUpperCase()
+          )}
+        </span>
+        <h1 className="mt-5 font-display text-[1.8rem] leading-tight tracking-[-0.03em]">
+          {name}&rsquo;s approval room is paused
+        </h1>
+        <p className="mt-3 text-[15px] leading-relaxed text-ink-2">
+          Nothing is lost. Your studio can reopen it at any time. Reach out to them if you were
+          expecting posts to review.
+        </p>
+      </div>
     </main>
   );
 }

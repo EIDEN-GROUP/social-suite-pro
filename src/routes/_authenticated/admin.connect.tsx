@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/admin/IconBox";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
+import { toastError } from "@/components/admin/PlanGate";
 import { Check, Loader2, Lock, Plug, RefreshCw, Unplug, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Company, Platform } from "@/lib/types";
@@ -297,7 +298,7 @@ function ConnectPage() {
       redirectUrlRef.current = redirectUrl;
       window.location.href = redirectUrl; // navigation is committed from here on
     } catch (err) {
-      toast.error((err as Error).message);
+      toastError(err);
       setConnecting(null);
     } finally {
       if (stallTimerRef.current) clearTimeout(stallTimerRef.current);
@@ -312,7 +313,7 @@ function ConnectPage() {
       toast.success(`Synced ${res.upserted} account(s)`);
       await refreshAccounts(companyId);
     } catch (err) {
-      toast.error((err as Error).message);
+      toastError(err);
     } finally {
       setBusyPlatform(null);
     }
@@ -325,7 +326,7 @@ function ConnectPage() {
       toast.success("Account refreshed");
       await refreshAccounts(companyId);
     } catch (err) {
-      toast.error((err as Error).message);
+      toastError(err);
     } finally {
       setBusyAccount(null);
     }
@@ -344,7 +345,7 @@ function ConnectPage() {
       toast.success("Account disconnected");
       await refreshAccounts(companyId);
     } catch (err) {
-      toast.error((err as Error).message);
+      toastError(err);
     } finally {
       setBusyAccount(null);
     }

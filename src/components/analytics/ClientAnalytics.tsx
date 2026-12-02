@@ -2,7 +2,16 @@ import { useEffect, useState } from "react";
 import { Heart, MessageCircle } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { toastError } from "@/components/admin/PlanGate";
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import {
   AlertTriangle,
   ArrowUpRight,
@@ -40,7 +49,7 @@ export function ClientAnalytics({ company }: { company: Company }) {
     setLoading(true);
     load({ data: { companyId: company.id, range, granularity } })
       .then((res) => alive && setData(res))
-      .catch((err) => toast.error((err as Error).message))
+      .catch((err) => toastError(err))
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
@@ -99,8 +108,20 @@ export function ClientAnalytics({ company }: { company: Company }) {
 
       {/* Stat cards */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-6">
-        <Stat icon={UploadCloud} tone="mist" label="Content pieces" value={totals.posts} hint="across all platforms" />
-        <Stat icon={Clock} tone="warning" label="Waiting for review" value={totals.pending} hint="with the client" />
+        <Stat
+          icon={UploadCloud}
+          tone="mist"
+          label="Content pieces"
+          value={totals.posts}
+          hint="across all platforms"
+        />
+        <Stat
+          icon={Clock}
+          tone="warning"
+          label="Waiting for review"
+          value={totals.pending}
+          hint="with the client"
+        />
         <Stat
           icon={CheckCircle2}
           tone="success"
@@ -152,9 +173,14 @@ export function ClientAnalytics({ company }: { company: Company }) {
                 <ul className="w-full flex-1 space-y-3">
                   {statusParts.map((s) => (
                     <li key={s.key} className="flex items-center gap-3">
-                      <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: s.color }} />
+                      <span
+                        className="h-3 w-3 shrink-0 rounded-full"
+                        style={{ background: s.color }}
+                      />
                       <span className="flex-1 text-[14px] text-ink-2">{s.key}</span>
-                      <span className="font-display text-[1.1rem] tabular-nums text-ink">{s.n}</span>
+                      <span className="font-display text-[1.1rem] tabular-nums text-ink">
+                        {s.n}
+                      </span>
                       <span className="w-11 text-right text-[12px] tabular-nums text-slate">
                         {totals.posts ? Math.round((s.n / totals.posts) * 100) : 0}%
                       </span>
@@ -181,11 +207,16 @@ export function ClientAnalytics({ company }: { company: Company }) {
                 {platforms.map((p) => (
                   <li key={p.platform} className="flex items-center gap-3">
                     <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-canvas">
-                      <PlatformIcon platform={p.platform as Platform} className="h-[18px] w-[18px]" />
+                      <PlatformIcon
+                        platform={p.platform as Platform}
+                        className="h-[18px] w-[18px]"
+                      />
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-baseline justify-between text-[13px]">
-                        <span className="font-medium text-ink">{LABEL[p.platform as Platform]}</span>
+                        <span className="font-medium text-ink">
+                          {LABEL[p.platform as Platform]}
+                        </span>
                         <span className="tabular-nums text-slate">{p.posts}</span>
                       </div>
                       <div
@@ -203,7 +234,10 @@ export function ClientAnalytics({ company }: { company: Company }) {
                             <span
                               key={i}
                               className="h-full transition-[width] duration-700"
-                              style={{ width: `${((n as number) / Math.max(1, p.posts)) * 100}%`, background: c as string }}
+                              style={{
+                                width: `${((n as number) / Math.max(1, p.posts)) * 100}%`,
+                                background: c as string,
+                              }}
                             />
                           ) : null,
                         )}
@@ -257,8 +291,20 @@ export function ClientAnalytics({ company }: { company: Company }) {
                       </linearGradient>
                     </defs>
                     <CartesianGrid stroke="#F0EFEB" vertical={false} />
-                    <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={12} tick={{ fill: "#8A8A86" }} />
-                    <YAxis allowDecimals={false} tickLine={false} axisLine={false} fontSize={12} tick={{ fill: "#8A8A86" }} />
+                    <XAxis
+                      dataKey="label"
+                      tickLine={false}
+                      axisLine={false}
+                      fontSize={12}
+                      tick={{ fill: "#8A8A86" }}
+                    />
+                    <YAxis
+                      allowDecimals={false}
+                      tickLine={false}
+                      axisLine={false}
+                      fontSize={12}
+                      tick={{ fill: "#8A8A86" }}
+                    />
                     <Tooltip
                       cursor={{ stroke: "#FF5A36", strokeWidth: 1 }}
                       contentStyle={{
@@ -268,7 +314,13 @@ export function ClientAnalytics({ company }: { company: Company }) {
                         fontSize: 12,
                       }}
                     />
-                    <Area type="monotone" dataKey="Created" stroke="#B9B3A8" fill="url(#gCreated)" strokeWidth={2.2} />
+                    <Area
+                      type="monotone"
+                      dataKey="Created"
+                      stroke="#B9B3A8"
+                      fill="url(#gCreated)"
+                      strokeWidth={2.2}
+                    />
                     <Area
                       type="monotone"
                       dataKey="Published"
@@ -292,7 +344,9 @@ export function ClientAnalytics({ company }: { company: Company }) {
                     <PlatformIcon platform={p.platform as Platform} className="h-5 w-5" />
                   </span>
                   <div className="min-w-0 flex-1 leading-tight">
-                    <p className="text-[15px] font-semibold text-ink">{LABEL[p.platform as Platform]}</p>
+                    <p className="text-[15px] font-semibold text-ink">
+                      {LABEL[p.platform as Platform]}
+                    </p>
                     <p className="text-[12px] text-slate">
                       {p.posts} piece{p.posts === 1 ? "" : "s"} · {p.publishedFromSite} from Twino
                       {p.failed > 0 && (
@@ -312,7 +366,10 @@ export function ClientAnalytics({ company }: { company: Company }) {
                       ["Posted", p.posted, "bg-[#EAF0FC] text-[#2349A3]"],
                     ] as const
                   ).map(([l, n, cls]) => (
-                    <div key={l} className={cn("rounded-[12px] py-2", n === 0 ? "bg-canvas text-slate" : cls)}>
+                    <div
+                      key={l}
+                      className={cn("rounded-[12px] py-2", n === 0 ? "bg-canvas text-slate" : cls)}
+                    >
                       <p className="font-display text-[1.15rem] leading-none tabular-nums">{n}</p>
                       <p className="mt-1 text-[10.5px] font-medium">{l}</p>
                     </div>
@@ -357,7 +414,10 @@ export function ClientAnalytics({ company }: { company: Company }) {
                     className="flex items-center gap-3 border-b border-[#F2F1EE] py-3 last:border-0"
                   >
                     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-canvas">
-                      <PlatformIcon platform={r.platform as Platform} className="h-[18px] w-[18px]" />
+                      <PlatformIcon
+                        platform={r.platform as Platform}
+                        className="h-[18px] w-[18px]"
+                      />
                     </span>
                     <div className="min-w-0 flex-1 leading-tight">
                       <p className="truncate text-[14px] font-medium text-ink">
@@ -367,7 +427,8 @@ export function ClientAnalytics({ company }: { company: Company }) {
                         {r.publishedAt && <span>{postedAgo(r.publishedAt)}</span>}
                         {r.engagement?.likes != null && (
                           <span className="inline-flex items-center gap-1">
-                            <Heart className="h-3 w-3" aria-hidden /> {formatNum(r.engagement.likes)}
+                            <Heart className="h-3 w-3" aria-hidden />{" "}
+                            {formatNum(r.engagement.likes)}
                           </span>
                         )}
                         {r.engagement?.comments != null && (
@@ -376,7 +437,9 @@ export function ClientAnalytics({ company }: { company: Company }) {
                             {formatNum(r.engagement.comments)}
                           </span>
                         )}
-                        {r.engagement?.reach != null && <span>Reach {formatNum(r.engagement.reach)}</span>}
+                        {r.engagement?.reach != null && (
+                          <span>Reach {formatNum(r.engagement.reach)}</span>
+                        )}
                         {r.engagement?.impressions != null && (
                           <span>Impressions {formatNum(r.engagement.impressions)}</span>
                         )}
@@ -447,7 +510,13 @@ function Segmented<T extends string>({
   );
 }
 
-function Donut({ parts, rate }: { parts: { key: string; n: number; color: string }[]; rate: number }) {
+function Donut({
+  parts,
+  rate,
+}: {
+  parts: { key: string; n: number; color: string }[];
+  rate: number;
+}) {
   const total = parts.reduce((a, p) => a + p.n, 0) || 1;
   const R = 54;
   const C = 2 * Math.PI * R;

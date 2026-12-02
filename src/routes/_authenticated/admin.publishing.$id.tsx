@@ -3,6 +3,7 @@ import { pillClass, PillKnob } from "@/components/twino/split-cta";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
+import { toastError } from "@/components/admin/PlanGate";
 import {
   ArrowLeft,
   Check,
@@ -94,7 +95,7 @@ function PublishingDetail() {
     try {
       setDetail((await load({ data: { id } })) as unknown as Detail);
     } catch (err) {
-      toast.error((err as Error).message);
+      toastError(err);
     } finally {
       setLoading(false);
     }

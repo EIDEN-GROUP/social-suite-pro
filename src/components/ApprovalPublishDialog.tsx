@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { IcApproved } from "@/components/admin/StudioIcons";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
+import { toastError } from "@/components/admin/PlanGate";
 import { CalendarClock, Rocket, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Modal, M_FIELD, M_LABEL, M_SOFT } from "@/components/admin/Modal";
@@ -66,7 +67,7 @@ export function ApprovalPublishDialog({ post, company, onClose, onDismiss }: Pro
         const firstPublishable = list.find((a) => a.can_publish) ?? list[0];
         setAccountId(firstPublishable?.id ?? "");
       })
-      .catch((err) => toast.error((err as Error).message))
+      .catch((err) => toastError(err))
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;

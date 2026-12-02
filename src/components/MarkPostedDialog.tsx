@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { IcRocket } from "@/components/admin/StudioIcons";
 import { toast } from "sonner";
+import { toastError } from "@/components/admin/PlanGate";
 import { CalendarClock, ExternalLink, Link2, Pencil, Rocket } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Post } from "@/lib/types";
@@ -57,7 +58,7 @@ export function MarkPostedDialog({ post, onClose, onChanged, onEditDetails }: Pr
       onChanged();
       onClose();
     } catch (err) {
-      toast.error((err as Error).message);
+      toastError(err);
     } finally {
       setBusy(false);
     }
@@ -75,7 +76,7 @@ export function MarkPostedDialog({ post, onClose, onChanged, onEditDetails }: Pr
       onChanged();
       onClose();
     } catch (err) {
-      toast.error((err as Error).message);
+      toastError(err);
     } finally {
       setBusy(false);
     }

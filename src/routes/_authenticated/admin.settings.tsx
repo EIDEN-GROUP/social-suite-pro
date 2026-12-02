@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { toastError } from "@/components/admin/PlanGate";
 import { Camera, Eye, EyeOff, KeyRound, Mail, Trash2, UserRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { safeStorageName, splitBySize, MAX_UPLOAD_MB } from "@/lib/utils";
@@ -52,7 +53,7 @@ function SettingsPage() {
     setBusy(label);
     const { data, error } = await supabase.auth.updateUser({ data: patch });
     setBusy(null);
-    if (error) return toast.error(error.message);
+    if (error) return toastError(error);
     const m = (data.user?.user_metadata ?? {}) as Meta;
     setMeta(m);
     setForm((f) => ({ ...f, ...patch }));
@@ -71,7 +72,7 @@ function SettingsPage() {
       const url = supabase.storage.from("media").getPublicUrl(path).data.publicUrl;
       await saveMeta({ avatar_url: url }, "photo");
     } catch (err) {
-      toast.error((err as Error).message);
+      toastError(err);
       setBusy(null);
     }
   }
@@ -82,7 +83,7 @@ function SettingsPage() {
     setBusy("email");
     const { error } = await supabase.auth.updateUser({ email: newEmail.trim() });
     setBusy(null);
-    if (error) return toast.error(error.message);
+    if (error) return toastError(error);
     toast.success("Check both inboxes to confirm the new email");
     setNewEmail("");
   }
@@ -94,7 +95,7 @@ function SettingsPage() {
     setBusy("pw");
     const { error } = await supabase.auth.updateUser({ password: pw });
     setBusy(null);
-    if (error) return toast.error(error.message);
+    if (error) return toastError(error);
     setPw("");
     setPw2("");
     toast.success("Password changed");

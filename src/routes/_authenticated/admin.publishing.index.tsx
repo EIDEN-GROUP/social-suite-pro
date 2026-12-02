@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/admin/IconBox";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
+import { toastError } from "@/components/admin/PlanGate";
 import { Check, ChevronRight, Clock, ExternalLink, RotateCw, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { pillClass, PillKnob } from "@/components/twino/split-cta";
@@ -137,7 +138,7 @@ function PublishingCenter() {
       setJobs((res.jobs as unknown as JobRow[]) ?? []);
       setCompanies((cs ?? []) as Company[]);
     } catch (err) {
-      toast.error((err as Error).message);
+      toastError(err);
     } finally {
       setLoading(false);
     }

@@ -37,6 +37,9 @@ export interface Post {
   status: ApprovalStatus;
   client_comment: string | null;
   decided_at: string | null;
+  /** Two-step approval: when a teammate cleared the post for the client. */
+  team_approved_at?: string | null;
+  team_approved_by?: string | null;
   scheduled_at: string | null;
   /** Live URL set by admin after approval - transitions post to "posted". */
   post_url: string | null;

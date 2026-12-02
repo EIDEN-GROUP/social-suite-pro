@@ -14,6 +14,7 @@ import {
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { toast } from "sonner";
+import { toastError } from "@/components/admin/PlanGate";
 import {
   addMonths,
   eachDayOfInterval,
@@ -128,7 +129,7 @@ function PostedCalendarPage() {
     const { error } = await supabase.from("posts").update({ posted_at: nextIso }).eq("id", post.id);
     if (error) {
       setPosts((ps) => ps.map((p) => (p.id === post.id ? { ...p, posted_at: previous } : p)));
-      toast.error(error.message);
+      toastError(error);
       return;
     }
     toast.success(`Moved to ${format(next, "EEE, MMM d")}`);

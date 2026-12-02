@@ -112,7 +112,7 @@ export function AdminHome({ view }: { view: "dashboard" | "clients" }) {
       .from("companies")
       .select("*")
       .order("created_at", { ascending: false });
-    if (error) toast.error(error.message);
+    if (error) toastError(error);
     setCompanies((data ?? []) as Company[]);
     setLoading(false);
     void loadStats();
