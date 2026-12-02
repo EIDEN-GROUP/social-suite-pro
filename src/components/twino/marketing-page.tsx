@@ -7,11 +7,13 @@ import { Mobile } from "./mobile";
 import { Features } from "./features";
 import { Platforms } from "./platforms";
 import { FinalCta } from "./cta";
+import { Pricing } from "./pricing";
+import type { PublicPricing } from "@/lib/pricing.functions";
 import { Footer } from "./footer";
 import { useReveals } from "./shared";
 
 /** Section order follows the approved landing mockup. */
-export function TwinoMarketingPage() {
+export function TwinoMarketingPage({ pricing = null }: { pricing?: PublicPricing | null }) {
   useReveals();
   return (
     <div id="top" className="twino min-h-screen overflow-x-clip bg-white text-ink">
@@ -30,6 +32,7 @@ export function TwinoMarketingPage() {
         <Mobile />
         <Features />
         <Platforms />
+        <Pricing pricing={pricing} />
         <FinalCta />
       </main>
       <Footer />

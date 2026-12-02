@@ -1,7 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { TwinoMarketingPage } from "@/components/twino/marketing-page";
+import { getPublicPricing } from "@/lib/pricing.functions";
 
 export const Route = createFileRoute("/")({
+  // A pricing outage must never take the homepage down.
+  loader: () => getPublicPricing().catch(() => null),
   head: () => ({
     meta: [
       { title: "Twino — The work is ready. Get it approved." },
@@ -20,5 +23,9 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: TwinoMarketingPage,
+  component: Home,
 });
+
+function Home() {
+  return <TwinoMarketingPage pricing={Route.useLoaderData()} />;
+}

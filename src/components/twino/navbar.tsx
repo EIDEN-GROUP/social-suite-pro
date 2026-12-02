@@ -241,7 +241,7 @@ export function Navbar() {
                 How it works
               </a>
               <a
-                href="/pricing"
+                href="/#pricing"
                 onMouseEnter={(e) => {
                   movePill(e.currentTarget);
                   setMenu(null);

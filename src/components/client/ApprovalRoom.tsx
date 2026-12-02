@@ -47,6 +47,10 @@ interface Props {
   onLogout: () => void;
   commentsApi?: CommentsApi;
   room?: RoomInfo | null;
+  /** Rendered inside a page (homepage demo): fill the parent instead of the viewport. */
+  embedded?: boolean;
+  /** Switch platform from outside; `n` changes on every request. */
+  platformHint?: { platform: Platform; n: number } | null;
 }
 
 function formatCount(n: number): string {
@@ -65,11 +69,19 @@ export function ApprovalRoom({
   onLogout,
   commentsApi,
   room,
+  embedded = false,
+  platformHint = null,
 }: Props) {
-  const [platform, setPlatform] = useState<Platform>("instagram");
+  const [platform, setPlatform] = useState<Platform>(platformHint?.platform ?? "instagram");
   const [filter, setFilter] = useState<Filter>("all");
   const [group, setGroup] = useState<Group>("posts");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  useEffect(() => {
+    if (platformHint) {
+      setPlatform(platformHint.platform);
+      setSelectedId(null);
+    }
+  }, [platformHint]);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [mobilePane, setMobilePane] = useState<"phone" | "review">("phone");
@@ -294,7 +306,12 @@ export function ApprovalRoom({
   const st = selected ? (ROOM_STATUS[selected.status] ?? ROOM_STATUS.pending) : null;
 
   return (
-    <div className="twino flex h-[100dvh] flex-col overflow-hidden bg-[#FBFAF8] text-ink">
+    <div
+      className={cn(
+        "twino flex flex-col overflow-hidden bg-[#FBFAF8] text-ink",
+        embedded ? "h-full" : "h-[100dvh]",
+      )}
+    >
       {/* ---------- Header ---------- */}
       <header className="z-40 h-16 shrink-0 border-b border-[#ECEBE7] bg-white">
         <div className="mx-auto flex h-full max-w-[1560px] items-center justify-between gap-3 px-4 sm:px-6">

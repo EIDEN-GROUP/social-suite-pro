@@ -1411,7 +1411,9 @@ div:has(> .tw-compare:focus-visible) {
 .twino [class*="si-"] {
   transform-box: fill-box;
   transform-origin: center;
-  transition: transform 380ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 300ms ease;
+  transition:
+    transform 380ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 300ms ease;
 }
 .twino .si-nav:hover .si-pop,
 .twino .si-nav[aria-current="page"] .si-pop {
@@ -1528,4 +1530,76 @@ div:has(> .tw-compare:focus-visible) {
 }
 .tw-note-in {
   animation: tw-note-in 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* ---------- Homepage pricing: room counter ---------- */
+@keyframes tw-tick {
+  from {
+    transform: translateY(18%);
+    opacity: 0.25;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.tw-tick {
+  animation: tw-tick 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.tw-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 44px;
+  background: transparent;
+  cursor: pointer;
+}
+.tw-range::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--color-coral) var(--fill, 0%),
+    rgba(255, 255, 255, 0.16) var(--fill, 0%)
+  );
+}
+.tw-range::-moz-range-track {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+}
+.tw-range::-moz-range-progress {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--color-coral);
+}
+.tw-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  margin-top: -12px;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: #fff;
+  border: 6px solid var(--color-coral);
+  box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.6);
+  transition: transform 150ms;
+}
+.tw-range::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #fff;
+  border: 6px solid var(--color-coral);
+}
+.tw-range:active::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+.tw-range:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 4px;
+  border-radius: 999px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tw-tick {
+    animation: none;
+  }
 }
