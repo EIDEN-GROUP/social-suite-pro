@@ -7,6 +7,7 @@ import {
   Menu,
   MessageSquare,
   Monitor,
+  Sparkle,
   User,
   Users,
   Workflow,
@@ -15,7 +16,6 @@ import {
 import { cn } from "@/lib/utils";
 import { TwinoLogo } from "./logo";
 import { ArtSlot } from "./art";
-import { CONTACT_EMAIL } from "./cta";
 import { GhostCta, SplitCta } from "./split-cta";
 
 type Item = {
@@ -29,7 +29,7 @@ type Item = {
 
 const PRODUCT: Item[] = [
   {
-    href: "#product",
+    href: "/#product",
     label: "Review workspace",
     sub: "Every platform and format, in one window",
     icon: LayoutGrid,
@@ -37,7 +37,7 @@ const PRODUCT: Item[] = [
     tint: "bg-coral-soft text-coral-text",
   },
   {
-    href: "#features",
+    href: "/#features",
     label: "Feedback on the post",
     sub: "Comments pinned to the exact spot",
     icon: MessageSquare,
@@ -45,7 +45,7 @@ const PRODUCT: Item[] = [
     tint: "bg-[#EAF0FC] text-[#2349A3]",
   },
   {
-    href: "#features",
+    href: "/#features",
     label: "One-tap approval",
     sub: "Approve or ask for changes in a tap",
     icon: Workflow,
@@ -53,7 +53,7 @@ const PRODUCT: Item[] = [
     tint: "bg-success-soft text-success-ink",
   },
   {
-    href: "#share",
+    href: "/#share",
     label: "Share links",
     sub: "One private link per client, no accounts",
     icon: Link2,
@@ -186,7 +186,7 @@ export function Navbar() {
         >
           <div className="flex items-center gap-6 lg:gap-10">
             <a
-              href="#top"
+              href="/#top"
               className="group inline-flex h-10 items-center text-[24px]"
               aria-label="Twino, back to top"
             >
@@ -230,7 +230,7 @@ export function Navbar() {
                 />
               </button>
               <a
-                href="#how"
+                href="/#how"
                 onMouseEnter={(e) => {
                   movePill(e.currentTarget);
                   setMenu(null);
@@ -241,7 +241,18 @@ export function Navbar() {
                 How it works
               </a>
               <a
-                href="#platforms"
+                href="/pricing"
+                onMouseEnter={(e) => {
+                  movePill(e.currentTarget);
+                  setMenu(null);
+                }}
+                onFocus={(e) => movePill(e.currentTarget)}
+                className={trigger}
+              >
+                Pricing
+              </a>
+              <a
+                href="/#platforms"
                 onMouseEnter={(e) => {
                   movePill(e.currentTarget);
                   setMenu(null);
@@ -277,11 +288,16 @@ export function Navbar() {
           </div>
 
           <div className="flex items-center gap-2">
-            <GhostCta href={`mailto:${CONTACT_EMAIL}`} size="sm" className="hidden xl:inline-flex">
-              Contact
+            <GhostCta href="/auth" size="sm" className="hidden md:inline-flex">
+              Log in
             </GhostCta>
-            <SplitCta href="#product" tone="ink" size="sm" className="hidden sm:inline-flex">
-              Try Twino
+            <SplitCta
+              href="/auth?mode=signup"
+              tone="ink"
+              size="sm"
+              className="hidden sm:inline-flex"
+            >
+              Start free
             </SplitCta>
             <button
               type="button"
@@ -346,7 +362,7 @@ export function Navbar() {
               {AUDIENCE.map((a, k) => (
                 <li key={a.label} className="tw-stagger" style={{ ["--i" as string]: k }}>
                   <a
-                    href="#features"
+                    href="/#features"
                     onClick={() => setMenu(null)}
                     className="group flex items-center gap-3 rounded-[18px] p-2 pr-3 transition-colors hover:bg-canvas"
                   >
@@ -386,9 +402,10 @@ export function Navbar() {
           <ul>
             {[
               ...PRODUCT.map((p) => ({ href: p.href, label: p.label, icon: p.icon })),
-              { href: "#how", label: "How it works", icon: Workflow },
-              { href: "#platforms", label: "Platforms", icon: Layers },
-              { href: "#features", label: "For agencies", icon: Users },
+              { href: "/#how", label: "How it works", icon: Workflow },
+              { href: "/#platforms", label: "Platforms", icon: Layers },
+              { href: "/pricing", label: "Pricing", icon: Sparkle },
+              { href: "/#features", label: "For agencies", icon: Users },
             ].map((l, k) => (
               <li key={l.label} className="tw-stagger" style={{ ["--i" as string]: k }}>
                 <a
@@ -403,11 +420,16 @@ export function Navbar() {
             ))}
           </ul>
           <div className="mt-5 grid gap-2">
-            <SplitCta href="#product" tone="ink" onClick={() => setOpen(false)} className="w-full">
-              Try Twino
+            <SplitCta
+              href="/auth?mode=signup"
+              tone="ink"
+              onClick={() => setOpen(false)}
+              className="w-full"
+            >
+              Start free
             </SplitCta>
-            <GhostCta href={`mailto:${CONTACT_EMAIL}`} className="w-full">
-              Contact
+            <GhostCta href="/auth" className="w-full">
+              Log in
             </GhostCta>
           </div>
         </nav>

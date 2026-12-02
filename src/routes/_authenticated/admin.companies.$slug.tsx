@@ -34,6 +34,7 @@ import {
   Check,
   CircleDashed,
   ExternalLink,
+  FileText,
   GripVertical,
   ImagePlus,
   Images,
@@ -416,6 +417,16 @@ function CompanyAdmin() {
                 href={`/c/${company.slug}`}
                 icon={ExternalLink}
               />
+              <Link
+                to="/report/$slug"
+                params={{ slug: company.slug }}
+                search={{ month: undefined }}
+                aria-label="Monthly report"
+                title="Monthly report"
+                className={ROUND}
+              >
+                <FileText className="h-[18px] w-[18px]" />
+              </Link>
               <Link
                 to="/admin/calendar"
                 search={{ company: company.slug }}

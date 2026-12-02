@@ -235,13 +235,13 @@ function BillingPage() {
                       </h3>
                       {p.code === "studio" && (
                         <span className="rounded-full bg-coral-soft px-2.5 py-1 text-[11px] font-semibold text-coral-text">
-                          Most chosen
+                          Recommended
                         </span>
                       )}
                     </div>
                     <p className="mt-4">
                       <span className="font-heading text-[2rem] font-bold tracking-[-0.04em] text-ink">
-                        {p.price_mad ? Math.round(monthly).toLocaleString("en-US") : "0"}
+                        {p.price_mad ? mad(monthly).replace(" MAD", "") : "0"}
                       </span>
                       <span className="ml-1 text-[14px] text-slate">MAD / month</span>
                     </p>

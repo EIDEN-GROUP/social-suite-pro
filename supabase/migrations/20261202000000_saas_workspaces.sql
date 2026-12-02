@@ -424,7 +424,10 @@ CREATE TRIGGER trg_posts_zlimits BEFORE INSERT ON public.posts
 CREATE OR REPLACE FUNCTION public.keep_one_owner()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
-  IF OLD.role = 'owner' AND (TG_OP = 'DELETE' OR NEW.role <> 'owner') THEN
+  -- Only guards app requests: deleting a user from the dashboard / service role
+  -- (which cascades here) must still work; EIDEN reassigns an owner afterwards.
+  IF coalesce(auth.role(), '') = 'authenticated'
+     AND OLD.role = 'owner' AND (TG_OP = 'DELETE' OR NEW.role <> 'owner') THEN
     IF NOT EXISTS (SELECT 1 FROM public.organization_members
                     WHERE organization_id = OLD.organization_id AND role = 'owner' AND user_id <> OLD.user_id)
        AND EXISTS (SELECT 1 FROM public.organizations WHERE id = OLD.organization_id) THEN

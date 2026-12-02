@@ -39,6 +39,7 @@ export type PlatformOrg = {
   open_requests: number;
   balance: number;
   overdue: boolean;
+  renewal_due: boolean; // paid period ended, no newer invoice paid
   mrr: number;
 };
 
@@ -123,6 +124,11 @@ export const platformOverview = createServerFn({ method: "POST" })
           open_requests: req.get(o.id) ?? 0,
           balance,
           overdue,
+          renewal_due:
+            o.status === "active" &&
+            !o.internal &&
+            !!o.current_period_end &&
+            new Date(o.current_period_end).getTime() < now,
           mrr,
         };
       }),
@@ -340,6 +346,17 @@ export const platformRecordPayment = createServerFn({ method: "POST" })
         .eq("id", data.invoiceId);
     }
 
+    // A fully paid invoice that covers a period starts (or extends) the subscription.
+    let periodEnd: string | null = null;
+    if (data.invoiceId) {
+      const { data: inv } = await db
+        .from("invoices")
+        .select("status, period_end")
+        .eq("id", data.invoiceId)
+        .single();
+      if (inv?.status === "paid" && inv.period_end) periodEnd = inv.period_end;
+    }
+
     const { data: open } = await db
       .from("invoices")
       .select("total, paid")
@@ -348,11 +365,18 @@ export const platformRecordPayment = createServerFn({ method: "POST" })
     const due = (open ?? []).reduce((s, i) => s + Number(i.total) - Number(i.paid), 0);
     const { data: org } = await db
       .from("organizations")
-      .select("status")
+      .select("status, current_period_end")
       .eq("id", data.orgId)
       .single();
-    if (due <= 0 && (org?.status === "past_due" || org?.status === "locked")) {
-      await db.from("organizations").update({ status: "active" }).eq("id", data.orgId);
+    const patch: { status?: string; current_period_end?: string } = {};
+    if (due <= 0 && ["trialing", "past_due", "locked", "canceled"].includes(org?.status ?? "")) {
+      patch.status = "active";
+    }
+    if (periodEnd && (!org?.current_period_end || periodEnd > org.current_period_end)) {
+      patch.current_period_end = periodEnd;
+    }
+    if (Object.keys(patch).length) {
+      await db.from("organizations").update(patch).eq("id", data.orgId);
     }
     return { ok: true, due };
   });

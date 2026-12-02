@@ -186,9 +186,7 @@ export const formatBytes = (n: number) =>
     ? `${Math.round(n / 1024)} KB`
     : n < 1024 ** 3
       ? `${(n / 1024 ** 2).toFixed(1)} MB`
-      : `${(n / 1024 ** 3).toFixed(2)} GB`;
+      : `${Number((n / 1024 ** 3).toFixed(2))} GB`;
 
 export const mad = (n: number) =>
-  `${Math.round(n)
-    .toLocaleString("fr-MA")
-    .replace(/[\u202f\u00a0]/g, " ")} MAD`;
+  `${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ")} MAD`;

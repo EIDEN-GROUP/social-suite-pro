@@ -115,8 +115,8 @@ export function Hero() {
             appear. Let clients review, comment and approve, without an account.
           </p>
           <div className="mt-8 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
-            <SplitCta href="#product" tone="coral">
-              Try Twino
+            <SplitCta href="/auth?mode=signup" tone="coral">
+              Start free
             </SplitCta>
             <GhostCta href="#how">See how it works</GhostCta>
           </div>

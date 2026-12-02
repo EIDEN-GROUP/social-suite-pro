@@ -53,7 +53,9 @@ function PlatformPage() {
     const list = (data?.orgs ?? []).filter((o) => !o.internal);
     return list.filter(
       (o) =>
-        (filter === "all" || o.status === filter || (filter === "overdue" && o.overdue)) &&
+        (filter === "all" ||
+          o.status === filter ||
+          (filter === "overdue" && (o.overdue || o.renewal_due))) &&
         (!q.trim() || `${o.name} ${o.slug}`.toLowerCase().includes(q.trim().toLowerCase())),
     );
   }, [data, q, filter]);
@@ -286,6 +288,11 @@ function Row({ o }: { o: PlatformOrg }) {
         {o.status === "trialing" && o.trial_ends_at && (
           <p className="mt-1 text-[11px] text-slate">
             ends {new Date(o.trial_ends_at).toLocaleDateString()}
+          </p>
+        )}
+        {o.renewal_due && o.current_period_end && (
+          <p className="mt-1 text-[11px] font-semibold text-danger-ink">
+            period ended {new Date(o.current_period_end).toLocaleDateString()}
           </p>
         )}
       </td>

@@ -487,7 +487,9 @@ function InvoiceModal({
     suggested.length ? suggested : [{ label: "", qty: 1, unit: 0 }],
   );
   const [vat, setVat] = useState(Number(b?.vat_rate ?? 20));
-  const today = new Date();
+  // Next period starts where the paid one ends (or today if that's already past).
+  const paidUntil = org.current_period_end ? new Date(org.current_period_end) : null;
+  const today = paidUntil && paidUntil.getTime() > Date.now() ? paidUntil : new Date();
   const end = new Date(today);
   end.setMonth(end.getMonth() + (yearly ? 12 : 1));
   const [periodStart, setPeriodStart] = useState(today.toISOString().slice(0, 10));

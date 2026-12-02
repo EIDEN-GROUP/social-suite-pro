@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
 import { Route as CSlugRouteImport } from './routes/c.$slug'
@@ -28,6 +29,7 @@ import { Route as AuthenticatedAdminSuperadminsRouteImport } from './routes/_aut
 import { Route as AuthenticatedAdminTeamRouteImport } from './routes/_authenticated/admin.team'
 import { Route as AuthenticatedAdminWorkspaceRouteImport } from './routes/_authenticated/admin.workspace'
 import { Route as AuthenticatedInvoiceIdRouteImport } from './routes/_authenticated/invoice.$id'
+import { Route as AuthenticatedReportSlugRouteImport } from './routes/_authenticated/report.$slug'
 import { Route as ApiComposioWebhookRouteImport } from './routes/api/composio/webhook'
 import { Route as ApiCronPublishRouteImport } from './routes/api/cron/publish'
 import { Route as AuthenticatedAdminCompaniesSlugRouteImport } from './routes/_authenticated/admin.companies.$slug'
@@ -48,6 +50,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PricingRoute = PricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
@@ -138,6 +145,11 @@ const AuthenticatedInvoiceIdRoute = AuthenticatedInvoiceIdRouteImport.update({
   path: '/invoice/$id',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedReportSlugRoute = AuthenticatedReportSlugRouteImport.update({
+  id: '/report/$slug',
+  path: '/report/$slug',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const ApiComposioWebhookRoute = ApiComposioWebhookRouteImport.update({
   id: '/api/composio/webhook',
   path: '/api/composio/webhook',
@@ -182,6 +194,7 @@ const AuthenticatedAdminPublishingIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/pricing': typeof PricingRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/c/$slug': typeof CSlugRoute
@@ -197,6 +210,7 @@ export interface FileRoutesByFullPath {
   '/admin/team': typeof AuthenticatedAdminTeamRoute
   '/admin/workspace': typeof AuthenticatedAdminWorkspaceRoute
   '/invoice/$id': typeof AuthenticatedInvoiceIdRoute
+  '/report/$slug': typeof AuthenticatedReportSlugRoute
   '/api/composio/webhook': typeof ApiComposioWebhookRoute
   '/api/cron/publish': typeof ApiCronPublishRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
@@ -209,6 +223,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/pricing': typeof PricingRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/c/$slug': typeof CSlugRoute
   '/demo/studio': typeof DemoStudioRoute
@@ -223,6 +238,7 @@ export interface FileRoutesByTo {
   '/admin/team': typeof AuthenticatedAdminTeamRoute
   '/admin/workspace': typeof AuthenticatedAdminWorkspaceRoute
   '/invoice/$id': typeof AuthenticatedInvoiceIdRoute
+  '/report/$slug': typeof AuthenticatedReportSlugRoute
   '/api/composio/webhook': typeof ApiComposioWebhookRoute
   '/api/cron/publish': typeof ApiCronPublishRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
@@ -237,6 +253,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/pricing': typeof PricingRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
   '/c/$slug': typeof CSlugRoute
@@ -252,6 +269,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/team': typeof AuthenticatedAdminTeamRoute
   '/_authenticated/admin/workspace': typeof AuthenticatedAdminWorkspaceRoute
   '/_authenticated/invoice/$id': typeof AuthenticatedInvoiceIdRoute
+  '/_authenticated/report/$slug': typeof AuthenticatedReportSlugRoute
   '/api/composio/webhook': typeof ApiComposioWebhookRoute
   '/api/cron/publish': typeof ApiCronPublishRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
@@ -266,6 +284,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/pricing'
     | '/admin'
     | '/onboarding'
     | '/c/$slug'
@@ -281,6 +300,7 @@ export interface FileRouteTypes {
     | '/admin/team'
     | '/admin/workspace'
     | '/invoice/$id'
+    | '/report/$slug'
     | '/api/composio/webhook'
     | '/api/cron/publish'
     | '/admin/'
@@ -293,6 +313,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/pricing'
     | '/onboarding'
     | '/c/$slug'
     | '/demo/studio'
@@ -307,6 +328,7 @@ export interface FileRouteTypes {
     | '/admin/team'
     | '/admin/workspace'
     | '/invoice/$id'
+    | '/report/$slug'
     | '/api/composio/webhook'
     | '/api/cron/publish'
     | '/admin'
@@ -320,6 +342,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/pricing'
     | '/_authenticated/admin'
     | '/_authenticated/onboarding'
     | '/c/$slug'
@@ -335,6 +358,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/team'
     | '/_authenticated/admin/workspace'
     | '/_authenticated/invoice/$id'
+    | '/_authenticated/report/$slug'
     | '/api/composio/webhook'
     | '/api/cron/publish'
     | '/_authenticated/admin/'
@@ -349,6 +373,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  PricingRoute: typeof PricingRoute
   CSlugRoute: typeof CSlugRoute
   DemoStudioRoute: typeof DemoStudioRoute
   JoinTokenRoute: typeof JoinTokenRoute
@@ -377,6 +402,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pricing': {
+      id: '/pricing'
+      path: '/pricing'
+      fullPath: '/pricing'
+      preLoaderRoute: typeof PricingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin': {
@@ -491,6 +523,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedInvoiceIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/report/$slug': {
+      id: '/_authenticated/report/$slug'
+      path: '/report/$slug'
+      fullPath: '/report/$slug'
+      preLoaderRoute: typeof AuthenticatedReportSlugRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/composio/webhook': {
       id: '/api/composio/webhook'
       path: '/api/composio/webhook'
@@ -587,12 +626,14 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
   AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
   AuthenticatedInvoiceIdRoute: typeof AuthenticatedInvoiceIdRoute
+  AuthenticatedReportSlugRoute: typeof AuthenticatedReportSlugRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
   AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,
   AuthenticatedInvoiceIdRoute: AuthenticatedInvoiceIdRoute,
+  AuthenticatedReportSlugRoute: AuthenticatedReportSlugRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -602,6 +643,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  PricingRoute: PricingRoute,
   CSlugRoute: CSlugRoute,
   DemoStudioRoute: DemoStudioRoute,
   JoinTokenRoute: JoinTokenRoute,

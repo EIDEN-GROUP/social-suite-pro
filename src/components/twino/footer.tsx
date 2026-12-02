@@ -16,36 +16,38 @@ const TOP: Column[] = [
   {
     title: "Product",
     links: [
-      { label: "Review workspace", href: "#product" },
-      { label: "Previews", href: "#features" },
-      { label: "Feedback", href: "#features" },
-      { label: "Approvals", href: "#features" },
-      { label: "Share links", href: "#share" },
+      { label: "Review workspace", href: "/#product" },
+      { label: "Previews", href: "/#features" },
+      { label: "Feedback", href: "/#features" },
+      { label: "Approvals", href: "/#features" },
+      { label: "Share links", href: "/#share" },
     ],
   },
   {
     title: "Platforms",
     links: [
-      { label: "Instagram", href: "#product", platform: "instagram" },
-      { label: "TikTok", href: "#product", platform: "tiktok" },
-      { label: "Facebook", href: "#product", platform: "facebook" },
-      { label: "LinkedIn", href: "#product", platform: "linkedin" },
-      { label: "X", href: "#product", platform: "x" },
+      { label: "Instagram", href: "/#product", platform: "instagram" },
+      { label: "TikTok", href: "/#product", platform: "tiktok" },
+      { label: "Facebook", href: "/#product", platform: "facebook" },
+      { label: "LinkedIn", href: "/#product", platform: "linkedin" },
+      { label: "X", href: "/#product", platform: "x" },
     ],
   },
   {
     title: "Formats",
     links: [
-      { label: "Carousels", href: "#product", format: "carousel" },
-      { label: "Reels", href: "#product", format: "reel" },
-      { label: "Stories", href: "#product", format: "story" },
+      { label: "Carousels", href: "/#product", format: "carousel" },
+      { label: "Reels", href: "/#product", format: "reel" },
+      { label: "Stories", href: "/#product", format: "story" },
     ],
   },
   {
     title: "Company",
     links: [
-      { label: "How it works", href: "#how" },
-      { label: "For agencies", href: "#features" },
+      { label: "How it works", href: "/#how" },
+      { label: "Pricing", href: "/pricing" },
+      { label: "Log in", href: "/auth" },
+      { label: "For agencies", href: "/#features" },
       { label: "Contact us", href: `mailto:${CONTACT_EMAIL}` },
     ],
   },
@@ -102,8 +104,8 @@ export function Footer() {
               <Mail className="h-4 w-4" aria-hidden /> {CONTACT_EMAIL}
             </a>
             <div className="mt-6">
-              <SplitCta href="#product" tone="ink" size="sm">
-                Try Twino
+              <SplitCta href="/auth?mode=signup" tone="ink" size="sm">
+                Start free
               </SplitCta>
             </div>
           </div>

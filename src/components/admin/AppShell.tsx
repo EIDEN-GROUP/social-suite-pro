@@ -215,21 +215,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </span>
           </Link>
         )}
-        <Link
-          to="/admin/clients"
-          search={{ new: "1" } as never}
-          title="New client"
-          className={pillClass(
-            "coral",
-            "md",
-            "w-full justify-center pl-1 xl:justify-between xl:pl-6",
-          )}
-        >
-          <span className="tw-pill-label relative hidden whitespace-nowrap xl:inline">
-            New client
-          </span>
-          <PillKnob tone="coral" size="md" icon={Plus} />
-        </Link>
+        {(!ws || ws.isAdmin) && (
+          <Link
+            to="/admin/clients"
+            search={{ new: "1" } as never}
+            title="New client"
+            className={pillClass(
+              "coral",
+              "md",
+              "w-full justify-center pl-1 xl:justify-between xl:pl-6",
+            )}
+          >
+            <span className="tw-pill-label relative hidden whitespace-nowrap xl:inline">
+              New client
+            </span>
+            <PillKnob tone="coral" size="md" icon={Plus} />
+          </Link>
+        )}
 
         <p className="mb-2 mt-6 hidden px-3 text-[12px] font-medium text-slate xl:block">
           Workspace
