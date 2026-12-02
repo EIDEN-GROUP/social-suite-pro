@@ -1532,17 +1532,68 @@ div:has(> .tw-compare:focus-visible) {
   animation: tw-note-in 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* Homepage pricing cards: lift on hover, moving hatch on the focal plan. */
-.tw-plan {
+/* Homepage pricing cards: hovering one spotlights it, the others step back. */
+.tw-plan > * {
   transition:
-    translate 320ms var(--ease-out-soft),
-    filter 320ms var(--ease-out-soft);
+    opacity 300ms var(--ease-out-soft),
+    filter 300ms var(--ease-out-soft);
 }
 @media (hover: hover) {
-  .tw-plan:hover {
-    translate: 0 -6px;
-    filter: drop-shadow(0 18px 28px rgba(34, 34, 34, 0.12));
+  .tw-plans:has(.tw-plan:hover) .tw-plan:not(:hover) > * {
+    opacity: 0.6;
+    filter: saturate(0.6);
   }
+}
+.tw-plan-cta {
+  display: flex;
+  height: 56px;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-radius: 999px;
+  background: #fff;
+  padding: 0 8px 0 24px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--color-ink);
+  box-shadow: 0 1px 3px rgba(34, 34, 34, 0.1);
+  transition:
+    background-color 260ms var(--ease-out-soft),
+    color 260ms var(--ease-out-soft);
+}
+.tw-plan-knob {
+  display: grid;
+  height: 40px;
+  width: 40px;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  transition:
+    background-color 260ms var(--ease-out-soft),
+    color 260ms var(--ease-out-soft),
+    translate 260ms var(--ease-out-soft);
+}
+.tw-plan-cta:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  .tw-plan:hover .tw-plan-cta {
+    background: var(--accent);
+    color: #fff;
+  }
+  .tw-plan:hover .tw-plan-knob {
+    background: #fff;
+    color: var(--accent);
+  }
+  .tw-plan-cta:hover .tw-plan-knob {
+    translate: 4px 0;
+  }
+}
+.tw-plan-cta:active {
+  transform: scale(0.98);
 }
 .tw-hatch {
   background: repeating-linear-gradient(
@@ -1569,9 +1620,9 @@ div:has(> .tw-compare:focus-visible) {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tw-plan,
-  .tw-plan:hover {
-    translate: none;
+  .tw-plan > *,
+  .tw-plan-cta,
+  .tw-plan-knob {
     transition: none;
   }
   .tw-hatch,

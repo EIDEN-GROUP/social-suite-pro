@@ -75,29 +75,33 @@ function rows(p: Plan): Row[] {
 }
 
 /** Each plan gets its own paper colour; Studio stays dark as the focal card. */
-const META: Record<string, { tab: string; dot: string; fill: string; blurb: string }> = {
+const META: Record<string, { tab: string; dot: string; fill: string; accent: string; blurb: string }> = {
   free: {
     tab: "Free for good",
     dot: "bg-[#3F78D1]",
     fill: "#E4EEFB",
+    accent: "#2F64B8",
     blurb: "Try Twino with one client. Review links carry a small “Reviewed with Twino” note.",
   },
   solo: {
     tab: "Freelancers",
     dot: "bg-pending",
     fill: "#FFF0C4",
+    accent: "var(--color-pending-ink)",
     blurb: "One person, up to three clients: approve, schedule and publish from one place.",
   },
   studio: {
     tab: "Recommended",
     dot: "bg-coral",
     fill: "#232322",
+    accent: "var(--color-coral-strong)",
     blurb: "Bring the whole team. A teammate checks each post before the client sees it.",
   },
   agency: {
     tab: "White label",
     dot: "bg-success",
     fill: "#D8F1E2",
+    accent: "var(--color-success-ink)",
     blurb: "Your agency's logo and colour on every review link, for up to 25 clients.",
   },
 };
@@ -163,7 +167,7 @@ export function Pricing({ pricing }: { pricing: PublicPricing | null }) {
           </div>
 
           {/* cards */}
-          <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <div className="tw-plans mt-10 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
             {grid.map((p, i) => (
               <PlanCard
                 key={p.code}
@@ -246,7 +250,7 @@ function PlanCard({
   hot: boolean;
   delay: number;
 }) {
-  const meta = META[p.code] ?? { tab: p.name, dot: "bg-slate", fill: "#F6F5F2", blurb: "" };
+  const meta = META[p.code] ?? { tab: p.name, dot: "bg-slate", fill: "#F6F5F2", accent: "var(--color-ink)", blurb: "" };
   const paid = p.price_mad > 0;
   const perMonth = yearly && paid ? (p.price_mad * 10) / 12 : p.price_mad;
   // Yearly = 10 months for 12, so the saving is 2/12 ≈ 17%.
@@ -256,7 +260,7 @@ function PlanCard({
   return (
     <article
       data-reveal="up"
-      style={{ ["--d" as string]: `${delay}ms` }}
+      style={{ ["--d" as string]: `${delay}ms`, ["--accent" as string]: meta.accent }}
       className={cn("tw-plan group relative flex min-w-0", hot && "-m-[7px] p-[7px]")}
     >
       {/* hatched coral frame behind the highlighted card */}
@@ -380,14 +384,11 @@ function PlanCard({
             ))}
           </ul>
 
-          <a
-            href={`/auth?mode=signup&plan=${p.code}`}
-            className={cn(
-              "mt-8 inline-flex h-14 w-full items-center justify-center rounded-full bg-white px-8 text-[16px] font-medium text-ink transition-[transform,background-color] duration-200 hover:-translate-y-0.5 active:scale-[0.98]",
-              !hot && "shadow-[0_1px_3px_rgba(34,34,34,0.12)] hover:bg-canvas",
-            )}
-          >
-            {paid ? `Start ${p.name}` : "Start free"}
+          <a href={`/auth?mode=signup&plan=${p.code}`} className="tw-plan-cta mt-8">
+            <span>{paid ? `Start ${p.name}` : "Start free"}</span>
+            <span className="tw-plan-knob" aria-hidden>
+              <ArrowRight className="h-4 w-4" strokeWidth={2.25} />
+            </span>
           </a>
         </div>
       </div>
