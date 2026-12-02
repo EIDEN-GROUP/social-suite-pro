@@ -1592,6 +1592,34 @@ div:has(> .tw-compare:focus-visible) {
     translate: 4px 0;
   }
 }
+/* Same pill, dark: used for the main action outside pricing (login, save). */
+.tw-cta-solid {
+  background: var(--color-ink);
+  color: #fff;
+  box-shadow: none;
+}
+.tw-cta-auto {
+  width: auto;
+  gap: 28px;
+}
+.tw-cta-solid:disabled {
+  pointer-events: none;
+  opacity: 0.6;
+}
+@media (hover: hover) {
+  .tw-cta-solid:hover {
+    background: var(--accent);
+  }
+  .tw-cta-solid:hover .tw-plan-knob {
+    background: #fff;
+    color: var(--accent);
+    translate: 4px 0;
+  }
+}
+.tw-cta-solid:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
 .tw-plan-cta:active {
   transform: scale(0.98);
 }

@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { ImagePlus, Loader2, LogOut, Trash2 } from "lucide-react";
+import { Check, ImagePlus, Loader2, LogOut, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
@@ -103,234 +103,359 @@ function WorkspaceSettings() {
   const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setForm({ ...form, [k]: e.target.value });
 
+  const u = ws.usage;
+  const roomLimit = u.room_limit;
+  const roomPct = roomLimit ? Math.min(100, Math.round((u.rooms_used / roomLimit) * 100)) : 100;
+  const accent = HEX.test(color)
+    ? color
+    : HEX.test(org.brand_color ?? "")
+      ? org.brand_color!
+      : "#232322";
+  const roleLabel = `${ws.role.charAt(0).toUpperCase()}${ws.role.slice(1)}`;
+
   return (
     <main className="studio-page min-h-screen pb-16">
-      <div className="studio-body mx-auto max-w-[860px] space-y-6 pt-7">
-        <div>
-          <h1 className="font-display text-[2rem] leading-tight tracking-[-0.03em] text-ink">
-            Workspace settings
-          </h1>
-          <p className="mt-1 text-[14px] text-slate">
-            {ws.isAdmin
-              ? "Your agency's details, how posts get approved, and what clients see."
-              : "Only owners and admins can change these settings."}
-          </p>
-        </div>
+      <div className="studio-body mx-auto max-w-[1040px] space-y-5 pt-7">
+        {/* identity */}
+        <section className="relative overflow-hidden rounded-[28px] bg-[#232322] p-6 text-white sm:p-8">
+          <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+            <div className="flex items-center gap-5">
+              <span
+                className="grid h-[72px] w-[72px] shrink-0 place-items-center overflow-hidden rounded-[22px] font-display text-[30px] font-semibold"
+                style={{
+                  background: org.logo_url ? "#fff" : accent === "#232322" ? "#FF5A36" : accent,
+                }}
+              >
+                {org.logo_url ? (
+                  <img src={org.logo_url} alt="" className="h-full w-full object-contain p-2" />
+                ) : (
+                  org.name.slice(0, 1).toUpperCase()
+                )}
+              </span>
+              <div className="min-w-0">
+                <p className="text-[13px] text-white/55">Workspace settings</p>
+                <h1 className="truncate font-display text-[2.2rem] leading-tight tracking-[-0.035em] sm:text-[2.6rem]">
+                  {org.name}
+                </h1>
+                <p className="mt-1 text-[14px] text-white/70">
+                  {roleLabel}
+                  {!org.internal && <> · {ws.plan.name} plan</>}
+                  {!ws.isAdmin && " · only owners and admins can change these"}
+                </p>
+              </div>
+            </div>
 
-        <form
-          onSubmit={save}
-          className="rounded-[24px] bg-white p-5 shadow-[var(--shadow-card)] sm:p-7"
-        >
-          <h2 className="font-heading text-[18px] font-bold tracking-[-0.02em] text-ink">Agency</h2>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <Field label="Workspace name">
-              <input
-                className={M_FIELD}
-                value={form.name}
-                onChange={set("name")}
-                disabled={!canEdit}
-                required
-              />
-            </Field>
-            <Field label="Phone">
-              <input
-                className={M_FIELD}
-                value={form.phone}
-                onChange={set("phone")}
-                disabled={!canEdit}
-                inputMode="tel"
-              />
-            </Field>
+            <div className="grid grid-cols-3 gap-2.5 lg:w-[460px]">
+              <Stat tone="#E4EEFB" label="Client rooms">
+                {u.rooms_used}
+                <span className="text-[15px] text-ink/45"> / {roomLimit ?? "∞"}</span>
+                <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-ink/10">
+                  <span
+                    className="block h-full rounded-full bg-[#2F64B8] transition-[width] duration-700"
+                    style={{ width: `${roomLimit ? roomPct : 100}%` }}
+                  />
+                </span>
+              </Stat>
+              <Stat tone="#FFF0C4" label="Team">
+                {u.members}
+                {u.pending_invites > 0 && (
+                  <span className="text-[13px] text-ink/50"> +{u.pending_invites} invited</span>
+                )}
+              </Stat>
+              <Stat tone="#D8F1E2" label="Posts this month">
+                {u.posts_this_month}
+              </Stat>
+            </div>
           </div>
+        </section>
 
-          <h2 className="mt-8 font-heading text-[18px] font-bold tracking-[-0.02em] text-ink">
-            Billing details
-          </h2>
-          <p className="mt-1 text-[13px] text-slate">Printed on your Twino invoices.</p>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <Field label="Company name">
-              <input
-                className={M_FIELD}
-                value={form.billing_name}
-                onChange={set("billing_name")}
-                disabled={!canEdit}
-                placeholder={form.name}
-              />
-            </Field>
-            <Field label="ICE">
-              <input
-                className={M_FIELD}
-                value={form.billing_ice}
-                onChange={set("billing_ice")}
-                disabled={!canEdit}
-                inputMode="numeric"
-              />
-            </Field>
-            <Field label="Billing email">
-              <input
-                className={M_FIELD}
-                type="email"
-                value={form.billing_email}
-                onChange={set("billing_email")}
-                disabled={!canEdit}
-              />
-            </Field>
-            <Field label="Address" className="sm:col-span-2">
-              <textarea
-                className={cn(M_FIELD, "h-auto min-h-[84px] py-3")}
-                value={form.billing_address}
-                onChange={set("billing_address")}
-                disabled={!canEdit}
-              />
-            </Field>
-          </div>
+        {/* agency + billing */}
+        <form onSubmit={save} className="grid items-start gap-5 md:grid-cols-[1fr_1.4fr]">
+          <Card tone="#E4EEFB" dot="#2F64B8" title="Agency" sub="How your team and Twino know you.">
+            <div className="grid gap-4">
+              <Field label="Workspace name">
+                <input
+                  className={M_FIELD_TINT}
+                  value={form.name}
+                  onChange={set("name")}
+                  disabled={!canEdit}
+                  required
+                />
+              </Field>
+              <Field label="Phone">
+                <input
+                  className={M_FIELD_TINT}
+                  value={form.phone}
+                  onChange={set("phone")}
+                  disabled={!canEdit}
+                  inputMode="tel"
+                />
+              </Field>
+            </div>
+          </Card>
+
+          <Card
+            tone="#FFF0C4"
+            dot="var(--color-pending-ink)"
+            title="Billing details"
+            sub="Printed on your Twino invoices."
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Company name">
+                <input
+                  className={M_FIELD_TINT}
+                  value={form.billing_name}
+                  onChange={set("billing_name")}
+                  disabled={!canEdit}
+                  placeholder={form.name}
+                />
+              </Field>
+              <Field label="ICE">
+                <input
+                  className={M_FIELD_TINT}
+                  value={form.billing_ice}
+                  onChange={set("billing_ice")}
+                  disabled={!canEdit}
+                  inputMode="numeric"
+                />
+              </Field>
+              <Field label="Billing email" className="sm:col-span-2">
+                <input
+                  className={M_FIELD_TINT}
+                  type="email"
+                  value={form.billing_email}
+                  onChange={set("billing_email")}
+                  disabled={!canEdit}
+                />
+              </Field>
+              <Field label="Address" className="sm:col-span-2">
+                <textarea
+                  className={cn(M_FIELD_TINT, "h-auto min-h-[76px] py-3")}
+                  value={form.billing_address}
+                  onChange={set("billing_address")}
+                  disabled={!canEdit}
+                />
+              </Field>
+            </div>
+          </Card>
+
           {canEdit && (
-            <div className="mt-6 flex justify-end">
+            <div className="flex justify-end md:col-span-2">
               <button
                 type="submit"
                 disabled={saving}
-                className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-6 text-[14px] font-semibold text-white transition-colors hover:bg-coral-strong disabled:opacity-60"
+                className="tw-plan-cta tw-cta-solid tw-cta-auto"
+                style={{ ["--accent" as string]: "var(--color-coral-strong)" }}
               >
-                {saving && <Loader2 className="h-4 w-4 animate-spin" />} Save changes
+                <span>Save changes</span>
+                <span className="tw-plan-knob" aria-hidden>
+                  {saving ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Check className="h-4 w-4" strokeWidth={2.5} />
+                  )}
+                </span>
               </button>
             </div>
           )}
         </form>
 
-        <section className="rounded-[24px] bg-white p-5 shadow-[var(--shadow-card)] sm:p-7">
-          <h2 className="font-heading text-[18px] font-bold tracking-[-0.02em] text-ink">
-            Approval flow
-          </h2>
-          {twoStepOk ? (
-            <label className="mt-4 flex cursor-pointer items-start gap-4">
-              <input
-                type="checkbox"
-                className="mt-1 h-5 w-5 accent-[var(--color-ink,#222)]"
-                checked={org.two_step}
-                disabled={!canEdit}
-                onChange={(e) =>
-                  void update(
-                    { two_step: e.target.checked },
-                    e.target.checked ? "Two-step approval is on." : "Two-step approval is off.",
-                  )
-                }
-              />
-              <span>
-                <span className="block text-[15px] font-semibold text-ink">Two-step approval</span>
-                <span className="mt-0.5 block text-[14px] leading-relaxed text-ink-2">
-                  A teammate approves each post before the client can see it. Posts waiting for your
-                  team stay hidden from the review link.
-                </span>
-              </span>
-            </label>
-          ) : (
-            <UpgradeCard
-              className="mt-4"
-              title="Two-step approval"
-              body="Have a teammate check every post before the client sees it."
-              plan="Studio"
-            />
-          )}
-        </section>
-
-        <section className="rounded-[24px] bg-white p-5 shadow-[var(--shadow-card)] sm:p-7">
-          <h2 className="font-heading text-[18px] font-bold tracking-[-0.02em] text-ink">
-            Your brand on review links
-          </h2>
-          {whiteLabelOk ? (
-            <div className="mt-4 grid gap-6 sm:grid-cols-[auto_1fr] sm:items-center">
-              <div className="flex items-center gap-4">
-                <span className="grid h-20 w-20 place-items-center overflow-hidden rounded-[20px] border border-mist bg-canvas">
-                  {org.logo_url ? (
-                    <img
-                      src={org.logo_url}
-                      alt="Agency logo"
-                      className="h-full w-full object-contain"
-                    />
-                  ) : (
-                    <ImagePlus className="h-6 w-6 text-slate" />
-                  )}
-                </span>
-                {canEdit && (
-                  <div className="flex flex-col gap-2">
-                    <button
-                      type="button"
-                      onClick={() => fileRef.current?.click()}
-                      disabled={uploading}
-                      className="inline-flex h-10 items-center gap-2 rounded-full border border-mist px-4 text-[14px] font-semibold text-ink hover:border-ink disabled:opacity-60"
-                    >
-                      {uploading && <Loader2 className="h-4 w-4 animate-spin" />}
-                      {org.logo_url ? "Replace logo" : "Upload logo"}
-                    </button>
-                    {org.logo_url && (
-                      <button
-                        type="button"
-                        onClick={() => void update({ logo_url: null }, "Logo removed.")}
-                        className="inline-flex items-center gap-1.5 text-[13px] text-slate hover:text-coral-text"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" /> Remove
-                      </button>
+        <div className="grid gap-5 md:grid-cols-[1fr_1.25fr]">
+          {/* approval flow */}
+          <Card
+            tone="#D8F1E2"
+            dot="var(--color-success-ink)"
+            title="Approval flow"
+            sub="Who sees a post before it goes live."
+          >
+            {twoStepOk ? (
+              <>
+                <ol className="flex items-center gap-1.5 text-[12.5px] font-medium">
+                  <FlowStep n={1} on label="You prepare" />
+                  <FlowLine on={org.two_step} />
+                  <FlowStep n={2} on={org.two_step} label="Teammate checks" />
+                  <FlowLine on />
+                  <FlowStep n={3} on label="Client approves" />
+                </ol>
+                <div className="mt-6 flex items-start justify-between gap-4 rounded-[18px] bg-white/70 p-4">
+                  <span>
+                    <span className="block text-[15px] font-semibold text-ink">
+                      Two-step approval
+                    </span>
+                    <span className="mt-0.5 block text-[13.5px] leading-relaxed text-ink-2">
+                      Posts waiting for your team stay hidden from the review link.
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={org.two_step}
+                    aria-label="Two-step approval"
+                    disabled={!canEdit}
+                    onClick={() =>
+                      void update(
+                        { two_step: !org.two_step },
+                        !org.two_step ? "Two-step approval is on." : "Two-step approval is off.",
+                      )
+                    }
+                    className={cn(
+                      "relative mt-0.5 h-7 w-12 shrink-0 rounded-full transition-colors duration-300 disabled:opacity-50",
+                      org.two_step ? "bg-success-ink" : "bg-ink/20",
                     )}
-                    <input
-                      ref={fileRef}
-                      type="file"
-                      accept="image/*"
-                      hidden
-                      onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        e.target.value = "";
-                        if (f) void uploadLogo(f);
-                      }}
+                  >
+                    <span
+                      className={cn(
+                        "absolute left-1 top-1 h-5 w-5 rounded-full bg-white shadow transition-transform duration-300",
+                        org.two_step && "translate-x-5",
+                      )}
                     />
-                  </div>
-                )}
-              </div>
-              <div>
-                <span className={M_LABEL}>Accent colour</span>
-                <div className="mt-1.5 flex items-center gap-3">
-                  <input
-                    type="color"
-                    value={HEX.test(color) ? color : "#222222"}
-                    disabled={!canEdit}
-                    onChange={(e) => setColor(e.target.value)}
-                    className="h-11 w-14 cursor-pointer rounded-[12px] border border-mist bg-white p-1"
-                    aria-label="Accent colour"
-                  />
-                  <input
-                    className={cn(M_FIELD, "max-w-[140px] font-mono")}
-                    value={color}
-                    placeholder="#222222"
-                    disabled={!canEdit}
-                    onChange={(e) => setColor(e.target.value)}
-                  />
-                  {canEdit && color !== (org.brand_color ?? "") && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (color && !HEX.test(color))
-                          return toast.error("Use a colour like #1F6FEB.");
-                        void update({ brand_color: color || null }, "Colour saved.");
-                      }}
-                      className="h-10 rounded-full bg-ink px-4 text-[13px] font-semibold text-white"
-                    >
-                      Save
-                    </button>
-                  )}
+                  </button>
                 </div>
-                <p className="mt-2 text-[13px] text-slate">
-                  Clients see your logo instead of Twino's on their review link.
-                </p>
+              </>
+            ) : (
+              <UpgradeCard
+                title="Two-step approval"
+                body="Have a teammate check every post before the client sees it."
+                plan="Studio"
+              />
+            )}
+          </Card>
+
+          {/* brand */}
+          <Card
+            tone="#FFF0EB"
+            dot="var(--color-coral-strong)"
+            title="Your brand on review links"
+            sub="Clients see your logo and colour instead of Twino's."
+          >
+            {whiteLabelOk ? (
+              <div className="grid gap-5 sm:grid-cols-[1fr_200px]">
+                <div className="space-y-4">
+                  <div className="flex items-center gap-3">
+                    <span className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-[18px] bg-white">
+                      {org.logo_url ? (
+                        <img
+                          src={org.logo_url}
+                          alt="Agency logo"
+                          className="h-full w-full object-contain p-1.5"
+                        />
+                      ) : (
+                        <ImagePlus className="h-6 w-6 text-slate" />
+                      )}
+                    </span>
+                    {canEdit && (
+                      <div className="flex flex-col items-start gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => fileRef.current?.click()}
+                          disabled={uploading}
+                          className="inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 text-[14px] font-semibold text-ink shadow-[0_1px_3px_rgba(34,34,34,0.1)] hover:bg-ink hover:text-white disabled:opacity-60"
+                        >
+                          {uploading && <Loader2 className="h-4 w-4 animate-spin" />}
+                          {org.logo_url ? "Replace logo" : "Upload logo"}
+                        </button>
+                        {org.logo_url && (
+                          <button
+                            type="button"
+                            onClick={() => void update({ logo_url: null }, "Logo removed.")}
+                            className="inline-flex items-center gap-1.5 px-1 text-[13px] text-ink-2 hover:text-coral-text"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" /> Remove
+                          </button>
+                        )}
+                        <input
+                          ref={fileRef}
+                          type="file"
+                          accept="image/*"
+                          hidden
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            e.target.value = "";
+                            if (f) void uploadLogo(f);
+                          }}
+                        />
+                      </div>
+                    )}
+                  </div>
+                  <div>
+                    <span className={M_LABEL}>Accent colour</span>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="color"
+                        value={HEX.test(color) ? color : "#222222"}
+                        disabled={!canEdit}
+                        onChange={(e) => setColor(e.target.value)}
+                        className="h-11 w-12 shrink-0 cursor-pointer rounded-[12px] border-0 bg-white p-1"
+                        aria-label="Accent colour"
+                      />
+                      <input
+                        className={cn(M_FIELD_TINT, "max-w-[120px] font-mono")}
+                        value={color}
+                        placeholder="#222222"
+                        disabled={!canEdit}
+                        onChange={(e) => setColor(e.target.value)}
+                        aria-label="Accent colour hex"
+                      />
+                      {canEdit && color !== (org.brand_color ?? "") && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (color && !HEX.test(color))
+                              return toast.error("Use a colour like #1F6FEB.");
+                            void update({ brand_color: color || null }, "Colour saved.");
+                          }}
+                          className="h-10 rounded-full bg-ink px-4 text-[13px] font-semibold text-white"
+                        >
+                          Save
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* live preview of the client's review link header */}
+                <figure className="overflow-hidden rounded-[18px] bg-white shadow-[0_10px_30px_-16px_rgba(34,34,34,0.35)]">
+                  <div className="h-1.5" style={{ background: accent }} />
+                  <div className="p-3.5">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="grid h-7 w-7 place-items-center overflow-hidden rounded-[8px] text-[12px] font-bold text-white"
+                        style={{ background: org.logo_url ? "#fff" : accent }}
+                      >
+                        {org.logo_url ? (
+                          <img src={org.logo_url} alt="" className="h-full w-full object-contain" />
+                        ) : (
+                          org.name.slice(0, 1).toUpperCase()
+                        )}
+                      </span>
+                      <span className="truncate text-[12px] font-semibold text-ink">
+                        {org.name}
+                      </span>
+                    </div>
+                    <div className="mt-3 h-16 rounded-[10px] bg-canvas" />
+                    <div className="mt-2 h-2 w-4/5 rounded-full bg-mist" />
+                    <div className="mt-1.5 h-2 w-3/5 rounded-full bg-mist" />
+                    <span
+                      className="mt-3 flex h-8 items-center justify-center rounded-full text-[12px] font-semibold text-white"
+                      style={{ background: accent }}
+                    >
+                      Approve
+                    </span>
+                  </div>
+                  <figcaption className="border-t border-mist px-3.5 py-2 text-[11px] text-slate">
+                    Preview of a review link
+                  </figcaption>
+                </figure>
               </div>
-            </div>
-          ) : (
-            <UpgradeCard
-              className="mt-4"
-              title="Your logo on review links"
-              body="Clients see your agency's logo and colour instead of Twino's."
-              plan="Agency"
-            />
-          )}
-        </section>
+            ) : (
+              <UpgradeCard
+                title="Your logo on review links"
+                body="Clients see your agency's logo and colour instead of Twino's."
+                plan="Agency"
+              />
+            )}
+          </Card>
+        </div>
 
         {ws.role !== "owner" && (
           <section className="flex flex-wrap items-center justify-between gap-3 rounded-[24px] border border-mist p-5 sm:p-7">
@@ -349,6 +474,87 @@ function WorkspaceSettings() {
         )}
       </div>
     </main>
+  );
+}
+
+const M_FIELD_TINT = cn(M_FIELD, "h-11 border-transparent bg-white/80");
+
+function Card({
+  tone,
+  dot,
+  title,
+  sub,
+  children,
+}: {
+  tone: string;
+  dot: string;
+  title: string;
+  sub: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="rounded-[26px] p-5 sm:p-7" style={{ background: tone }}>
+      <div className="mb-5 flex items-start gap-3">
+        <span className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: dot }} />
+        <div>
+          <h2 className="text-[20px] font-medium tracking-[-0.02em] text-ink">{title}</h2>
+          <p className="mt-0.5 text-[13.5px] text-ink-2">{sub}</p>
+        </div>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Stat({
+  tone,
+  label,
+  children,
+}: {
+  tone: string;
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="rounded-[18px] p-3.5 text-ink" style={{ background: tone }}>
+      <p className="text-[12px] text-ink/60">{label}</p>
+      <p className="mt-1 font-display text-[26px] leading-none tracking-[-0.03em] tabular-nums">
+        {children}
+      </p>
+    </div>
+  );
+}
+
+function FlowStep({ n, on, label }: { n: number; on: boolean; label: string }) {
+  return (
+    <li
+      className={cn(
+        "flex min-w-0 flex-1 flex-col items-center gap-1.5 text-center transition-opacity duration-300",
+        !on && "opacity-35",
+      )}
+    >
+      <span
+        className={cn(
+          "grid h-10 w-10 place-items-center rounded-full text-[14px] font-semibold transition-colors duration-300",
+          on ? "bg-success-ink text-white" : "border-2 border-dashed border-ink/30 text-ink/50",
+        )}
+      >
+        {n}
+      </span>
+      <span className="leading-tight text-ink">{label}</span>
+    </li>
+  );
+}
+
+function FlowLine({ on }: { on: boolean }) {
+  return (
+    <li
+      aria-hidden
+      className={cn(
+        "mb-6 h-0.5 w-6 shrink-0 rounded-full transition-colors duration-300 sm:w-10",
+        on ? "bg-success-ink" : "bg-ink/15",
+      )}
+    />
   );
 }
 

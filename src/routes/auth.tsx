@@ -322,34 +322,26 @@ function AuthPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="group relative mt-2 flex h-14 w-full items-stretch gap-1 transition-[gap] duration-300 hover:gap-0 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-60"
+                className="tw-plan-cta tw-cta-solid mt-2"
+                style={{ ["--accent" as string]: "var(--color-coral-strong)" }}
               >
-                <span
-                  aria-hidden
-                  className="grid w-14 shrink-0 place-items-center rounded-[16px] bg-ink text-white transition-[border-radius] duration-300 group-hover:rounded-r-[4px]"
-                >
-                  {loading ? (
-                    <Loader2 className="h-5 w-5 animate-spin" />
-                  ) : (
-                    <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-0.5" />
-                  )}
+                <span>
+                  {loading
+                    ? signup
+                      ? "Creating…"
+                      : "Signing in…"
+                    : signup
+                      ? invite
+                        ? "Create account and join"
+                        : "Create workspace"
+                      : "Sign in"}
                 </span>
-                <span className="relative flex flex-1 items-center justify-center overflow-hidden rounded-[16px] bg-ink text-[16px] font-semibold text-white transition-[border-radius] duration-300 group-hover:rounded-l-[4px]">
-                  <span
-                    aria-hidden
-                    className="absolute inset-0 origin-left scale-x-0 bg-coral-strong transition-transform duration-[450ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-x-100"
-                  />
-                  <span className="relative">
-                    {loading
-                      ? signup
-                        ? "Creating…"
-                        : "Signing in…"
-                      : signup
-                        ? invite
-                          ? "Create account and join"
-                          : "Create workspace"
-                        : "Sign in"}
-                  </span>
+                <span className="tw-plan-knob" aria-hidden>
+                  {loading ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <ArrowRight className="h-4 w-4" strokeWidth={2.25} />
+                  )}
                 </span>
               </button>
             </form>
