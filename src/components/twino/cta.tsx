@@ -8,7 +8,7 @@ import { Container, Photo, WidePhoto, useInView, useReducedMotion, type Shot } f
 import { pillClass, PillKnob } from "./split-cta";
 
 /** TODO(owner): confirm the real inbox before launch. */
-export const CONTACT_EMAIL = "hello@twino.ma";
+export const CONTACT_EMAIL = "dev@eiden-group.com";
 
 const CHIPS = ["Exact previews", "Comments on the post", "One-tap approval", "One link per client"];
 
