@@ -13,18 +13,26 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
 import { Route as CSlugRouteImport } from './routes/c.$slug'
 import { Route as DemoStudioRouteImport } from './routes/demo.studio'
+import { Route as JoinTokenRouteImport } from './routes/join.$token'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
+import { Route as AuthenticatedAdminBillingRouteImport } from './routes/_authenticated/admin.billing'
 import { Route as AuthenticatedAdminCalendarRouteImport } from './routes/_authenticated/admin.calendar'
 import { Route as AuthenticatedAdminClientsRouteImport } from './routes/_authenticated/admin.clients'
 import { Route as AuthenticatedAdminConnectRouteImport } from './routes/_authenticated/admin.connect'
 import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/admin.settings'
 import { Route as AuthenticatedAdminSocialAccountsRouteImport } from './routes/_authenticated/admin.social-accounts'
 import { Route as AuthenticatedAdminSuperadminsRouteImport } from './routes/_authenticated/admin.superadmins'
+import { Route as AuthenticatedAdminTeamRouteImport } from './routes/_authenticated/admin.team'
+import { Route as AuthenticatedAdminWorkspaceRouteImport } from './routes/_authenticated/admin.workspace'
+import { Route as AuthenticatedInvoiceIdRouteImport } from './routes/_authenticated/invoice.$id'
 import { Route as ApiComposioWebhookRouteImport } from './routes/api/composio/webhook'
 import { Route as ApiCronPublishRouteImport } from './routes/api/cron/publish'
 import { Route as AuthenticatedAdminCompaniesSlugRouteImport } from './routes/_authenticated/admin.companies.$slug'
+import { Route as AuthenticatedAdminPlatformIndexRouteImport } from './routes/_authenticated/admin.platform.index'
+import { Route as AuthenticatedAdminPlatformOrgIdRouteImport } from './routes/_authenticated/admin.platform.$orgId'
 import { Route as AuthenticatedAdminPublishingIndexRouteImport } from './routes/_authenticated/admin.publishing.index'
 import { Route as AuthenticatedAdminPublishingIdRouteImport } from './routes/_authenticated/admin.publishing.$id'
 
@@ -47,6 +55,11 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedOnboardingRoute = AuthenticatedOnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const CSlugRoute = CSlugRouteImport.update({
   id: '/c/$slug',
   path: '/c/$slug',
@@ -57,11 +70,22 @@ const DemoStudioRoute = DemoStudioRouteImport.update({
   path: '/demo/studio',
   getParentRoute: () => rootRouteImport,
 } as any)
+const JoinTokenRoute = JoinTokenRouteImport.update({
+  id: '/join/$token',
+  path: '/join/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
+const AuthenticatedAdminBillingRoute =
+  AuthenticatedAdminBillingRouteImport.update({
+    id: '/billing',
+    path: '/billing',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminCalendarRoute =
   AuthenticatedAdminCalendarRouteImport.update({
     id: '/calendar',
@@ -98,6 +122,22 @@ const AuthenticatedAdminSuperadminsRoute =
     path: '/superadmins',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminTeamRoute = AuthenticatedAdminTeamRouteImport.update({
+  id: '/team',
+  path: '/team',
+  getParentRoute: () => AuthenticatedAdminRoute,
+} as any)
+const AuthenticatedAdminWorkspaceRoute =
+  AuthenticatedAdminWorkspaceRouteImport.update({
+    id: '/workspace',
+    path: '/workspace',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedInvoiceIdRoute = AuthenticatedInvoiceIdRouteImport.update({
+  id: '/invoice/$id',
+  path: '/invoice/$id',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const ApiComposioWebhookRoute = ApiComposioWebhookRouteImport.update({
   id: '/api/composio/webhook',
   path: '/api/composio/webhook',
@@ -112,6 +152,18 @@ const AuthenticatedAdminCompaniesSlugRoute =
   AuthenticatedAdminCompaniesSlugRouteImport.update({
     id: '/companies/$slug',
     path: '/companies/$slug',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminPlatformIndexRoute =
+  AuthenticatedAdminPlatformIndexRouteImport.update({
+    id: '/platform/',
+    path: '/platform/',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminPlatformOrgIdRoute =
+  AuthenticatedAdminPlatformOrgIdRouteImport.update({
+    id: '/platform/$orgId',
+    path: '/platform/$orgId',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedAdminPublishingIndexRoute =
@@ -131,37 +183,53 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/onboarding': typeof AuthenticatedOnboardingRoute
   '/c/$slug': typeof CSlugRoute
   '/demo/studio': typeof DemoStudioRoute
+  '/join/$token': typeof JoinTokenRoute
+  '/admin/billing': typeof AuthenticatedAdminBillingRoute
   '/admin/calendar': typeof AuthenticatedAdminCalendarRoute
   '/admin/clients': typeof AuthenticatedAdminClientsRoute
   '/admin/connect': typeof AuthenticatedAdminConnectRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/social-accounts': typeof AuthenticatedAdminSocialAccountsRoute
   '/admin/superadmins': typeof AuthenticatedAdminSuperadminsRoute
+  '/admin/team': typeof AuthenticatedAdminTeamRoute
+  '/admin/workspace': typeof AuthenticatedAdminWorkspaceRoute
+  '/invoice/$id': typeof AuthenticatedInvoiceIdRoute
   '/api/composio/webhook': typeof ApiComposioWebhookRoute
   '/api/cron/publish': typeof ApiCronPublishRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/admin/companies/$slug': typeof AuthenticatedAdminCompaniesSlugRoute
+  '/admin/platform/$orgId': typeof AuthenticatedAdminPlatformOrgIdRoute
   '/admin/publishing/$id': typeof AuthenticatedAdminPublishingIdRoute
+  '/admin/platform/': typeof AuthenticatedAdminPlatformIndexRoute
   '/admin/publishing/': typeof AuthenticatedAdminPublishingIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/onboarding': typeof AuthenticatedOnboardingRoute
   '/c/$slug': typeof CSlugRoute
   '/demo/studio': typeof DemoStudioRoute
+  '/join/$token': typeof JoinTokenRoute
+  '/admin/billing': typeof AuthenticatedAdminBillingRoute
   '/admin/calendar': typeof AuthenticatedAdminCalendarRoute
   '/admin/clients': typeof AuthenticatedAdminClientsRoute
   '/admin/connect': typeof AuthenticatedAdminConnectRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/social-accounts': typeof AuthenticatedAdminSocialAccountsRoute
   '/admin/superadmins': typeof AuthenticatedAdminSuperadminsRoute
+  '/admin/team': typeof AuthenticatedAdminTeamRoute
+  '/admin/workspace': typeof AuthenticatedAdminWorkspaceRoute
+  '/invoice/$id': typeof AuthenticatedInvoiceIdRoute
   '/api/composio/webhook': typeof ApiComposioWebhookRoute
   '/api/cron/publish': typeof ApiCronPublishRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/admin/companies/$slug': typeof AuthenticatedAdminCompaniesSlugRoute
+  '/admin/platform/$orgId': typeof AuthenticatedAdminPlatformOrgIdRoute
   '/admin/publishing/$id': typeof AuthenticatedAdminPublishingIdRoute
+  '/admin/platform': typeof AuthenticatedAdminPlatformIndexRoute
   '/admin/publishing': typeof AuthenticatedAdminPublishingIndexRoute
 }
 export interface FileRoutesById {
@@ -170,19 +238,27 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
   '/c/$slug': typeof CSlugRoute
   '/demo/studio': typeof DemoStudioRoute
+  '/join/$token': typeof JoinTokenRoute
+  '/_authenticated/admin/billing': typeof AuthenticatedAdminBillingRoute
   '/_authenticated/admin/calendar': typeof AuthenticatedAdminCalendarRoute
   '/_authenticated/admin/clients': typeof AuthenticatedAdminClientsRoute
   '/_authenticated/admin/connect': typeof AuthenticatedAdminConnectRoute
   '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/_authenticated/admin/social-accounts': typeof AuthenticatedAdminSocialAccountsRoute
   '/_authenticated/admin/superadmins': typeof AuthenticatedAdminSuperadminsRoute
+  '/_authenticated/admin/team': typeof AuthenticatedAdminTeamRoute
+  '/_authenticated/admin/workspace': typeof AuthenticatedAdminWorkspaceRoute
+  '/_authenticated/invoice/$id': typeof AuthenticatedInvoiceIdRoute
   '/api/composio/webhook': typeof ApiComposioWebhookRoute
   '/api/cron/publish': typeof ApiCronPublishRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/admin/companies/$slug': typeof AuthenticatedAdminCompaniesSlugRoute
+  '/_authenticated/admin/platform/$orgId': typeof AuthenticatedAdminPlatformOrgIdRoute
   '/_authenticated/admin/publishing/$id': typeof AuthenticatedAdminPublishingIdRoute
+  '/_authenticated/admin/platform/': typeof AuthenticatedAdminPlatformIndexRoute
   '/_authenticated/admin/publishing/': typeof AuthenticatedAdminPublishingIndexRoute
 }
 export interface FileRouteTypes {
@@ -191,37 +267,53 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/admin'
+    | '/onboarding'
     | '/c/$slug'
     | '/demo/studio'
+    | '/join/$token'
+    | '/admin/billing'
     | '/admin/calendar'
     | '/admin/clients'
     | '/admin/connect'
     | '/admin/settings'
     | '/admin/social-accounts'
     | '/admin/superadmins'
+    | '/admin/team'
+    | '/admin/workspace'
+    | '/invoice/$id'
     | '/api/composio/webhook'
     | '/api/cron/publish'
     | '/admin/'
     | '/admin/companies/$slug'
+    | '/admin/platform/$orgId'
     | '/admin/publishing/$id'
+    | '/admin/platform/'
     | '/admin/publishing/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
+    | '/onboarding'
     | '/c/$slug'
     | '/demo/studio'
+    | '/join/$token'
+    | '/admin/billing'
     | '/admin/calendar'
     | '/admin/clients'
     | '/admin/connect'
     | '/admin/settings'
     | '/admin/social-accounts'
     | '/admin/superadmins'
+    | '/admin/team'
+    | '/admin/workspace'
+    | '/invoice/$id'
     | '/api/composio/webhook'
     | '/api/cron/publish'
     | '/admin'
     | '/admin/companies/$slug'
+    | '/admin/platform/$orgId'
     | '/admin/publishing/$id'
+    | '/admin/platform'
     | '/admin/publishing'
   id:
     | '__root__'
@@ -229,19 +321,27 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/auth'
     | '/_authenticated/admin'
+    | '/_authenticated/onboarding'
     | '/c/$slug'
     | '/demo/studio'
+    | '/join/$token'
+    | '/_authenticated/admin/billing'
     | '/_authenticated/admin/calendar'
     | '/_authenticated/admin/clients'
     | '/_authenticated/admin/connect'
     | '/_authenticated/admin/settings'
     | '/_authenticated/admin/social-accounts'
     | '/_authenticated/admin/superadmins'
+    | '/_authenticated/admin/team'
+    | '/_authenticated/admin/workspace'
+    | '/_authenticated/invoice/$id'
     | '/api/composio/webhook'
     | '/api/cron/publish'
     | '/_authenticated/admin/'
     | '/_authenticated/admin/companies/$slug'
+    | '/_authenticated/admin/platform/$orgId'
     | '/_authenticated/admin/publishing/$id'
+    | '/_authenticated/admin/platform/'
     | '/_authenticated/admin/publishing/'
   fileRoutesById: FileRoutesById
 }
@@ -251,6 +351,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   CSlugRoute: typeof CSlugRoute
   DemoStudioRoute: typeof DemoStudioRoute
+  JoinTokenRoute: typeof JoinTokenRoute
   ApiComposioWebhookRoute: typeof ApiComposioWebhookRoute
   ApiCronPublishRoute: typeof ApiCronPublishRoute
 }
@@ -285,6 +386,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/onboarding': {
+      id: '/_authenticated/onboarding'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof AuthenticatedOnboardingRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/c/$slug': {
       id: '/c/$slug'
       path: '/c/$slug'
@@ -299,11 +407,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DemoStudioRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/join/$token': {
+      id: '/join/$token'
+      path: '/join/$token'
+      fullPath: '/join/$token'
+      preLoaderRoute: typeof JoinTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/admin/': {
       id: '/_authenticated/admin/'
       path: '/'
       fullPath: '/admin/'
       preLoaderRoute: typeof AuthenticatedAdminIndexRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/billing': {
+      id: '/_authenticated/admin/billing'
+      path: '/billing'
+      fullPath: '/admin/billing'
+      preLoaderRoute: typeof AuthenticatedAdminBillingRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/calendar': {
@@ -348,6 +470,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminSuperadminsRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/team': {
+      id: '/_authenticated/admin/team'
+      path: '/team'
+      fullPath: '/admin/team'
+      preLoaderRoute: typeof AuthenticatedAdminTeamRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/workspace': {
+      id: '/_authenticated/admin/workspace'
+      path: '/workspace'
+      fullPath: '/admin/workspace'
+      preLoaderRoute: typeof AuthenticatedAdminWorkspaceRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/invoice/$id': {
+      id: '/_authenticated/invoice/$id'
+      path: '/invoice/$id'
+      fullPath: '/invoice/$id'
+      preLoaderRoute: typeof AuthenticatedInvoiceIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/composio/webhook': {
       id: '/api/composio/webhook'
       path: '/api/composio/webhook'
@@ -369,6 +512,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminCompaniesSlugRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/platform/': {
+      id: '/_authenticated/admin/platform/'
+      path: '/platform'
+      fullPath: '/admin/platform/'
+      preLoaderRoute: typeof AuthenticatedAdminPlatformIndexRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/platform/$orgId': {
+      id: '/_authenticated/admin/platform/$orgId'
+      path: '/platform/$orgId'
+      fullPath: '/admin/platform/$orgId'
+      preLoaderRoute: typeof AuthenticatedAdminPlatformOrgIdRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/publishing/': {
       id: '/_authenticated/admin/publishing/'
       path: '/publishing'
@@ -387,28 +544,38 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedAdminRouteChildren {
+  AuthenticatedAdminBillingRoute: typeof AuthenticatedAdminBillingRoute
   AuthenticatedAdminCalendarRoute: typeof AuthenticatedAdminCalendarRoute
   AuthenticatedAdminClientsRoute: typeof AuthenticatedAdminClientsRoute
   AuthenticatedAdminConnectRoute: typeof AuthenticatedAdminConnectRoute
   AuthenticatedAdminSettingsRoute: typeof AuthenticatedAdminSettingsRoute
   AuthenticatedAdminSocialAccountsRoute: typeof AuthenticatedAdminSocialAccountsRoute
   AuthenticatedAdminSuperadminsRoute: typeof AuthenticatedAdminSuperadminsRoute
+  AuthenticatedAdminTeamRoute: typeof AuthenticatedAdminTeamRoute
+  AuthenticatedAdminWorkspaceRoute: typeof AuthenticatedAdminWorkspaceRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
   AuthenticatedAdminCompaniesSlugRoute: typeof AuthenticatedAdminCompaniesSlugRoute
+  AuthenticatedAdminPlatformOrgIdRoute: typeof AuthenticatedAdminPlatformOrgIdRoute
   AuthenticatedAdminPublishingIdRoute: typeof AuthenticatedAdminPublishingIdRoute
+  AuthenticatedAdminPlatformIndexRoute: typeof AuthenticatedAdminPlatformIndexRoute
   AuthenticatedAdminPublishingIndexRoute: typeof AuthenticatedAdminPublishingIndexRoute
 }
 
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
+  AuthenticatedAdminBillingRoute: AuthenticatedAdminBillingRoute,
   AuthenticatedAdminCalendarRoute: AuthenticatedAdminCalendarRoute,
   AuthenticatedAdminClientsRoute: AuthenticatedAdminClientsRoute,
   AuthenticatedAdminConnectRoute: AuthenticatedAdminConnectRoute,
   AuthenticatedAdminSettingsRoute: AuthenticatedAdminSettingsRoute,
   AuthenticatedAdminSocialAccountsRoute: AuthenticatedAdminSocialAccountsRoute,
   AuthenticatedAdminSuperadminsRoute: AuthenticatedAdminSuperadminsRoute,
+  AuthenticatedAdminTeamRoute: AuthenticatedAdminTeamRoute,
+  AuthenticatedAdminWorkspaceRoute: AuthenticatedAdminWorkspaceRoute,
   AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
   AuthenticatedAdminCompaniesSlugRoute: AuthenticatedAdminCompaniesSlugRoute,
+  AuthenticatedAdminPlatformOrgIdRoute: AuthenticatedAdminPlatformOrgIdRoute,
   AuthenticatedAdminPublishingIdRoute: AuthenticatedAdminPublishingIdRoute,
+  AuthenticatedAdminPlatformIndexRoute: AuthenticatedAdminPlatformIndexRoute,
   AuthenticatedAdminPublishingIndexRoute:
     AuthenticatedAdminPublishingIndexRoute,
 }
@@ -418,10 +585,14 @@ const AuthenticatedAdminRouteWithChildren =
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
+  AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
+  AuthenticatedInvoiceIdRoute: typeof AuthenticatedInvoiceIdRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
+  AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,
+  AuthenticatedInvoiceIdRoute: AuthenticatedInvoiceIdRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -433,6 +604,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   CSlugRoute: CSlugRoute,
   DemoStudioRoute: DemoStudioRoute,
+  JoinTokenRoute: JoinTokenRoute,
   ApiComposioWebhookRoute: ApiComposioWebhookRoute,
   ApiCronPublishRoute: ApiCronPublishRoute,
 }

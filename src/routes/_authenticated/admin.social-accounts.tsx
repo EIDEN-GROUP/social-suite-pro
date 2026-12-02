@@ -235,7 +235,19 @@ function SocialAccountsPage() {
             label="Client"
             value={clientFilter}
             onChange={setClientFilter}
-            options={[{ value: "", label: "All clients" }, ...companies.map((c) => ({ value: c.id, label: c.name, icon: <ClientDot name={c.name} pic={(c as { profile_pic_url?: string | null }).profile_pic_url} /> }))]}
+            options={[
+              { value: "", label: "All clients" },
+              ...companies.map((c) => ({
+                value: c.id,
+                label: c.name,
+                icon: (
+                  <ClientDot
+                    name={c.name}
+                    pic={(c as { profile_pic_url?: string | null }).profile_pic_url}
+                  />
+                ),
+              })),
+            ]}
           />
           <Dropdown
             label="Status"

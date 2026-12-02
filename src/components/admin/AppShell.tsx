@@ -11,7 +11,6 @@ import {
   Search,
   LogOut,
   MoreHorizontal,
-  ShieldCheck,
   X,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -19,16 +18,21 @@ import { NotificationBell } from "@/components/NotificationBell";
 import { CommandSearch } from "./CommandSearch";
 import { pillClass, PillKnob } from "@/components/twino/split-cta";
 import {
-  IcAdmins,
+  IcBilling,
   IcCalendar,
   IcClients,
   IcConnect,
   IcDashboard,
+  IcGear,
   IcLogout,
+  IcPlatform,
   IcPlus,
   IcPublishing,
   IcSocial,
+  IcTeam,
 } from "./StudioIcons";
+import { clearWorkspace, useWorkspace } from "@/lib/workspace";
+import { WorkspaceBanner } from "./PlanGate";
 import { TwinoLogo, TwinoMark } from "@/components/twino/logo";
 import { cn } from "@/lib/utils";
 
@@ -39,7 +43,13 @@ const NAV = [
   { to: "/admin/calendar", label: "Calendar", icon: IcCalendar },
   { to: "/admin/connect", label: "Connect", icon: IcConnect },
   { to: "/admin/social-accounts", label: "Social accounts", icon: IcSocial },
-  { to: "/admin/superadmins", label: "Admins", icon: IcAdmins },
+] as const;
+
+/** Workspace items at the bottom of the sidebar (and in the phone sheet). */
+const ACCOUNT = [
+  { to: "/admin/team", label: "Team", icon: IcTeam },
+  { to: "/admin/billing", label: "Plan and billing", icon: IcBilling },
+  { to: "/admin/workspace", label: "Workspace settings", icon: IcGear },
 ] as const;
 
 /** Menu items that list clients underneath; `by` is what the page's ?company= expects. */
@@ -91,7 +101,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         if (m.full_name) setWho(m.full_name);
         else if (h) setWho(h.charAt(0).toUpperCase() + h.slice(1).replace(/[._-].*/, ""));
         setAvatar(m.avatar_url ?? null);
-        setRole(m.job_title || "Admin account");
+        setRole(m.job_title || "");
       });
     load();
     window.addEventListener("tw-profile", load);
@@ -111,11 +121,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   async function signOut() {
     await supabase.auth.signOut();
+    clearWorkspace();
     navigate({ to: "/auth" });
   }
 
-  const main = NAV.filter((n) => n.to !== "/admin/superadmins");
-  const adminsOn = isActive("/admin/superadmins");
+  const ws = useWorkspace();
+  const main = NAV;
+  const account = [
+    ...ACCOUNT,
+    ...(ws?.isPlatformAdmin
+      ? [{ to: "/admin/platform", label: "Twino platform", icon: IcPlatform } as const]
+      : []),
+  ];
+  const planLabel = ws
+    ? ws.org.internal
+      ? "Internal"
+      : ws.org.status === "trialing" && ws.trialDaysLeft
+        ? `${ws.plan.name} trial · ${ws.trialDaysLeft}d`
+        : ws.plan.name
+    : "";
   const live = useLive(path);
   const [openSub, setOpenSub] = useState<Record<string, boolean>>({});
   const subClient = useRouterState({
@@ -155,12 +179,42 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <span className="grid h-10 w-10 place-items-center rounded-full border border-[#E2E0DA] bg-white">
             <NotificationBell />
           </span>
-          <UserMenu who={who} role={role} face={face} onSignOut={signOut} />
+          <UserMenu
+            who={who}
+            role={
+              role ||
+              (ws ? `${ws.role.charAt(0).toUpperCase()}${ws.role.slice(1)} · ${ws.org.name}` : "")
+            }
+            face={face}
+            onSignOut={signOut}
+            platform={!!ws?.isPlatformAdmin}
+          />
         </div>
       </header>
 
       {/* Sidebar: icon rail on lg, full on xl */}
       <aside className="fixed bottom-0 left-0 top-16 z-30 hidden w-[72px] flex-col overflow-y-auto px-3 pb-4 pt-3 lg:flex xl:w-[248px] xl:px-5">
+        {ws && (
+          <Link
+            to="/admin/workspace"
+            title={ws.org.name}
+            className="mb-3 hidden items-center gap-2.5 rounded-[16px] border border-[#E4E2DC] bg-white p-2 pr-3 transition-shadow hover:shadow-[0_6px_16px_-10px_rgba(34,34,34,0.35)] xl:flex"
+          >
+            <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-[11px] bg-ink font-display text-[14px] font-bold text-white">
+              {ws.org.logo_url ? (
+                <img src={ws.org.logo_url} alt="" className="h-full w-full object-cover" />
+              ) : (
+                ws.org.name.slice(0, 1).toUpperCase()
+              )}
+            </span>
+            <span className="min-w-0 flex-1 leading-tight">
+              <span className="block truncate text-[14px] font-semibold text-ink">
+                {ws.org.name}
+              </span>
+              <span className="block truncate text-[12px] text-slate">{planLabel}</span>
+            </span>
+          </Link>
+        )}
         <Link
           to="/admin/clients"
           search={{ new: "1" } as never}
@@ -361,7 +415,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
 
         <div className="mt-auto space-y-1 pt-4">
-          <NavItem to="/admin/superadmins" label="Admins" icon={IcAdmins} on={adminsOn} />
+          {account.map((a) => (
+            <NavItem key={a.to} to={a.to} label={a.label} icon={a.icon} on={isActive(a.to)} />
+          ))}
           <button
             type="button"
             onClick={signOut}
@@ -411,8 +467,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="pb-[calc(88px+env(safe-area-inset-bottom))] lg:pb-4 lg:pl-[72px] lg:pr-4 lg:pt-16 xl:pl-[248px]">
         <div
           key={path}
-          className="tw-page-in min-h-[calc(100vh-56px)] bg-white lg:min-h-[calc(100vh-80px)] lg:rounded-[24px] lg:border lg:border-[#E4E2DC]"
+          className="tw-page-in min-h-[calc(100vh-56px)] overflow-hidden bg-white lg:min-h-[calc(100vh-80px)] lg:rounded-[24px] lg:border lg:border-[#E4E2DC]"
         >
+          <WorkspaceBanner />
           {children}
         </div>
       </div>
@@ -494,7 +551,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </span>
               <div className="leading-tight">
                 <p className="text-[16px] font-semibold text-ink">{who}</p>
-                <p className="text-[13px] text-slate">{role}</p>
+                <p className="text-[13px] text-slate">
+                  {[role, ws?.org.name].filter(Boolean).join(" · ")}
+                </p>
               </div>
               <button
                 type="button"
@@ -513,6 +572,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 className="si-nav flex h-12 items-center gap-3 rounded-[14px] px-3 text-[15px] text-ink hover:bg-canvas"
               >
                 <n.icon className="h-5 w-5" /> {n.label}
+              </Link>
+            ))}
+            {account.map((a) => (
+              <Link
+                key={a.to}
+                to={a.to}
+                onClick={() => setMore(false)}
+                className="si-nav flex h-12 items-center gap-3 rounded-[14px] px-3 text-[15px] text-ink hover:bg-canvas"
+              >
+                <a.icon className="h-5 w-5" /> {a.label}
               </Link>
             ))}
             <Link
@@ -605,7 +674,11 @@ function useLive(path: string) {
           .from("posts")
           .select("id", { count: "exact", head: true })
           .eq("status", "approved"),
-        supabase.from("companies").select("id, slug, name, profile_pic_url").order("name"),
+        supabase
+          .from("companies")
+          .select("id, slug, name, profile_pic_url")
+          .is("archived_at", null)
+          .order("name"),
       ]);
       if (!alive) return;
       const per = new Map<string, number>();
@@ -641,11 +714,13 @@ function UserMenu({
   role,
   face,
   onSignOut,
+  platform,
 }: {
   who: string;
   role: string;
   face: React.ReactNode;
   onSignOut: () => void;
+  platform: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -695,13 +770,24 @@ function UserMenu({
           >
             <Settings className="h-4 w-4 text-slate" /> Profile settings
           </Link>
-          <Link
-            to="/admin/superadmins"
-            role="menuitem"
-            className="flex h-10 items-center gap-2.5 rounded-[10px] px-3 text-[14px] text-ink hover:bg-canvas"
-          >
-            <ShieldCheck className="h-4 w-4 text-slate" /> Admins
-          </Link>
+          {(
+            [
+              ["/admin/team", "Team", Users],
+              ["/admin/billing", "Plan and billing", IcBilling],
+              ["/admin/workspace", "Workspace settings", IcGear],
+              ...(platform ? ([["/admin/platform", "Twino platform", IcPlatform]] as const) : []),
+            ] as const
+          ).map(([to, label, Icon]) => (
+            <Link
+              key={to}
+              to={to}
+              role="menuitem"
+              onClick={() => setOpen(false)}
+              className="flex h-10 items-center gap-2.5 rounded-[10px] px-3 text-[14px] text-ink hover:bg-canvas"
+            >
+              <Icon className="h-4 w-4 text-slate" /> {label}
+            </Link>
+          ))}
           <button
             type="button"
             role="menuitem"

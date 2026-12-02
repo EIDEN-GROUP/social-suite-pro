@@ -94,7 +94,9 @@ function ConnectPage() {
   const [connectingStalled, setConnectingStalled] = useState(false);
   const [busyAccount, setBusyAccount] = useState<string | null>(null);
   const [busyPlatform, setBusyPlatform] = useState<Platform | null>(null);
-  const [allAccounts, setAllAccounts] = useState<{ company_id: string; platform: string; status: string }[]>([]);
+  const [allAccounts, setAllAccounts] = useState<
+    { company_id: string; platform: string; status: string }[]
+  >([]);
   const [returnNotice, setReturnNotice] = useState<{
     kind: "info" | "error";
     text: string;
@@ -184,7 +186,10 @@ function ConnectPage() {
   useEffect(() => {
     list({ data: {} })
       .then((res) =>
-        setAllAccounts((res.accounts as unknown as { company_id: string; platform: string; status: string }[]) ?? []),
+        setAllAccounts(
+          (res.accounts as unknown as { company_id: string; platform: string; status: string }[]) ??
+            [],
+        ),
       )
       .catch(() => setAllAccounts([]));
   }, [list, accounts]);
@@ -446,13 +451,19 @@ function ConnectPage() {
                 <div className="flex flex-wrap items-center gap-4 rounded-[20px] border border-[#ECEBE7] bg-white p-4 sm:p-5">
                   <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full bg-ink text-[15px] font-bold uppercase text-white sm:h-14 sm:w-14">
                     {selectedCompany.profile_pic_url ? (
-                      <img src={selectedCompany.profile_pic_url} alt="" className="h-full w-full object-cover" />
+                      <img
+                        src={selectedCompany.profile_pic_url}
+                        alt=""
+                        className="h-full w-full object-cover"
+                      />
                     ) : (
                       selectedCompany.name.slice(0, 2)
                     )}
                   </span>
                   <div className="min-w-0 flex-1 leading-tight">
-                    <p className="truncate font-display text-[1.4rem] text-ink">{selectedCompany.name}</p>
+                    <p className="truncate font-display text-[1.4rem] text-ink">
+                      {selectedCompany.name}
+                    </p>
                     <p className="mt-1 text-[13px] text-slate">
                       {connectedBy.get(selectedCompany.id) ?? 0} of {PLATFORMS.length} platforms
                       connected · accounts are scoped to this client only
@@ -469,181 +480,181 @@ function ConnectPage() {
               )}
 
               <div className="tw-stagger-kids mt-5 grid gap-5 sm:grid-cols-2 2xl:grid-cols-3">
-              {PLATFORMS.map((p) => {
-                const avail = availFor(p.id);
-                const platformAccounts = byPlatform.get(p.id) ?? [];
-                const notConfigured = !avail?.configured;
-                const disabledByAdmin = Boolean(avail?.configured) && avail?.enabled === false;
-                const disabled = notConfigured || disabledByAdmin || !companyId;
-                return (
-                  <section
-                    key={p.id}
-                    aria-labelledby={`pl-${p.id}`}
-                    className="tw-lift flex flex-col overflow-hidden rounded-[24px] bg-white shadow-[0_1px_2px_rgba(34,34,34,0.04),0_12px_32px_-18px_rgba(34,34,34,0.18)]"
-                  >
-                    <div className="flex flex-wrap items-center gap-4 px-5 pb-3 pt-5">
-                      <span className="grid h-14 w-14 shrink-0 place-items-center rounded-[18px] bg-canvas shadow-[inset_0_-3px_0_rgba(34,34,34,0.06)]">
-                        <PlatformIcon platform={p.id} className="h-7 w-7" />
-                      </span>
-                      <span className="min-w-0">
-                        <span
-                          id={`pl-${p.id}`}
-                          className="block font-display text-xl leading-tight"
+                {PLATFORMS.map((p) => {
+                  const avail = availFor(p.id);
+                  const platformAccounts = byPlatform.get(p.id) ?? [];
+                  const notConfigured = !avail?.configured;
+                  const disabledByAdmin = Boolean(avail?.configured) && avail?.enabled === false;
+                  const disabled = notConfigured || disabledByAdmin || !companyId;
+                  return (
+                    <section
+                      key={p.id}
+                      aria-labelledby={`pl-${p.id}`}
+                      className="tw-lift flex flex-col overflow-hidden rounded-[24px] bg-white shadow-[0_1px_2px_rgba(34,34,34,0.04),0_12px_32px_-18px_rgba(34,34,34,0.18)]"
+                    >
+                      <div className="flex flex-wrap items-center gap-4 px-5 pb-3 pt-5">
+                        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-[18px] bg-canvas shadow-[inset_0_-3px_0_rgba(34,34,34,0.06)]">
+                          <PlatformIcon platform={p.id} className="h-7 w-7" />
+                        </span>
+                        <span className="min-w-0">
+                          <span
+                            id={`pl-${p.id}`}
+                            className="block font-display text-xl leading-tight"
+                          >
+                            {p.label}
+                          </span>
+                          <span className="block text-xs text-slate">
+                            {platformAccounts.length > 0
+                              ? `${platformAccounts.length} connected`
+                              : "Not connected"}
+                          </span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => connect(p.id)}
+                          disabled={disabled || connecting !== null}
+                          aria-busy={connecting === p.id}
+                          aria-label={`Connect ${p.label}`}
+                          className={pillClass("ink", "sm", "ml-auto")}
                         >
-                          {p.label}
-                        </span>
-                        <span className="block text-xs text-slate">
-                          {platformAccounts.length > 0
-                            ? `${platformAccounts.length} connected`
-                            : "Not connected"}
-                        </span>
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => connect(p.id)}
-                        disabled={disabled || connecting !== null}
-                        aria-busy={connecting === p.id}
-                        aria-label={`Connect ${p.label}`}
-                        className={pillClass("ink", "sm", "ml-auto")}
-                      >
-                        <span className="tw-pill-label relative whitespace-nowrap">
-                          {platformAccounts.length > 0 ? "Connect another" : "Connect"}
-                        </span>
-                        <PillKnob tone="ink" size="sm" icon={Plug} busy={connecting === p.id} />
-                      </button>
-                    </div>
+                          <span className="tw-pill-label relative whitespace-nowrap">
+                            {platformAccounts.length > 0 ? "Connect another" : "Connect"}
+                          </span>
+                          <PillKnob tone="ink" size="sm" icon={Plug} busy={connecting === p.id} />
+                        </button>
+                      </div>
 
-                    <div className="flex flex-1 flex-col gap-3 px-5 py-4">
-                      {loading || accountsLoading ? (
-                        <p className="text-xs text-muted-foreground">Loading...</p>
-                      ) : disabled ? (
-                        <p className="text-xs text-muted-foreground">
-                          {!companyId
-                            ? "Select a client first."
-                            : notConfigured
-                              ? "Not available yet — an administrator needs to finish setup."
-                              : "Turned off for this client."}
-                        </p>
-                      ) : accountsError ? (
-                        <p className="text-xs text-rose-600">
-                          Couldn't load accounts.{" "}
-                          <button
-                            type="button"
-                            className="underline hover:text-foreground"
-                            onClick={() => refreshAccounts(companyId)}
-                          >
-                            Retry
-                          </button>
-                        </p>
-                      ) : platformAccounts.length === 0 ? (
-                        <p className="text-xs text-muted-foreground">
-                          No {p.label} account connected yet.
-                        </p>
-                      ) : (
-                        platformAccounts.map((a) => (
-                          <div
-                            key={a.id}
-                            className="flex flex-wrap items-center gap-3 rounded-[16px] bg-canvas px-3 py-3"
-                          >
-                            <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full bg-foreground/5 text-xs font-semibold">
-                              {a.avatar_url ? (
-                                <img
-                                  src={a.avatar_url}
-                                  alt=""
-                                  className="h-full w-full object-cover"
-                                />
-                              ) : (
-                                (a.display_name || "?").slice(0, 1).toUpperCase()
-                              )}
-                            </span>
-                            <span className="min-w-0 flex-1">
-                              <span className="block truncate text-sm font-medium">
-                                {a.display_name}
-                              </span>
-                              <span className="block truncate text-[11px] text-muted-foreground">
-                                {a.username ? `@${a.username}` : "Connected account"}
-                                {destinationPickerRequired(a.platform)
-                                  ? a.external_account_id
-                                    ? " · Destination selected"
-                                    : " · Needs a destination selected"
-                                  : ""}
-                              </span>
-                            </span>
-                            <AccountStatusBadge status={a.status} />
-                            <PublishCapabilityBadge canPublish={a.can_publish} />
-                            <span className="flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => refreshAccount(a.id)}
-                                disabled={busyAccount === a.id}
-                                aria-label={`Refresh ${a.display_name}`}
-                                className="inline-flex items-center gap-1 rounded-sm border editorial-rule px-2.5 py-1.5 text-xs hover:bg-foreground/5 disabled:opacity-40"
-                              >
-                                {busyAccount === a.id ? (
-                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <div className="flex flex-1 flex-col gap-3 px-5 py-4">
+                        {loading || accountsLoading ? (
+                          <p className="text-xs text-muted-foreground">Loading...</p>
+                        ) : disabled ? (
+                          <p className="text-xs text-muted-foreground">
+                            {!companyId
+                              ? "Select a client first."
+                              : notConfigured
+                                ? "Not available yet — an administrator needs to finish setup."
+                                : "Turned off for this client."}
+                          </p>
+                        ) : accountsError ? (
+                          <p className="text-xs text-rose-600">
+                            Couldn't load accounts.{" "}
+                            <button
+                              type="button"
+                              className="underline hover:text-foreground"
+                              onClick={() => refreshAccounts(companyId)}
+                            >
+                              Retry
+                            </button>
+                          </p>
+                        ) : platformAccounts.length === 0 ? (
+                          <p className="text-xs text-muted-foreground">
+                            No {p.label} account connected yet.
+                          </p>
+                        ) : (
+                          platformAccounts.map((a) => (
+                            <div
+                              key={a.id}
+                              className="flex flex-wrap items-center gap-3 rounded-[16px] bg-canvas px-3 py-3"
+                            >
+                              <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full bg-foreground/5 text-xs font-semibold">
+                                {a.avatar_url ? (
+                                  <img
+                                    src={a.avatar_url}
+                                    alt=""
+                                    className="h-full w-full object-cover"
+                                  />
                                 ) : (
-                                  <RefreshCw className="h-3.5 w-3.5" />
+                                  (a.display_name || "?").slice(0, 1).toUpperCase()
                                 )}
-                                Refresh
-                              </button>
-                              {a.status === "disconnected" && (
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate text-sm font-medium">
+                                  {a.display_name}
+                                </span>
+                                <span className="block truncate text-[11px] text-muted-foreground">
+                                  {a.username ? `@${a.username}` : "Connected account"}
+                                  {destinationPickerRequired(a.platform)
+                                    ? a.external_account_id
+                                      ? " · Destination selected"
+                                      : " · Needs a destination selected"
+                                    : ""}
+                                </span>
+                              </span>
+                              <AccountStatusBadge status={a.status} />
+                              <PublishCapabilityBadge canPublish={a.can_publish} />
+                              <span className="flex items-center gap-1.5">
                                 <button
                                   type="button"
-                                  onClick={() => connect(a.platform)}
+                                  onClick={() => refreshAccount(a.id)}
                                   disabled={busyAccount === a.id}
-                                  aria-label={`Reconnect ${a.display_name}`}
+                                  aria-label={`Refresh ${a.display_name}`}
                                   className="inline-flex items-center gap-1 rounded-sm border editorial-rule px-2.5 py-1.5 text-xs hover:bg-foreground/5 disabled:opacity-40"
                                 >
-                                  <Plug className="h-3.5 w-3.5" /> Reconnect
+                                  {busyAccount === a.id ? (
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                  ) : (
+                                    <RefreshCw className="h-3.5 w-3.5" />
+                                  )}
+                                  Refresh
                                 </button>
+                                {a.status === "disconnected" && (
+                                  <button
+                                    type="button"
+                                    onClick={() => connect(a.platform)}
+                                    disabled={busyAccount === a.id}
+                                    aria-label={`Reconnect ${a.display_name}`}
+                                    className="inline-flex items-center gap-1 rounded-sm border editorial-rule px-2.5 py-1.5 text-xs hover:bg-foreground/5 disabled:opacity-40"
+                                  >
+                                    <Plug className="h-3.5 w-3.5" /> Reconnect
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => disconnectAccount(a)}
+                                  disabled={busyAccount === a.id || a.status === "disconnected"}
+                                  aria-label={`Disconnect ${a.display_name}`}
+                                  className="inline-flex items-center gap-1 rounded-sm border border-rose-300 px-2.5 py-1.5 text-xs text-rose-600 hover:bg-rose-50 disabled:opacity-40"
+                                >
+                                  <Unplug className="h-3.5 w-3.5" /> Disconnect
+                                </button>
+                              </span>
+                              {a.last_error && (
+                                <p className="w-full text-[11px] text-rose-600">{a.last_error}</p>
                               )}
-                              <button
-                                type="button"
-                                onClick={() => disconnectAccount(a)}
-                                disabled={busyAccount === a.id || a.status === "disconnected"}
-                                aria-label={`Disconnect ${a.display_name}`}
-                                className="inline-flex items-center gap-1 rounded-sm border border-rose-300 px-2.5 py-1.5 text-xs text-rose-600 hover:bg-rose-50 disabled:opacity-40"
-                              >
-                                <Unplug className="h-3.5 w-3.5" /> Disconnect
-                              </button>
-                            </span>
-                            {a.last_error && (
-                              <p className="w-full text-[11px] text-rose-600">{a.last_error}</p>
-                            )}
-                            {a.status !== "disconnected" &&
-                              destinationPickerRequired(a.platform) && (
-                                <div className="w-full">
-                                  <DestinationPicker
-                                    accountId={a.id}
-                                    platform={a.platform}
-                                    currentName={a.external_account_id ? a.display_name : null}
-                                    onChanged={() => refreshAccounts(companyId)}
-                                  />
-                                </div>
-                              )}
-                          </div>
-                        ))
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={() => syncPlatform(p.id)}
-                        disabled={busyPlatform === p.id || !companyId || accountsLoading}
-                        aria-label={`Sync ${p.label} accounts`}
-                        className="inline-flex items-center gap-1.5 self-start rounded-sm border editorial-rule px-2.5 py-1.5 text-xs hover:bg-foreground/5 disabled:opacity-40"
-                      >
-                        {busyPlatform === p.id ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <RefreshCw className="h-3.5 w-3.5" />
+                              {a.status !== "disconnected" &&
+                                destinationPickerRequired(a.platform) && (
+                                  <div className="w-full">
+                                    <DestinationPicker
+                                      accountId={a.id}
+                                      platform={a.platform}
+                                      currentName={a.external_account_id ? a.display_name : null}
+                                      onChanged={() => refreshAccounts(companyId)}
+                                    />
+                                  </div>
+                                )}
+                            </div>
+                          ))
                         )}
-                        Sync accounts
-                      </button>
-                    </div>
-                  </section>
-                );
-              })}
-            </div>
+
+                        <button
+                          type="button"
+                          onClick={() => syncPlatform(p.id)}
+                          disabled={busyPlatform === p.id || !companyId || accountsLoading}
+                          aria-label={`Sync ${p.label} accounts`}
+                          className="inline-flex items-center gap-1.5 self-start rounded-sm border editorial-rule px-2.5 py-1.5 text-xs hover:bg-foreground/5 disabled:opacity-40"
+                        >
+                          {busyPlatform === p.id ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <RefreshCw className="h-3.5 w-3.5" />
+                          )}
+                          Sync accounts
+                        </button>
+                      </div>
+                    </section>
+                  );
+                })}
+              </div>
             </section>
           </div>
         )}
@@ -662,10 +673,7 @@ function ConnectPage() {
         >
           <div className="tw-modal w-full rounded-t-[28px] bg-white p-6 shadow-[0_30px_80px_-20px_rgba(34,34,34,0.45)] sm:max-w-sm sm:rounded-[28px]">
             <div className="flex items-start justify-between">
-              <span
-                id={connectingTitleId}
-                className="text-[13px] font-medium text-slate"
-              >
+              <span id={connectingTitleId} className="text-[13px] font-medium text-slate">
                 Connecting
               </span>
               <button
@@ -707,7 +715,9 @@ function ConnectPage() {
                 </div>
               ) : (
                 <div className="mt-4 flex items-center gap-3">
-                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-coral-soft"><Loader2 className="h-5 w-5 animate-spin text-coral-text" /></span>
+                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-coral-soft">
+                    <Loader2 className="h-5 w-5 animate-spin text-coral-text" />
+                  </span>
                   <div className="min-w-0">
                     <p className="truncate font-display text-[1.45rem] text-ink">
                       {PLATFORMS.find((p) => p.id === connecting)?.label}

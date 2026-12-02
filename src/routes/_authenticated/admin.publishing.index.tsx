@@ -56,7 +56,11 @@ const TABS: { id: "" | JobStatus; label: string; match?: JobStatus[] }[] = [
 const JOB_STATUS_META: Record<JobStatus, { label: string; cls: string; dot: string }> = {
   ready: { label: "Ready", cls: "bg-pending-soft text-pending-ink", dot: "bg-pending" },
   scheduled: { label: "Scheduled", cls: "bg-[#EAF0FC] text-[#2349A3]", dot: "bg-[#2349A3]" },
-  processing: { label: "Processing", cls: "bg-coral-soft text-coral-text", dot: "bg-coral animate-pulse" },
+  processing: {
+    label: "Processing",
+    cls: "bg-coral-soft text-coral-text",
+    dot: "bg-coral animate-pulse",
+  },
   published: { label: "Published", cls: "bg-success-soft text-success-ink", dot: "bg-success" },
   failed: { label: "Failed", cls: "bg-danger-soft text-danger-ink", dot: "bg-danger-ink" },
   requires_attention: {
@@ -233,7 +237,19 @@ function PublishingCenter() {
                 label="Client"
                 value={companyFilter}
                 onChange={setCompanyFilter}
-                options={[{ value: "", label: "All clients" }, ...companies.map((c) => ({ value: c.id, label: c.name, icon: <ClientDot name={c.name} pic={(c as { profile_pic_url?: string | null }).profile_pic_url} /> }))]}
+                options={[
+                  { value: "", label: "All clients" },
+                  ...companies.map((c) => ({
+                    value: c.id,
+                    label: c.name,
+                    icon: (
+                      <ClientDot
+                        name={c.name}
+                        pic={(c as { profile_pic_url?: string | null }).profile_pic_url}
+                      />
+                    ),
+                  })),
+                ]}
               />
             )}
             <Dropdown
@@ -241,7 +257,14 @@ function PublishingCenter() {
               value={platformFilter}
               onChange={setPlatformFilter}
               align="right"
-              options={[{ value: "", label: "All platforms" }, ...PLATFORMS.map((p) => ({ value: p.id, label: p.label, icon: <PlatformIcon platform={p.id} className="h-4 w-4" /> }))]}
+              options={[
+                { value: "", label: "All platforms" },
+                ...PLATFORMS.map((p) => ({
+                  value: p.id,
+                  label: p.label,
+                  icon: <PlatformIcon platform={p.id} className="h-4 w-4" />,
+                })),
+              ]}
             />
           </div>
         </div>
@@ -341,7 +364,8 @@ function PublishingCenter() {
                     )}
                     {j.status === "published" && j.published?.published_at && (
                       <span className="inline-flex items-center gap-1 text-success-ink">
-                        <Check className="h-3 w-3" strokeWidth={3} /> {postedAgo(j.published.published_at)}
+                        <Check className="h-3 w-3" strokeWidth={3} />{" "}
+                        {postedAgo(j.published.published_at)}
                       </span>
                     )}
                   </p>
@@ -349,7 +373,9 @@ function PublishingCenter() {
                     <p className="mt-1.5 line-clamp-1 text-[13px] text-ink-2">{j.post.caption}</p>
                   )}
                   {j.last_error && (
-                    <p className="mt-1.5 line-clamp-2 text-[12px] text-danger-ink">{j.last_error}</p>
+                    <p className="mt-1.5 line-clamp-2 text-[12px] text-danger-ink">
+                      {j.last_error}
+                    </p>
                   )}
                 </div>
                 <div className="flex w-full items-center gap-1.5 sm:w-auto">

@@ -1,33 +1,56 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { useServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
-import { signUpStudioAdmin } from "@/lib/admin.functions";
-import { ArrowRight, Check, Eye, EyeOff, Loader2 } from "lucide-react";
+import { ArrowRight, Check, Eye, EyeOff, Loader2, MailCheck } from "lucide-react";
 import { ArtSlot, Hills } from "@/components/twino/art";
 import { TwinoLogo } from "@/components/twino/logo";
 import { Photo } from "@/components/twino/shared";
 import { toast } from "sonner";
+import {
+  clearWorkspace,
+  friendlyError,
+  INVITE_KEY,
+  loadWorkspace,
+  PENDING_KEY,
+} from "@/lib/workspace";
 
 export const Route = createFileRoute("/auth")({
+  validateSearch: z.object({
+    mode: z.enum(["signin", "signup"]).optional(),
+    invite: z.string().uuid().optional(),
+    email: z.string().max(255).optional(),
+    plan: z.string().max(20).optional(),
+  }),
   head: () => ({
     meta: [
       { title: "Sign in - Twino" },
-      { name: "description", content: "Sign in to the Twino approval studio." },
+      {
+        name: "description",
+        content: "Sign in to Twino, or create your agency workspace with a 14-day Studio trial.",
+      },
     ],
   }),
   component: AuthPage,
 });
 
+const FIELD =
+  "mt-1.5 h-12 w-full rounded-[12px] border border-mist bg-white px-4 text-base outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-slate hover:border-[#d9d8d3] focus:border-ink";
+
 function AuthPage() {
   const navigate = useNavigate();
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
-  const [email, setEmail] = useState("");
+  const search = Route.useSearch();
+  const [mode, setMode] = useState<"signin" | "signup">(
+    search.mode ?? (search.invite ? "signup" : "signin"),
+  );
+  const [email, setEmail] = useState(search.email ?? "");
   const [password, setPassword] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [workspace, setWorkspace] = useState("");
   const [loading, setLoading] = useState(false);
   const [showPw, setShowPw] = useState(false);
-  const [bootstrapAllowed, setBootstrapAllowed] = useState(false);
-  const createStudioAdmin = useServerFn(signUpStudioAdmin);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const invite = search.invite ?? null;
 
   function postLoginDest() {
     const saved =
@@ -37,63 +60,93 @@ function AuthPage() {
   }
 
   useEffect(() => {
-    // Auto-redirect if already signed in (getSession refreshes an expired token)
+    if (invite) {
+      try {
+        localStorage.setItem(INVITE_KEY, invite);
+      } catch {
+        /* storage blocked: the invite is still accepted below when signed in */
+      }
+    }
+    // Already signed in: go straight in (joining the invite first, if any).
     supabase.auth.getSession().then(async ({ data }) => {
-      if (!data.session?.user) {
-        // Check whether any superadmin exists yet (open signup if not)
-        const { count } = await supabase
-          .from("user_roles")
-          .select("*", { count: "exact", head: true })
-          .eq("role", "superadmin");
-        setBootstrapAllowed((count ?? 0) === 0);
-        return;
-      }
-      const { data: roles } = await supabase
-        .from("user_roles")
-        .select("role, company_id")
-        .eq("user_id", data.session.user.id);
-      const isAdmin = roles?.some((r) => r.role === "superadmin");
-      if (isAdmin) navigate({ to: postLoginDest() });
-      else {
-        await supabase.auth.signOut();
-      }
+      if (data.session?.user) await enter();
     });
-  }, [navigate]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /** After a session exists: accept a pending invite, then open the studio. */
+  async function enter() {
+    let token = invite;
+    try {
+      token = token ?? localStorage.getItem(INVITE_KEY);
+    } catch {
+      /* ignore */
+    }
+    if (token) {
+      const { error } = await supabase.rpc("accept_invite", { _token: token });
+      try {
+        localStorage.removeItem(INVITE_KEY);
+      } catch {
+        /* ignore */
+      }
+      if (error && !/already belongs/i.test(error.message)) toast.error(friendlyError(error));
+      else if (!error) toast.success("You joined the workspace.");
+    }
+    clearWorkspace();
+    const ws = await loadWorkspace(true);
+    navigate({ to: ws ? postLoginDest() : "/onboarding" });
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     try {
       if (mode === "signup") {
-        // Create the studio admin already-confirmed (no email step), then sign in.
-        await createStudioAdmin({ data: { email, password } });
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (!invite) {
+          try {
+            localStorage.setItem(PENDING_KEY, JSON.stringify({ name: workspace }));
+          } catch {
+            /* ignore */
+          }
+        }
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: { full_name: fullName.trim() || undefined },
+            emailRedirectTo: `${window.location.origin}/onboarding`,
+          },
+        });
         if (error) throw error;
-        toast.success("Studio account created.");
+        if (!data.session) {
+          // Email confirmation is on: the link brings them back to /onboarding.
+          setSentTo(email);
+          return;
+        }
+        if (!invite) {
+          const { error: orgErr } = await supabase.rpc("create_organization", { _name: workspace });
+          if (orgErr) throw orgErr;
+          try {
+            localStorage.removeItem(PENDING_KEY);
+          } catch {
+            /* ignore */
+          }
+          toast.success("Workspace ready. Your 14-day Studio trial has started.");
+        }
+        await enter();
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-      }
-      const { data } = await supabase.auth.getUser();
-      if (!data.user) return;
-      const { data: roles } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", data.user.id);
-      const isAdmin = roles?.some((r) => r.role === "superadmin");
-      if (isAdmin) navigate({ to: postLoginDest() });
-      else {
-        await supabase.auth.signOut();
-        toast.error("This sign-in is for the studio only.");
+        await enter();
       }
     } catch (err) {
-      toast.error((err as Error).message);
+      toast.error(friendlyError(err));
     } finally {
       setLoading(false);
     }
   }
 
-  const isSetup = bootstrapAllowed && mode === "signup";
+  const signup = mode === "signup";
 
   return (
     <main className="twino grid min-h-screen grid-cols-1 bg-white text-ink lg:grid-cols-[1.1fr_1fr]">
@@ -148,100 +201,167 @@ function AuthPage() {
         <div className="w-full max-w-[400px]">
           <p className="inline-flex items-center gap-2 text-sm font-medium text-ink-2">
             <span className="h-2 w-2 rounded-full bg-coral" aria-hidden />
-            {isSetup ? "Studio setup" : "Studio sign-in"}
+            {invite ? "Team invite" : signup ? "14-day Studio trial, no card" : "Sign in"}
           </p>
 
           <h1 className="mt-4 font-heading text-[2.75rem] font-bold leading-none tracking-[-0.045em] text-ink sm:text-[3.25rem]">
-            {mode === "signup" ? "Claim the studio." : "Welcome back."}
+            {signup ? (invite ? "Join your team." : "Start your workspace.") : "Welcome back."}
           </h1>
           <p className="mt-3 text-[15px] leading-relaxed text-ink-2">
-            {isSetup
-              ? "The first account becomes the studio owner. You add clients from inside."
-              : "Sign in to your review rooms and pick up where you left off."}
+            {invite
+              ? "Create your account with the email the invite was sent to, or sign in if you already have one."
+              : signup
+                ? "Set up your agency in a minute. Add clients, send review links, get the yes."
+                : "Sign in to your review rooms and pick up where you left off."}
           </p>
 
-          <form onSubmit={handleSubmit} className="mt-9 space-y-5">
-            <div>
-              <label htmlFor="auth-email" className="text-sm font-medium text-ink">
-                Email
-              </label>
-              <input
-                id="auth-email"
-                type="email"
-                required
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@agency.com"
-                className="mt-1.5 h-12 w-full rounded-[12px] border border-mist bg-white px-4 text-base outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-slate hover:border-[#d9d8d3] focus:border-ink"
-              />
-            </div>
-            <div>
-              <div className="flex items-center justify-between">
-                <label htmlFor="auth-password" className="text-sm font-medium text-ink">
-                  Password
-                </label>
-                <span className="text-xs text-slate">8 characters or more</span>
-              </div>
-              <div className="relative mt-1.5">
-                <input
-                  id="auth-password"
-                  type={showPw ? "text" : "password"}
-                  required
-                  minLength={8}
-                  autoComplete={mode === "signup" ? "new-password" : "current-password"}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="h-12 w-full rounded-[12px] border border-mist bg-white pl-4 pr-12 text-base outline-none transition-[border-color,box-shadow] duration-150 hover:border-[#d9d8d3] focus:border-ink"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPw((v) => !v)}
-                  aria-label={showPw ? "Hide password" : "Show password"}
-                  aria-pressed={showPw}
-                  className="absolute right-1.5 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-[10px] text-slate hover:bg-canvas hover:text-ink"
-                >
-                  {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="group relative mt-2 flex h-14 w-full items-stretch gap-1 transition-[gap] duration-300 hover:gap-0 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-60"
-            >
-              <span
-                aria-hidden
-                className="grid w-14 shrink-0 place-items-center rounded-[16px] bg-ink text-white transition-[border-radius] duration-300 group-hover:rounded-r-[4px]"
+          {sentTo ? (
+            <div className="mt-9 rounded-[20px] border border-mist bg-canvas p-6">
+              <MailCheck className="h-7 w-7 text-coral-text" />
+              <p className="mt-3 font-heading text-[20px] font-bold tracking-[-0.02em]">
+                Check your inbox.
+              </p>
+              <p className="mt-2 text-[14px] leading-relaxed text-ink-2">
+                We sent a confirmation link to{" "}
+                <span className="font-medium text-ink">{sentTo}</span>. Open it on this device and
+                your workspace will be ready.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSentTo(null);
+                  setMode("signin");
+                }}
+                className="mt-4 text-[14px] font-semibold text-ink underline decoration-2 underline-offset-4"
               >
-                {loading ? (
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                ) : (
-                  <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-0.5" />
-                )}
-              </span>
-              <span className="relative flex flex-1 items-center justify-center overflow-hidden rounded-[16px] bg-ink text-[16px] font-semibold text-white transition-[border-radius] duration-300 group-hover:rounded-l-[4px]">
+                Back to sign in
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="mt-9 space-y-5">
+              {signup && (
+                <div className={invite ? "" : "grid gap-5 sm:grid-cols-2"}>
+                  <div>
+                    <label htmlFor="auth-name" className="text-sm font-medium text-ink">
+                      Your name
+                    </label>
+                    <input
+                      id="auth-name"
+                      autoComplete="name"
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      placeholder="Salma Idrissi"
+                      className={FIELD}
+                    />
+                  </div>
+                  {!invite && (
+                    <div>
+                      <label htmlFor="auth-ws" className="text-sm font-medium text-ink">
+                        Agency name
+                      </label>
+                      <input
+                        id="auth-ws"
+                        required
+                        minLength={2}
+                        maxLength={80}
+                        autoComplete="organization"
+                        value={workspace}
+                        onChange={(e) => setWorkspace(e.target.value)}
+                        placeholder="Atlas Social"
+                        className={FIELD}
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
+              <div>
+                <label htmlFor="auth-email" className="text-sm font-medium text-ink">
+                  Email
+                </label>
+                <input
+                  id="auth-email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@agency.com"
+                  className="mt-1.5 h-12 w-full rounded-[12px] border border-mist bg-white px-4 text-base outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-slate hover:border-[#d9d8d3] focus:border-ink"
+                />
+              </div>
+              <div>
+                <div className="flex items-center justify-between">
+                  <label htmlFor="auth-password" className="text-sm font-medium text-ink">
+                    Password
+                  </label>
+                  <span className="text-xs text-slate">8 characters or more</span>
+                </div>
+                <div className="relative mt-1.5">
+                  <input
+                    id="auth-password"
+                    type={showPw ? "text" : "password"}
+                    required
+                    minLength={8}
+                    autoComplete={signup ? "new-password" : "current-password"}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="h-12 w-full rounded-[12px] border border-mist bg-white pl-4 pr-12 text-base outline-none transition-[border-color,box-shadow] duration-150 hover:border-[#d9d8d3] focus:border-ink"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPw((v) => !v)}
+                    aria-label={showPw ? "Hide password" : "Show password"}
+                    aria-pressed={showPw}
+                    className="absolute right-1.5 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-[10px] text-slate hover:bg-canvas hover:text-ink"
+                  >
+                    {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="group relative mt-2 flex h-14 w-full items-stretch gap-1 transition-[gap] duration-300 hover:gap-0 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-60"
+              >
                 <span
                   aria-hidden
-                  className="absolute inset-0 origin-left scale-x-0 bg-coral-strong transition-transform duration-[450ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-x-100"
-                />
-                <span className="relative">
-                  {loading ? "Signing in…" : mode === "signup" ? "Create the studio" : "Sign in"}
+                  className="grid w-14 shrink-0 place-items-center rounded-[16px] bg-ink text-white transition-[border-radius] duration-300 group-hover:rounded-r-[4px]"
+                >
+                  {loading ? (
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                  ) : (
+                    <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-0.5" />
+                  )}
                 </span>
-              </span>
-            </button>
-          </form>
+                <span className="relative flex flex-1 items-center justify-center overflow-hidden rounded-[16px] bg-ink text-[16px] font-semibold text-white transition-[border-radius] duration-300 group-hover:rounded-l-[4px]">
+                  <span
+                    aria-hidden
+                    className="absolute inset-0 origin-left scale-x-0 bg-coral-strong transition-transform duration-[450ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-x-100"
+                  />
+                  <span className="relative">
+                    {loading
+                      ? signup
+                        ? "Creating…"
+                        : "Signing in…"
+                      : signup
+                        ? invite
+                          ? "Create account and join"
+                          : "Create workspace"
+                        : "Sign in"}
+                  </span>
+                </span>
+              </button>
+            </form>
+          )}
 
-          {bootstrapAllowed && (
+          {!sentTo && (
             <button
               type="button"
-              onClick={() => setMode(mode === "signup" ? "signin" : "signup")}
+              onClick={() => setMode(signup ? "signin" : "signup")}
               className="mt-6 inline-flex h-10 w-full items-center justify-center text-sm font-medium text-ink-2 underline decoration-mist decoration-2 underline-offset-4 transition-colors hover:text-ink hover:decoration-ink"
             >
-              {mode === "signup"
-                ? "Have an account? Sign in"
-                : "First time? Create the studio account"}
+              {signup ? "Already have an account? Sign in" : "New to Twino? Start a free workspace"}
             </button>
           )}
 

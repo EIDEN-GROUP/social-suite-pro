@@ -65,6 +65,29 @@ export const signUpStudioAdmin = createServerFn({ method: "POST" })
     return { user_id: created.user.id };
   });
 
+/** Platform admins work inside Twino's internal workspace. */
+async function joinInternalWorkspace(userId: string) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: has } = await supabaseAdmin
+    .from("organization_members")
+    .select("user_id")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (has) return;
+  const { data: org } = await supabaseAdmin
+    .from("organizations")
+    .select("id")
+    .eq("internal", true)
+    .order("created_at")
+    .limit(1)
+    .maybeSingle();
+  if (org) {
+    await supabaseAdmin
+      .from("organization_members")
+      .insert({ organization_id: org.id, user_id: userId, role: "admin" });
+  }
+}
+
 export const createSuperadmin = createServerFn({ method: "POST" })
   .inputValidator((input) =>
     z
@@ -76,8 +99,8 @@ export const createSuperadmin = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     // Server functions are publicly reachable; must verify the caller is an
-    // existing superadmin before creating accounts with the service-role client.
-    await (await import("@/lib/server-auth.server")).requireSuperadmin();
+    // existing platform admin before creating accounts with the service-role client.
+    await (await import("@/lib/server-auth.server")).requirePlatformAdmin();
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
@@ -99,6 +122,7 @@ export const createSuperadmin = createServerFn({ method: "POST" })
         .from("user_roles")
         .insert({ user_id: existing.id, role: "superadmin" });
       if (roleErr) throw new Error(roleErr.message);
+      await joinInternalWorkspace(existing.id);
 
       return { user_id: existing.id, created: false };
     }
@@ -119,5 +143,6 @@ export const createSuperadmin = createServerFn({ method: "POST" })
       throw new Error(roleErr.message);
     }
 
+    await joinInternalWorkspace(created.user.id);
     return { user_id: created.user.id, created: true };
   });

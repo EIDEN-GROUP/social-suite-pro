@@ -15,6 +15,12 @@ export type Database = {
           founding_discount_pct: number;
           id: boolean;
           payment_instructions: string | null;
+          seller_address: string | null;
+          seller_email: string | null;
+          seller_ice: string | null;
+          seller_if: string | null;
+          seller_name: string | null;
+          seller_rc: string | null;
           trial_days: number;
           vat_rate: number;
           x_account_eur: number;
@@ -27,6 +33,12 @@ export type Database = {
           founding_discount_pct?: number;
           id?: boolean;
           payment_instructions?: string | null;
+          seller_address?: string | null;
+          seller_email?: string | null;
+          seller_ice?: string | null;
+          seller_if?: string | null;
+          seller_name?: string | null;
+          seller_rc?: string | null;
           trial_days?: number;
           vat_rate?: number;
           x_account_eur?: number;
@@ -38,6 +50,12 @@ export type Database = {
           founding_discount_pct?: number;
           id?: boolean;
           payment_instructions?: string | null;
+          seller_address?: string | null;
+          seller_email?: string | null;
+          seller_ice?: string | null;
+          seller_if?: string | null;
+          seller_name?: string | null;
+          seller_rc?: string | null;
           trial_days?: number;
           vat_rate?: number;
           x_account_eur?: number;
@@ -1375,6 +1393,7 @@ export type Database = {
       my_org_id: { Args: Record<PropertyKey, never>; Returns: string };
       my_org_role: { Args: Record<PropertyKey, never>; Returns: string };
       my_org_usage: { Args: Record<PropertyKey, never>; Returns: Json };
+      next_invoice_number: { Args: Record<PropertyKey, never>; Returns: string };
       org_effective_plan: { Args: { _org: string }; Returns: string };
       org_room_limit: { Args: { _org: string }; Returns: number };
       org_storage_bytes: { Args: { _org: string }; Returns: number };

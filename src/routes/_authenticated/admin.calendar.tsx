@@ -243,7 +243,19 @@ function PostedCalendarPage() {
                   value={companyId}
                   onChange={setCompanyId}
                   align="right"
-                  options={[{ value: "all", label: "All clients" }, ...companies.map((c) => ({ value: c.id, label: c.name, icon: <ClientDot name={c.name} pic={(c as { profile_pic_url?: string | null }).profile_pic_url} /> }))]}
+                  options={[
+                    { value: "all", label: "All clients" },
+                    ...companies.map((c) => ({
+                      value: c.id,
+                      label: c.name,
+                      icon: (
+                        <ClientDot
+                          name={c.name}
+                          pic={(c as { profile_pic_url?: string | null }).profile_pic_url}
+                        />
+                      ),
+                    })),
+                  ]}
                 />
               )}
               <button
@@ -251,7 +263,9 @@ function PostedCalendarPage() {
                 aria-pressed={panel}
                 className={cn(
                   "inline-flex h-10 items-center gap-2 rounded-full px-4 text-[14px] font-medium transition-colors",
-                  panel ? "bg-ink text-white" : "border border-[#E4E2DD] bg-white text-ink hover:border-ink/30",
+                  panel
+                    ? "bg-ink text-white"
+                    : "border border-[#E4E2DD] bg-white text-ink hover:border-ink/30",
                 )}
               >
                 <PanelRight className="h-4 w-4" /> Day details
@@ -300,7 +314,10 @@ function PostedCalendarPage() {
             <section className="min-w-0 overflow-hidden rounded-[20px] border border-[#ECEBE7] bg-white">
               <div className="grid grid-cols-7 border-b border-[#ECEBE7] bg-[#FCFCFB]">
                 {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
-                  <div key={d} className="px-2 py-2.5 text-center text-[12px] font-semibold text-slate sm:px-3 sm:text-left">
+                  <div
+                    key={d}
+                    className="px-2 py-2.5 text-center text-[12px] font-semibold text-slate sm:px-3 sm:text-left"
+                  >
                     {d}
                   </div>
                 ))}
@@ -351,7 +368,10 @@ function PostedCalendarPage() {
                                   <span className="relative h-6 w-6 shrink-0 overflow-hidden rounded-[7px] bg-white">
                                     <Media post={p} className="h-full w-full object-cover" />
                                   </span>
-                                  <PlatformIcon platform={p.platform} className="h-3 w-3 shrink-0" />
+                                  <PlatformIcon
+                                    platform={p.platform}
+                                    className="h-3 w-3 shrink-0"
+                                  />
                                   <span className="shrink-0 tabular-nums text-slate">
                                     {format(new Date(p.posted_at), "HH:mm")}
                                   </span>
@@ -381,9 +401,13 @@ function PostedCalendarPage() {
                 <div className="overflow-hidden rounded-[20px] border border-[#ECEBE7] bg-white">
                   <div className="flex items-start justify-between gap-3 bg-[#FFE3D8] p-5">
                     <div>
-                      <p className="text-[13px] font-medium text-ink-2">{format(selectedDay, "EEEE")}</p>
+                      <p className="text-[13px] font-medium text-ink-2">
+                        {format(selectedDay, "EEEE")}
+                      </p>
                       <p className="mt-1 flex items-baseline gap-2 font-display text-ink">
-                        <span className="text-[3.2rem] leading-none">{format(selectedDay, "d")}</span>
+                        <span className="text-[3.2rem] leading-none">
+                          {format(selectedDay, "d")}
+                        </span>
                         <span className="text-[1.1rem]">{format(selectedDay, "MMMM yyyy")}</span>
                       </p>
                       <p className="mt-2 text-[13px] text-ink-2">
@@ -410,7 +434,10 @@ function PostedCalendarPage() {
                       const c = companyById.get(p.company_id);
                       return (
                         <li key={p.id} className="flex gap-3 rounded-[16px] bg-canvas p-2.5">
-                          <DragHandle dragId={`card:${p.id}`} className="h-[72px] w-[72px] shrink-0">
+                          <DragHandle
+                            dragId={`card:${p.id}`}
+                            className="h-[72px] w-[72px] shrink-0"
+                          >
                             <div className="relative h-[72px] w-[72px] overflow-hidden rounded-[12px] bg-white">
                               <Media post={p} className="h-full w-full object-cover" />
                               {(p.post_type === "reel" || p.media_type === "video") && (
@@ -429,7 +456,9 @@ function PostedCalendarPage() {
                               {format(new Date(p.posted_at), "HH:mm")}
                             </p>
                             {p.caption && (
-                              <p className="mt-1 line-clamp-1 text-[12px] text-ink-2">{p.caption}</p>
+                              <p className="mt-1 line-clamp-1 text-[12px] text-ink-2">
+                                {p.caption}
+                              </p>
                             )}
                             <div className="mt-2 flex items-center gap-1.5">
                               {p.post_url ? (

@@ -8,6 +8,17 @@ import { Building2 } from "lucide-react";
 import { EmptyState } from "@/components/admin/IconBox";
 import { Modal, M_FIELD, M_LABEL, M_SOFT } from "@/components/admin/Modal";
 import { cn } from "@/lib/utils";
+import { refreshWorkspace, useWorkspace } from "@/lib/workspace";
+import { toastError, UsageMeter } from "@/components/admin/PlanGate";
+
+/** A random room password the agency can read out to the client (no 0/O/1/l). */
+function newRoomPassword() {
+  const abc = "abcdefghjkmnpqrstuvwxyz23456789";
+  const bytes = new Uint8Array(10);
+  crypto.getRandomValues(bytes);
+  const s = Array.from(bytes, (b) => abc[b % abc.length]).join("");
+  return `${s.slice(0, 5)}-${s.slice(5)}`;
+}
 
 const slugify = (v: string) =>
   v
@@ -37,8 +48,11 @@ export function AdminHome({ view }: { view: "dashboard" | "clients" }) {
     slug: "",
     name: "",
     accent_color: "#0d0d0d",
-    client_password: "client123",
+    client_password: "",
   });
+  const ws = useWorkspace();
+  const roomsFull =
+    !!ws && ws.usage.room_limit != null && ws.usage.rooms_used >= ws.usage.room_limit;
   const [busy, setBusy] = useState(false);
   const [stats, setStats] = useState<Record<string, CompanyStats>>({});
   const [query, setQuery] = useState("");
@@ -94,15 +108,6 @@ export function AdminHome({ view }: { view: "dashboard" | "clients" }) {
     if (!u.user) return navigate({ to: "/auth" });
     const handle = (u.user.email ?? "").split("@")[0] ?? "";
     if (handle) setMe(handle.charAt(0).toUpperCase() + handle.slice(1).replace(/[._-].*/, ""));
-    const { data: roles } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", u.user.id);
-    if (!roles?.some((r) => r.role === "superadmin")) {
-      await supabase.auth.signOut();
-      return navigate({ to: "/auth" });
-    }
-
     const { data, error } = await supabase
       .from("companies")
       .select("*")
@@ -115,8 +120,24 @@ export function AdminHome({ view }: { view: "dashboard" | "clients" }) {
   useEffect(() => {
     void load();
     // "New client" in the sidebar links here with ?new=1
-    if (new URLSearchParams(window.location.search).get("new") === "1") setShowNew(true);
+    if (new URLSearchParams(window.location.search).get("new") === "1") openNew();
   }, []);
+
+  function openNew() {
+    setForm((f) => ({ ...f, client_password: f.client_password || newRoomPassword() }));
+    setShowNew(true);
+  }
+
+  async function setArchived(c: Company, archived: boolean) {
+    const { error } = await supabase
+      .from("companies")
+      .update({ archived_at: archived ? new Date().toISOString() : null })
+      .eq("id", c.id);
+    if (error) return toastError(error);
+    toast.success(archived ? `${c.name} archived. Its room is free again.` : `${c.name} restored.`);
+    await refreshWorkspace();
+    await load();
+  }
 
   async function createCompany(e: React.FormEvent) {
     e.preventDefault();
@@ -129,23 +150,41 @@ export function AdminHome({ view }: { view: "dashboard" | "clients" }) {
           slug,
           name: form.name,
           accent_color: form.accent_color,
-          client_password: form.client_password || "client123",
+          client_password: form.client_password || newRoomPassword(),
         })
         .select()
         .single();
       if (error) throw error;
-      toast.success("Company created");
+      toast.success("Client created");
       setShowNew(false);
-      setForm({ slug: "", name: "", accent_color: "#0d0d0d", client_password: "client123" });
+      setForm({ slug: "", name: "", accent_color: "#0d0d0d", client_password: "" });
+      await refreshWorkspace();
       await load();
     } catch (err) {
-      toast.error((err as Error).message);
+      const e = err as { code?: string; message?: string };
+      if (e.code === "23505") toast.error("That review link is taken. Pick another one.");
+      else toastError(err);
     } finally {
       setBusy(false);
     }
   }
 
-  const visible = companies.filter((c) => {
+  const active = companies.filter((c) => !c.archived_at);
+  // Rooms beyond the plan (after a downgrade) are paused: the oldest stay open.
+  const pausedIds = new Set(
+    ws && ws.usage.room_limit != null
+      ? [...active]
+          .sort((a, b) =>
+            ((a as Company & { created_at?: string }).created_at ?? "").localeCompare(
+              (b as Company & { created_at?: string }).created_at ?? "",
+            ),
+          )
+          .slice(ws.usage.room_limit)
+          .map((c) => c.id)
+      : [],
+  );
+  const archived = companies.filter((c) => c.archived_at);
+  const visible = active.filter((c) => {
     const q = query.trim().toLowerCase();
     return !q || c.name.toLowerCase().includes(q) || c.slug.toLowerCase().includes(q);
   });
@@ -154,21 +193,22 @@ export function AdminHome({ view }: { view: "dashboard" | "clients" }) {
     <main className="min-h-full">
       <div className="mx-auto grid max-w-[1480px] grid-cols-1 gap-6 px-4 py-6 sm:px-6 lg:py-8">
         <div className="min-w-0">
-          {view === "dashboard" && (
-            <StudioDashboard companies={companies} onNew={() => setShowNew(true)} />
-          )}
+          {view === "dashboard" && <StudioDashboard companies={active} onNew={openNew} />}
           {view === "clients" && (
             <>
               <div className="flex items-end justify-between gap-3">
                 <div>
                   <h1 className="font-display text-[2rem] leading-tight">Clients</h1>
                   <p className="mt-1 text-sm text-slate">
-                    {companies.length} {companies.length === 1 ? "workspace" : "workspaces"}
+                    {active.length} active {active.length === 1 ? "client" : "clients"}
+                    {ws?.usage.room_limit != null && ` · ${ws.usage.room_limit} rooms on your plan`}
                   </p>
                 </div>
                 <button
-                  onClick={() => setShowNew(true)}
+                  onClick={openNew}
                   className={pillClass("ink", "md", "shrink-0")}
+                  disabled={!ws?.isAdmin}
+                  title={ws?.isAdmin ? undefined : "Only owners and admins add clients"}
                 >
                   <span className="tw-pill-label relative whitespace-nowrap">New client</span>
                   <PillKnob tone="ink" size="md" icon={Plus} />
@@ -250,9 +290,69 @@ export function AdminHome({ view }: { view: "dashboard" | "clients" }) {
                       }
                     >
                       {visible.map((c) => (
-                        <CompanyCard key={c.id} company={c} stats={stats[c.id]} layout={layout} />
+                        <CompanyCard
+                          key={c.id}
+                          company={c}
+                          stats={stats[c.id]}
+                          layout={layout}
+                          paused={pausedIds.has(c.id)}
+                        />
                       ))}
                     </ul>
+                  )}
+
+                  {ws && !ws.org.internal && (
+                    <div className="mt-10 grid gap-4 rounded-[22px] border border-mist bg-white p-5 sm:grid-cols-[1fr_auto] sm:items-center">
+                      <UsageMeter
+                        label="Client rooms on your plan"
+                        used={active.length}
+                        limit={ws.usage.room_limit}
+                        hint={
+                          pausedIds.size
+                            ? `${pausedIds.size} room${pausedIds.size === 1 ? " is" : "s are"} paused: archive a client or upgrade to reopen ${pausedIds.size === 1 ? "it" : "them"}.`
+                            : roomsFull
+                              ? "Your plan is full. Archive a client you no longer work with, or add a room."
+                              : undefined
+                        }
+                      />
+                      <Link
+                        to="/admin/billing"
+                        className="inline-flex h-11 items-center justify-center rounded-full border border-mist px-5 text-[14px] font-semibold text-ink transition-colors hover:border-ink"
+                      >
+                        Plan and rooms
+                      </Link>
+                    </div>
+                  )}
+
+                  {archived.length > 0 && (
+                    <section className="mt-10">
+                      <h2 className="text-[13px] font-semibold uppercase tracking-[0.08em] text-slate">
+                        Archived · {archived.length}
+                      </h2>
+                      <ul className="mt-3 divide-y divide-mist overflow-hidden rounded-[18px] border border-mist bg-white">
+                        {archived.map((c) => (
+                          <li key={c.id} className="flex items-center gap-3 px-4 py-3">
+                            <CompanyLogo company={c} size={36} />
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-[14px] font-semibold text-ink">
+                                {c.name}
+                              </p>
+                              <p className="truncate font-mono text-[12px] text-slate">
+                                /c/{c.slug} · link closed
+                              </p>
+                            </div>
+                            {ws?.isAdmin && (
+                              <button
+                                onClick={() => void setArchived(c, false)}
+                                className="h-9 rounded-full border border-mist px-4 text-[13px] font-semibold text-ink hover:border-ink"
+                              >
+                                Restore
+                              </button>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
                   )}
                 </>
               )}
@@ -334,7 +434,7 @@ export function AdminHome({ view }: { view: "dashboard" | "clients" }) {
               <input
                 value={form.client_password}
                 onChange={(e) => setForm({ ...form, client_password: e.target.value })}
-                placeholder="client123"
+                placeholder="Room password"
                 className={cn(M_FIELD, "h-12")}
               />
               <span className="mt-1.5 block text-[12px] text-slate">
@@ -407,10 +507,12 @@ function CompanyCard({
   company: c,
   stats,
   layout,
+  paused,
 }: {
   company: Company;
   stats?: CompanyStats | undefined;
   layout: "grid" | "list";
+  paused?: boolean;
 }) {
   const approved = stats?.approved ?? 0;
   const pending = stats?.pending ?? 0;
@@ -509,7 +611,14 @@ function CompanyCard({
         >
           <CompanyLogo company={c} size={48} />
           <div className="min-w-0">
-            <div className="truncate font-display text-xl">{c.name}</div>
+            <div className="truncate font-display text-xl">
+              {c.name}
+              {paused && (
+                <span className="ml-2 rounded-full bg-pending-soft px-2 py-0.5 align-middle font-sans text-[11px] font-semibold text-pending-ink">
+                  Paused
+                </span>
+              )}
+            </div>
             <div className="font-mono text-xs text-slate">
               /c/{c.slug}
               {stats?.lastPosted && <> · last posted {postedAgo(stats.lastPosted)}</>}
@@ -534,7 +643,14 @@ function CompanyCard({
           <div className="flex min-w-0 items-center gap-3">
             <CompanyLogo company={c} size={52} />
             <div className="min-w-0">
-              <div className="truncate font-display text-xl leading-tight">{c.name}</div>
+              <div className="truncate font-display text-xl leading-tight">
+                {c.name}
+                {paused && (
+                  <span className="ml-2 rounded-full bg-pending-soft px-2 py-0.5 align-middle font-sans text-[11px] font-semibold text-pending-ink">
+                    Paused
+                  </span>
+                )}
+              </div>
               <div className="truncate font-mono text-xs text-slate">/c/{c.slug}</div>
             </div>
           </div>

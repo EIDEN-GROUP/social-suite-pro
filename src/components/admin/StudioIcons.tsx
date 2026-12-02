@@ -135,7 +135,10 @@ export function IcPlus({ className }: P) {
 export function IcRocket({ className }: P) {
   return (
     <Svg className={className}>
-      <path d="M14.5 4.5c2.8-.9 5-.6 5-.6s.3 2.2-.6 5c-.9 2.7-3.2 5.3-6.4 7.1l-4.5-4.5c1.8-3.2 4.4-5.5 6.5-7Z" {...S} />
+      <path
+        d="M14.5 4.5c2.8-.9 5-.6 5-.6s.3 2.2-.6 5c-.9 2.7-3.2 5.3-6.4 7.1l-4.5-4.5c1.8-3.2 4.4-5.5 6.5-7Z"
+        {...S}
+      />
       <circle cx="15" cy="9" r="1.8" fill={C} />
       <path d="M8 11.5 5 11l2.5-3.5h3.5M12.5 16l.5 3 3.5-2.5V13" {...S} />
       <path d="M6.5 15.5c-1.5.5-2 2.5-2 4 1.5 0 3.5-.5 4-2Z" fill={C} />
@@ -187,4 +190,60 @@ export function IcWorkspace({ className }: P) {
 
 export function IcPlug({ className }: P) {
   return <IcConnect className={className} />;
+}
+
+/* Workspace (SaaS) icons */
+export function IcBilling({ className }: P) {
+  return (
+    <Svg className={className}>
+      <rect x="3" y="5.5" width="18" height="13" rx="3" {...S} />
+      <path d="M3 9.8h18" {...S} />
+      <g className="si-pop">
+        <rect x="6" y="13" width="5" height="2.6" rx="1.3" fill={C} />
+      </g>
+      <path d="M15 14.3h3" {...S} />
+    </Svg>
+  );
+}
+
+export function IcTeam({ className }: P) {
+  return (
+    <Svg className={className}>
+      <circle cx="9" cy="8.5" r="3.2" {...S} />
+      <path d="M3.5 19.5c.5-3.3 2.7-5.5 5.5-5.5s5 2.2 5.5 5.5" {...S} />
+      <g className="si-nod">
+        <circle cx="17" cy="9.5" r="2.6" fill={C} />
+        <path d="M14.6 19.5c.3-2.6 1.4-4.4 3-4.4 1.7 0 2.7 1.8 2.9 4.4Z" fill={C} />
+      </g>
+    </Svg>
+  );
+}
+
+export function IcGear({ className }: P) {
+  return (
+    <Svg className={className}>
+      <path
+        d="M12 3.5l1.6 1.9 2.4-.5.8 2.3 2.3.8-.5 2.4 1.9 1.6-1.9 1.6.5 2.4-2.3.8-.8 2.3-2.4-.5L12 20.5l-1.6-1.9-2.4.5-.8-2.3-2.3-.8.5-2.4L3.5 12l1.9-1.6-.5-2.4 2.3-.8.8-2.3 2.4.5Z"
+        {...S}
+      />
+      <g className="si-spin">
+        <circle cx="12" cy="12" r="3" fill={C} />
+      </g>
+    </Svg>
+  );
+}
+
+export function IcPlatform({ className }: P) {
+  return (
+    <Svg className={className}>
+      <circle cx="12" cy="12" r="8.5" {...S} />
+      <path
+        d="M3.5 12h17M12 3.5c2.4 2.3 3.6 5.1 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.1-3.6-8.5s1.2-6.2 3.6-8.5Z"
+        {...S}
+      />
+      <g className="si-pop">
+        <circle cx="18.5" cy="5.5" r="2.6" fill={C} />
+      </g>
+    </Svg>
+  );
 }

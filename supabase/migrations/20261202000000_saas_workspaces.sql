@@ -64,8 +64,22 @@ CREATE TABLE IF NOT EXISTS public.billing_settings (
   vat_rate numeric(5,2) NOT NULL DEFAULT 20,
   trial_days integer NOT NULL DEFAULT 14,
   founding_discount_pct integer NOT NULL DEFAULT 40,
-  payment_instructions text            -- shown to customers; set by EIDEN
+  payment_instructions text,           -- shown to customers; set by EIDEN
+  -- seller identity printed on invoices (set by EIDEN in the platform area)
+  seller_name text,
+  seller_address text,
+  seller_ice text,
+  seller_rc text,
+  seller_if text,
+  seller_email text
 );
+ALTER TABLE public.billing_settings
+  ADD COLUMN IF NOT EXISTS seller_name text,
+  ADD COLUMN IF NOT EXISTS seller_address text,
+  ADD COLUMN IF NOT EXISTS seller_ice text,
+  ADD COLUMN IF NOT EXISTS seller_rc text,
+  ADD COLUMN IF NOT EXISTS seller_if text,
+  ADD COLUMN IF NOT EXISTS seller_email text;
 ALTER TABLE public.billing_settings ENABLE ROW LEVEL SECURITY;
 GRANT SELECT ON public.billing_settings TO anon, authenticated;
 GRANT ALL ON public.billing_settings TO service_role;
@@ -196,6 +210,14 @@ GRANT ALL ON public.payments TO service_role;
 CREATE INDEX IF NOT EXISTS idx_payments_org ON public.payments(organization_id, received_at DESC);
 
 CREATE SEQUENCE IF NOT EXISTS public.invoice_number_seq;
+
+-- TWN-<year>-<0001>, one running sequence (never reused). Platform only.
+CREATE OR REPLACE FUNCTION public.next_invoice_number()
+RETURNS text LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path = public AS $$
+  SELECT 'TWN-' || to_char(now(), 'YYYY') || '-' || lpad(nextval('public.invoice_number_seq')::text, 4, '0')
+$$;
+REVOKE EXECUTE ON FUNCTION public.next_invoice_number() FROM public, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.next_invoice_number() TO service_role;
 
 -- -----------------------------------------------------------------------------
 -- 4. Tenant column on existing tables
@@ -716,11 +738,15 @@ DROP POLICY IF EXISTS "Members manage workspace media" ON storage.objects;
 CREATE POLICY "Members manage workspace media" ON storage.objects FOR ALL TO authenticated
   USING (bucket_id = 'media' AND (
     public.company_in_my_org(public.try_uuid((storage.foldername(name))[1]))
-    OR ((storage.foldername(name))[1] = 'admins' AND (storage.foldername(name))[2] = auth.uid()::text)))
+    OR ((storage.foldername(name))[1] = 'admins' AND (storage.foldername(name))[2] = auth.uid()::text)
+    OR ((storage.foldername(name))[1] = 'orgs' AND (storage.foldername(name))[2] = public.my_org_id()::text
+        AND public.is_org_admin())))
   WITH CHECK (bucket_id = 'media' AND (
     (public.company_in_my_org(public.try_uuid((storage.foldername(name))[1]))
       AND public.org_writable(public.my_org_id()))
-    OR ((storage.foldername(name))[1] = 'admins' AND (storage.foldername(name))[2] = auth.uid()::text)));
+    OR ((storage.foldername(name))[1] = 'admins' AND (storage.foldername(name))[2] = auth.uid()::text)
+    OR ((storage.foldername(name))[1] = 'orgs' AND (storage.foldername(name))[2] = public.my_org_id()::text
+        AND public.is_org_admin() AND public.org_writable(public.my_org_id()))));
 
 -- -----------------------------------------------------------------------------
 -- 9. Move existing data into EIDEN's internal workspace

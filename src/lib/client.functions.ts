@@ -402,7 +402,8 @@ export const clientAddComment = createServerFn({ method: "POST" })
       .select("*")
       .single();
     if (error) {
-      if (isMissingTable(error)) throw new Error("Comments are not switched on yet for this studio.");
+      if (isMissingTable(error))
+        throw new Error("Comments are not switched on yet for this studio.");
       throw new Error(error.message);
     }
     return { comment: row as PostComment };

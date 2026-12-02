@@ -79,7 +79,9 @@ export async function requirePlatformAdmin(): Promise<{ userId: string }> {
 const RANK: Record<OrgRole, number> = { member: 0, admin: 1, owner: 2 };
 
 /** Signed-in member of a workspace, optionally with a minimum role. */
-export async function requireMember(opts: { minRole?: OrgRole; write?: boolean } = {}): Promise<Member> {
+export async function requireMember(
+  opts: { minRole?: OrgRole; write?: boolean } = {},
+): Promise<Member> {
   const { userId } = await requireUser();
   const db = await admin();
   const { data: m } = await db
@@ -144,7 +146,11 @@ export async function requireCompany(
 }
 
 /** Throws "not found" unless the row's organization_id is the member's. */
-export function assertSameOrg(member: Member, row: { organization_id?: string | null } | null, what = "Item") {
+export function assertSameOrg(
+  member: Member,
+  row: { organization_id?: string | null } | null,
+  what = "Item",
+) {
   if (!row || row.organization_id !== member.orgId) throw new Error(`${what} not found.`);
 }
 

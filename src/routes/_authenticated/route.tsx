@@ -1,6 +1,7 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { ApprovalWatcher } from "@/components/ApprovalWatcher";
+import { loadWorkspace } from "@/lib/workspace";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -21,16 +22,15 @@ export const Route = createFileRoute("/_authenticated")({
       throw redirect({ to: "/auth" });
     }
 
-    // Admin area is superadmin-only. A plain session is NOT enough - verify the
-    // role before letting anyone past the gate, and sign out non-admins.
-    const { data: roles } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", user.id)
-      .eq("role", "superadmin");
-    if (!roles || roles.length === 0) {
-      await supabase.auth.signOut();
-      throw redirect({ to: "/auth" });
+    // The studio is for members of a workspace. A signed-in user without one
+    // (just signed up, or removed from a team) goes to onboarding to create or
+    // join one. Data access itself is enforced by RLS and server checks.
+    const ws = await loadWorkspace();
+    const onOnboarding = location.pathname.startsWith("/onboarding");
+    if (!ws && !onOnboarding) throw redirect({ to: "/onboarding" });
+    if (ws && onOnboarding) throw redirect({ to: "/admin" });
+    if (location.pathname.startsWith("/admin/platform") && !ws?.isPlatformAdmin) {
+      throw redirect({ to: "/admin" });
     }
 
     return { user };

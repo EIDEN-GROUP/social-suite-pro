@@ -129,7 +129,9 @@ function SettingsPage() {
           <h1 className="font-display text-[2rem] leading-tight tracking-[-0.03em] text-ink">
             Profile settings
           </h1>
-          <p className="mt-1 text-[14px] text-slate">How you appear in the studio, and how you sign in.</p>
+          <p className="mt-1 text-[14px] text-slate">
+            How you appear in the studio, and how you sign in.
+          </p>
         </div>
 
         {/* Photo + identity */}
@@ -195,7 +197,11 @@ function SettingsPage() {
           onSubmit={(e) => {
             e.preventDefault();
             void saveMeta(
-              { full_name: form.full_name?.trim(), job_title: form.job_title?.trim(), phone: form.phone?.trim() },
+              {
+                full_name: form.full_name?.trim(),
+                job_title: form.job_title?.trim(),
+                phone: form.phone?.trim(),
+              },
               "profile",
             );
           }}
@@ -258,7 +264,10 @@ function SettingsPage() {
 
         <div className="grid gap-5 lg:grid-cols-2">
           {/* Email */}
-          <form onSubmit={changeEmail} className="rounded-[24px] border border-[#ECEBE7] bg-white p-5 sm:p-6">
+          <form
+            onSubmit={changeEmail}
+            className="rounded-[24px] border border-[#ECEBE7] bg-white p-5 sm:p-6"
+          >
             <div className="flex items-center gap-3">
               <IconBox icon={Mail} size="sm" />
               <p className="text-[16px] font-semibold text-ink">Sign-in email</p>
@@ -277,7 +286,9 @@ function SettingsPage() {
                 className={FIELD}
               />
             </label>
-            <p className="mt-2 text-[12px] text-slate">We send a confirmation link to both addresses.</p>
+            <p className="mt-2 text-[12px] text-slate">
+              We send a confirmation link to both addresses.
+            </p>
             <button
               disabled={!newEmail.trim() || busy === "email"}
               className="mt-4 h-11 rounded-full bg-ink px-5 text-[14px] font-semibold text-white transition-colors hover:bg-black disabled:opacity-40"
@@ -287,7 +298,10 @@ function SettingsPage() {
           </form>
 
           {/* Password */}
-          <form onSubmit={changePassword} className="rounded-[24px] border border-[#ECEBE7] bg-white p-5 sm:p-6">
+          <form
+            onSubmit={changePassword}
+            className="rounded-[24px] border border-[#ECEBE7] bg-white p-5 sm:p-6"
+          >
             <div className="flex items-center gap-3">
               <IconBox icon={KeyRound} size="sm" />
               <p className="text-[16px] font-semibold text-ink">Password</p>

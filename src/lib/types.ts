@@ -16,6 +16,9 @@ export interface Company {
   link: string | null;
   category: string | null;
   cover_url: string | null;
+  organization_id?: string | null;
+  /** Set when the client is archived: its review room closes and frees a plan slot. */
+  archived_at?: string | null;
   /** Only ever present on the admin side - never returned to clients. */
   client_password?: string;
 }
