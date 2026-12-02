@@ -160,7 +160,7 @@ export function Workspace() {
                 <span className="truncate">twino.ma/c/atelier-nacre</span>
               </span>
             </div>
-            <div className="h-[780px] lg:h-[840px]">
+            <div className="h-[820px] lg:h-[900px]">
               <ApprovalRoom
                 embedded
                 platformHint={hint}

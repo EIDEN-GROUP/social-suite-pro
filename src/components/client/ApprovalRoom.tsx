@@ -270,7 +270,7 @@ export function ApprovalRoom({
               >
                 <PlatformIcon platform={p.id} className="h-3.5 w-3.5" />
               </span>
-              <span className="hidden 2xl:inline">{p.label}</span>
+              <span className={cn("hidden", !embedded && "2xl:inline")}>{p.label}</span>
               <span className={cn("tabular-nums", active ? "text-white/70" : "text-slate")}>
                 {n}
               </span>
@@ -282,7 +282,8 @@ export function ApprovalRoom({
         key={platform}
         className="animate-device-in mx-auto w-full"
         style={{
-          maxWidth: "min(calc(100vw - 28px), 360px, calc((100dvh - 330px) * 0.4615 + 24px))",
+          maxWidth:
+            "min(calc(100vw - 28px), 360px, calc((var(--room-h, 100dvh) - 330px) * 0.4615 + 24px))",
         }}
       >
         <PhonePreview
@@ -311,6 +312,12 @@ export function ApprovalRoom({
         "twino flex flex-col overflow-hidden bg-[#FBFAF8] text-ink",
         embedded ? "h-full" : "h-[100dvh]",
       )}
+      // Embedded: size the phone from this frame's height, not the browser window's.
+      style={
+        embedded
+          ? ({ containerType: "size", "--room-h": "calc(100cqh + 70px)" } as React.CSSProperties)
+          : undefined
+      }
     >
       {/* ---------- Header ---------- */}
       <header className="z-40 h-16 shrink-0 border-b border-[#ECEBE7] bg-white">

@@ -1,5 +1,5 @@
-import { useId, useMemo, useState } from "react";
-import { ArrowRight, Check, Users } from "lucide-react";
+import { useMemo, useState } from "react";
+import { ArrowRight, Check, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Plan } from "@/lib/workspace";
 import type { PublicPricing } from "@/lib/pricing.functions";
@@ -7,43 +7,94 @@ import { Container } from "./shared";
 import { CONTACT_EMAIL } from "./cta";
 
 const num = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-const MAX = 60;
 
-type Pick = { plan: Plan; monthly: number; extra: number; from: boolean };
+/* Card geometry: a folder tab is cut out of the top-right corner. */
+const R = 28; // corner radius
+const TAB_W = 136;
+const TAB_H = 54;
 
 /**
- * Cheapest plan that really fits `rooms` clients (extra rooms included).
- * Ties go to the bigger plan, since it gives more for the same price.
+ * Card silhouette with the top-right tab cut out, built from two rounded
+ * rectangles and a concave fillet so it works on any background.
  */
-function pickPlan(plans: Plan[], rooms: number, team: boolean, extraRoom: number): Pick | null {
-  let best: Pick | null = null;
-  for (const p of plans) {
-    if (team && p.members === 1) continue;
-    let monthly: number;
-    let extra = 0;
-    let from = false;
-    if (p.code === "network") {
-      if (rooms <= 25) continue;
-      monthly = p.price_mad;
-      from = true;
-    } else if (rooms <= (p.rooms ?? 0)) {
-      monthly = p.price_mad;
-    } else if (p.extra_rooms_allowed) {
-      extra = rooms - (p.rooms ?? 0);
-      monthly = p.price_mad + extra * extraRoom;
-    } else continue;
-    if (!best || monthly <= best.monthly) best = { plan: p, monthly, extra, from };
-  }
-  return best;
+function Shape({ fill, grow = 0 }: { fill: string; grow?: number }) {
+  return (
+    <div aria-hidden className="pointer-events-none absolute" style={{ inset: -grow }}>
+      {/* left block, full height */}
+      <div
+        className="absolute bottom-0 left-0 top-0"
+        style={{ right: TAB_W, background: fill, borderRadius: R }}
+      />
+      {/* lower block, full width */}
+      <div
+        className="absolute bottom-0 left-0 right-0"
+        style={{ top: TAB_H, background: fill, borderRadius: R }}
+      />
+      {/* fill under the left block's rounded top-right corner */}
+      <div
+        className="absolute"
+        style={{ right: TAB_W - R, top: TAB_H, width: R * 2, height: R, background: fill }}
+      />
+      {/* concave fillet where the tab meets the card */}
+      <div
+        className="absolute"
+        style={{
+          right: TAB_W - R,
+          top: TAB_H - R,
+          width: R,
+          height: R,
+          background: `radial-gradient(circle at 100% 0, transparent ${R - 0.5}px, ${fill} ${R}px)`,
+        }}
+      />
+    </div>
+  );
 }
 
-/** One-line reason a plan is for someone: what it adds over the one before. */
-const ROLE: Record<string, string> = {
-  free: "Try it with one client",
-  solo: "Freelancers, solo managers",
-  studio: "Small teams, two-step approval",
-  agency: "Your brand on every link",
-  network: "Groups and multi-brand teams",
+type Row = { label: string; on: boolean };
+
+/** The same rows for every plan, so the cards line up and compare. */
+function rows(p: Plan): Row[] {
+  return [
+    { label: `${p.rooms} client room${p.rooms === 1 ? "" : "s"}`, on: true },
+    { label: p.members == null ? "Unlimited team" : `${p.members} team seat`, on: true },
+    {
+      label:
+        p.review_posts_month != null
+          ? `${p.review_posts_month} posts in review a month`
+          : "Unlimited posts in review",
+      on: true,
+    },
+    { label: "Review links, no client account", on: true },
+    { label: "Schedule and publish", on: p.publishing },
+    { label: "Analytics", on: p.analytics },
+    { label: "Two-step approval", on: p.two_step },
+    { label: "Monthly client report", on: p.client_report },
+    { label: "Your logo on review links", on: p.white_label },
+    { label: "Add extra rooms", on: p.extra_rooms_allowed },
+  ];
+}
+
+const META: Record<string, { tab: string; dot: string; blurb: string }> = {
+  free: {
+    tab: "Free for good",
+    dot: "bg-slate",
+    blurb: "Try Twino with one client. Review links carry a small “Reviewed with Twino” note.",
+  },
+  solo: {
+    tab: "Freelancers",
+    dot: "bg-pending",
+    blurb: "One person, up to three clients: approve, schedule and publish from one place.",
+  },
+  studio: {
+    tab: "Recommended",
+    dot: "bg-ink",
+    blurb: "Bring the whole team. A teammate checks each post before the client sees it.",
+  },
+  agency: {
+    tab: "White label",
+    dot: "bg-success",
+    blurb: "Your agency's logo and colour on every review link, for up to 25 clients.",
+  },
 };
 
 export function Pricing({ pricing }: { pricing: PublicPricing | null }) {
@@ -51,258 +102,240 @@ export function Pricing({ pricing }: { pricing: PublicPricing | null }) {
     () => (pricing?.plans ?? []).filter((p) => p.public).sort((a, b) => a.sort - b.sort),
     [pricing],
   );
+  const [yearly, setYearly] = useState(true);
+  const grid = plans.filter((p) => p.code !== "network");
+  const network = plans.find((p) => p.code === "network");
+  if (!grid.length) return null;
+  const trial = pricing?.settings?.trial_days ?? 14;
   const extraRoom = pricing?.settings?.extra_room_mad ?? 79;
-  const [rooms, setRooms] = useState(6);
-  const [team, setTeam] = useState(true);
-  const [yearly, setYearly] = useState(false);
-  const sliderId = useId();
-
-  const pick = useMemo(
-    () => pickPlan(plans, rooms, team, extraRoom),
-    [plans, rooms, team, extraRoom],
-  );
-  if (!plans.length || !pick) return null;
-
-  const shown = yearly ? (pick.monthly * 10) / 12 : pick.monthly;
-  const perClient = pick.monthly ? shown / rooms : 0;
-  const fill = ((rooms - 1) / (MAX - 1)) * 100;
 
   return (
     <section id="pricing" aria-labelledby="pricing-title" className="py-10 sm:py-16">
       <Container>
         <div
           data-reveal="up"
-          className="relative overflow-hidden rounded-[32px] bg-ink px-5 py-10 text-white sm:px-10 sm:py-14 lg:px-14 lg:py-16"
+          className="rounded-[36px] px-4 py-10 sm:px-8 sm:py-12 lg:px-10"
+          style={{ background: "linear-gradient(115deg, #F1F0EC 0%, #F7F2EC 45%, #FFE6DC 100%)" }}
         >
-          <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-16">
-            {/* ---------------- the counter ---------------- */}
-            <div className="flex min-w-0 flex-col">
-              <p className="font-mono text-xs uppercase tracking-[0.08em] text-white/55">Pricing</p>
+          {/* header */}
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+            <div>
               <h2
                 id="pricing-title"
-                className="mt-3 max-w-[520px] text-[2rem] font-semibold leading-[1.05] sm:text-[2.5rem] lg:text-[3rem]"
+                className="font-display text-[2.8rem] font-medium leading-none tracking-[-0.04em] text-ink sm:text-[3.6rem]"
               >
-                You pay for the clients you handle. That&rsquo;s it.
+                Pricing
               </h2>
-
-              <label
-                htmlFor={sliderId}
-                className="mt-10 block text-[15px] font-medium text-white/75"
-              >
-                How many clients do you handle?
-              </label>
-              <div className="mt-2 flex items-end gap-4">
-                <output
-                  htmlFor={sliderId}
-                  aria-live="polite"
-                  className="font-display text-[6.5rem] font-bold leading-[0.85] tracking-[-0.06em] tabular-nums sm:text-[8.5rem]"
-                >
-                  <span key={rooms} className="tw-tick inline-block">
-                    {rooms}
-                  </span>
-                </output>
-                <span className="pb-3 text-[17px] text-white/70">
-                  client{rooms === 1 ? "" : "s"}
-                  {rooms === MAX ? "+" : ""}
-                </span>
-              </div>
-
-              <input
-                id={sliderId}
-                type="range"
-                min={1}
-                max={MAX}
-                value={rooms}
-                onChange={(e) => setRooms(Number(e.target.value))}
-                className="tw-range mt-6 w-full"
-                style={{ ["--fill" as string]: `${fill}%` }}
-              />
-              <div className="mt-2 flex justify-between font-mono text-[11px] text-white/45">
-                <span>1</span>
-                <span>10</span>
-                <span>25</span>
-                <span>{MAX}+</span>
-              </div>
-
-              <div className="mt-8 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  aria-pressed={team}
-                  onClick={() => setTeam((t) => !t)}
-                  className={cn(
-                    "inline-flex h-11 items-center gap-2 rounded-full border px-4 text-[14px] font-semibold transition-colors",
-                    team
-                      ? "border-white bg-white text-ink"
-                      : "border-white/25 text-white hover:border-white/60",
-                  )}
-                >
-                  <Users className="h-4 w-4" aria-hidden />
-                  {team ? "With a team" : "Just me"}
-                </button>
-                <div
-                  role="radiogroup"
-                  className="inline-flex rounded-full border border-white/25 p-1"
-                >
-                  {(
-                    [
-                      [false, "Monthly"],
-                      [true, "Yearly, 2 months free"],
-                    ] as const
-                  ).map(([v, label]) => (
-                    <button
-                      key={label}
-                      type="button"
-                      role="radio"
-                      aria-checked={yearly === v}
-                      onClick={() => setYearly(v)}
-                      className={cn(
-                        "h-9 rounded-full px-3.5 text-[13px] font-semibold transition-colors",
-                        yearly === v ? "bg-white text-ink" : "text-white/75 hover:text-white",
-                      )}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <p className="mt-auto hidden pt-10 text-[13px] leading-relaxed text-white/50 lg:block">
-                Prices in MAD, excluding VAT. Every new workspace starts with 14 days of Studio, no
-                card needed.
+              <p className="mt-3 max-w-[440px] text-[15px] text-ink-2">
+                Pay per client room. Every workspace starts with {trial} days of Studio, no card
+                needed.
               </p>
             </div>
-
-            {/* ---------------- the tickets ---------------- */}
-            <div className="flex min-w-0 flex-col gap-2.5">
-              {plans.map((p) => {
-                const on = p.code === pick.plan.code;
-                const blocked = team && p.members === 1;
-                const tooSmall =
-                  p.code !== "network" && !p.extra_rooms_allowed && rooms > (p.rooms ?? 0);
-                return (
-                  <article
-                    key={p.code}
-                    aria-current={on ? "true" : undefined}
-                    className={cn(
-                      "relative overflow-hidden rounded-[22px] transition-[background-color,color,transform,opacity] duration-500 ease-[cubic-bezier(.16,1,.3,1)]",
-                      on
-                        ? "bg-coral-strong text-white lg:-translate-x-3"
-                        : "bg-white/[0.06] text-white",
-                      !on && (blocked || tooSmall) && "opacity-45",
-                    )}
-                  >
-                    <div className="flex items-center gap-4 px-5 py-4">
-                      <div className="min-w-0 flex-1">
-                        <p className="flex items-baseline gap-2.5">
-                          <span className="text-[18px] font-semibold">{p.name}</span>
-                          <span
-                            className={cn(
-                              "truncate text-[13px]",
-                              on ? "text-white/85" : "text-white/55",
-                            )}
-                          >
-                            {ROLE[p.code] ?? ""}
-                          </span>
-                        </p>
-                        <p
-                          className={cn(
-                            "mt-0.5 text-[13px]",
-                            on ? "text-white/85" : "text-white/50",
-                          )}
-                        >
-                          {p.code === "network" ? `${p.rooms}+` : p.rooms} client room
-                          {p.rooms === 1 ? "" : "s"} ·{" "}
-                          {p.members == null ? "unlimited team" : "1 seat"}
-                        </p>
-                      </div>
-                      <p className="shrink-0 text-right font-display tabular-nums">
-                        {p.code === "network" && (
-                          <span className="mr-1 font-sans text-[12px] opacity-70">from</span>
-                        )}
-                        <span className="text-[22px] font-bold tracking-[-0.03em]">
-                          {num(yearly ? (p.price_mad * 10) / 12 : p.price_mad)}
-                        </span>
-                        <span className="ml-1 font-sans text-[12px] opacity-70">MAD</span>
-                      </p>
-                    </div>
-
-                    {/* expanded body of the chosen ticket */}
-                    <div
-                      className={cn(
-                        "grid transition-[grid-template-rows] duration-500 ease-[cubic-bezier(.16,1,.3,1)]",
-                        on ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
-                      )}
-                    >
-                      <div className="overflow-hidden">
-                        <div className="border-t border-dashed border-white/35 px-5 pb-5 pt-4">
-                          <div className="flex flex-wrap items-end justify-between gap-4">
-                            <div>
-                              <p className="text-[13px] text-white/85">
-                                {pick.from ? "From" : "Your month"}
-                                {pick.extra > 0 &&
-                                  ` · ${p.name} + ${pick.extra} extra room${pick.extra === 1 ? "" : "s"}`}
-                              </p>
-                              <p className="font-display text-[2.6rem] font-bold leading-none tracking-[-0.04em] tabular-nums">
-                                {num(shown)}
-                                <span className="ml-1.5 font-sans text-[15px] font-medium">
-                                  MAD
-                                </span>
-                              </p>
-                            </div>
-                            {pick.monthly > 0 && !pick.from && (
-                              <p className="rounded-full bg-white/15 px-3 py-1.5 text-[13px] font-semibold tabular-nums">
-                                {num(perClient)} MAD per client
-                              </p>
-                            )}
-                          </div>
-                          <p className="mt-3 text-[13px] text-white/85">
-                            {yearly && pick.monthly > 0
-                              ? `${num(pick.monthly * 10)} MAD billed once a year.`
-                              : pick.monthly > 0
-                                ? "Billed monthly, excluding VAT."
-                                : "Free for good, with 20 posts in review a month."}
-                          </p>
-                          <a
-                            href={
-                              pick.plan.code === "network"
-                                ? `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Twino Network plan")}`
-                                : `/auth?mode=signup&plan=${pick.plan.code}`
-                            }
-                            className="mt-4 inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-[14px] font-semibold text-ink transition-transform hover:-translate-y-0.5 active:scale-[0.98]"
-                          >
-                            {pick.plan.code === "network"
-                              ? "Talk to us"
-                              : pick.plan.code === "free"
-                                ? "Start free"
-                                : `Start with ${pick.plan.name}`}
-                            <ArrowRight className="h-4 w-4" aria-hidden />
-                          </a>
-                        </div>
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
-
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-3 px-1 text-[13px] text-white/60">
-                <span className="inline-flex items-center gap-1.5">
-                  <Check className="h-4 w-4 text-coral" strokeWidth={2.5} aria-hidden />
-                  Clients never need an account
-                </span>
-                <a
-                  href="/pricing"
-                  className="inline-flex items-center gap-1 font-semibold text-white underline decoration-white/30 underline-offset-4 hover:decoration-white"
+            <div
+              role="radiogroup"
+              aria-label="Billing period"
+              className="inline-flex w-fit rounded-full bg-white p-1.5 shadow-[0_1px_2px_rgba(34,34,34,0.06)]"
+            >
+              {(
+                [
+                  [true, "Annual"],
+                  [false, "Monthly"],
+                ] as const
+              ).map(([v, label]) => (
+                <button
+                  key={label}
+                  type="button"
+                  role="radio"
+                  aria-checked={yearly === v}
+                  onClick={() => setYearly(v)}
+                  className={cn(
+                    "h-11 rounded-full px-6 text-[15px] font-medium transition-colors duration-200",
+                    yearly === v ? "bg-ink text-white" : "text-ink hover:bg-canvas",
+                  )}
                 >
-                  Compare every plan <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-                </a>
-              </div>
-              <p className="px-1 text-[12px] text-white/45 lg:hidden">
-                Prices in MAD, excluding VAT. 14 days of Studio to start, no card needed.
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* cards */}
+          <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+            {grid.map((p) => (
+              <PlanCard key={p.code} plan={p} yearly={yearly} hot={p.code === "studio"} />
+            ))}
+          </div>
+
+          {/* network + add-on */}
+          <div className="mt-5 flex flex-col gap-4 rounded-[28px] bg-white/70 p-6 sm:flex-row sm:items-center sm:p-7">
+            <div className="min-w-0 flex-1">
+              <p className="text-[18px] font-semibold text-ink">
+                {network ? `${network.name}: ${network.rooms}+ client rooms` : "More clients?"}
               </p>
+              <p className="mt-1 text-[14px] text-ink-2">
+                {network && `From ${num(network.price_mad)} MAD a month. `}
+                Extra rooms are {extraRoom} MAD a month each on Solo and above. Prices exclude VAT.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <a
+                href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Twino Network plan")}`}
+                className="inline-flex h-12 items-center rounded-full border border-ink/15 bg-white px-6 text-[15px] font-medium text-ink transition-colors hover:border-ink"
+              >
+                Talk to us
+              </a>
+              <a
+                href="/pricing"
+                className="inline-flex h-12 items-center gap-1.5 px-2 text-[15px] font-medium text-ink underline decoration-ink/25 underline-offset-4 hover:decoration-ink"
+              >
+                Full comparison <ArrowRight className="h-4 w-4" aria-hidden />
+              </a>
             </div>
           </div>
         </div>
       </Container>
     </section>
+  );
+}
+
+function PlanCard({ plan: p, yearly, hot }: { plan: Plan; yearly: boolean; hot: boolean }) {
+  const meta = META[p.code] ?? { tab: p.name, dot: "bg-slate", blurb: "" };
+  const paid = p.price_mad > 0;
+  const perMonth = yearly && paid ? (p.price_mad * 10) / 12 : p.price_mad;
+  // Yearly = 10 months for 12, so the saving is 2/12 ≈ 17%.
+  const tabLabel = hot && yearly ? "Save 17%" : meta.tab;
+
+  return (
+    <article className={cn("relative flex min-w-0", hot && "-m-[7px] p-[7px]")}>
+      {/* hatched coral frame behind the highlighted card */}
+      {hot && (
+        <div
+          aria-hidden
+          className="absolute inset-0 rounded-[34px]"
+          style={{
+            background:
+              "repeating-linear-gradient(135deg, var(--color-coral) 0 2px, #FFD3C4 2px 7px)",
+          }}
+        />
+      )}
+
+      <div className="relative flex w-full flex-col px-5 pb-6 sm:px-6" style={{ paddingTop: 18 }}>
+        {!hot && <Shape fill="rgba(34,34,34,0.13)" grow={1} />}
+        <Shape fill={hot ? "#232322" : "#FFFDFA"} />
+
+        {/* the tab */}
+        <span
+          className={cn(
+            "absolute right-0 top-0 z-[1] flex items-center justify-end gap-2 pr-5 text-[13px] font-medium whitespace-nowrap",
+            hot ? "text-ink" : "text-ink-2",
+          )}
+          style={{ width: TAB_W, height: TAB_H }}
+        >
+          {tabLabel}
+          <span className={cn("h-2 w-2 rounded-full", meta.dot)} />
+        </span>
+
+        <div className={cn("relative flex flex-1 flex-col", hot ? "text-white" : "text-ink")}>
+          <h3
+            className="flex items-center text-[24px] font-medium tracking-[-0.02em]"
+            style={{ minHeight: TAB_H - 18, paddingRight: TAB_W - 16 }}
+          >
+            {p.name}
+          </h3>
+
+          {/* price */}
+          <div className="mt-7 flex flex-wrap items-end gap-x-3 gap-y-2">
+            {yearly && paid && (
+              <span
+                className={cn(
+                  "font-display text-[1.9rem] leading-none tracking-[-0.04em] line-through decoration-2",
+                  hot ? "text-white/30" : "text-ink/25",
+                )}
+              >
+                {num(p.price_mad)}
+              </span>
+            )}
+            <span
+              className={cn(
+                "font-display text-[3.2rem] font-medium leading-none tracking-[-0.05em] tabular-nums",
+                hot && "text-coral",
+              )}
+            >
+              {num(perMonth)}
+            </span>
+            <span
+              className={cn(
+                "basis-full text-[13px] leading-snug",
+                hot ? "text-white/60" : "text-slate",
+              )}
+            >
+              MAD / month ·{" "}
+              {paid
+                ? yearly
+                  ? `${num(p.price_mad * 10)} billed yearly`
+                  : "billed monthly"
+                : "no card needed"}
+            </span>
+          </div>
+
+          <p
+            className={cn(
+              "mt-5 min-h-[66px] text-[14px] leading-relaxed",
+              hot ? "text-white/70" : "text-ink-2",
+            )}
+          >
+            {meta.blurb}
+          </p>
+
+          <div
+            aria-hidden
+            className={cn(
+              "my-6 h-px bg-[length:8px_1px] bg-repeat-x",
+              hot
+                ? "bg-[linear-gradient(90deg,rgba(255,255,255,0.35)_2px,transparent_2px)]"
+                : "bg-[linear-gradient(90deg,rgba(34,34,34,0.25)_2px,transparent_2px)]",
+            )}
+          />
+
+          <ul className="flex-1 space-y-3.5">
+            {rows(p).map((r) => (
+              <li key={r.label} className="flex items-center gap-2.5 text-[14px]">
+                {r.on ? (
+                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-success text-white">
+                    <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden />
+                  </span>
+                ) : (
+                  <span className="grid h-6 w-6 shrink-0 place-items-center">
+                    <X
+                      className={cn("h-4 w-4", hot ? "text-white/40" : "text-ink/35")}
+                      strokeWidth={1.75}
+                      aria-hidden
+                    />
+                  </span>
+                )}
+                <span
+                  className={
+                    r.on ? (hot ? "text-white" : "text-ink") : hot ? "text-white/40" : "text-ink/45"
+                  }
+                >
+                  <span className="sr-only">{r.on ? "Included: " : "Not included: "}</span>
+                  {r.label}
+                </span>
+              </li>
+            ))}
+          </ul>
+
+          <a
+            href={`/auth?mode=signup&plan=${p.code}`}
+            className={cn(
+              "mt-8 inline-flex h-14 w-full items-center justify-center rounded-full bg-white px-8 text-[16px] font-medium text-ink transition-[transform,background-color] duration-200 hover:-translate-y-0.5 active:scale-[0.98]",
+              !hot && "shadow-[0_1px_3px_rgba(34,34,34,0.12)] hover:bg-canvas",
+            )}
+          >
+            {paid ? `Start ${p.name}` : "Start free"}
+          </a>
+        </div>
+      </div>
+    </article>
   );
 }
