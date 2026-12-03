@@ -10,7 +10,6 @@ import { Media } from "@/components/Media";
 import { cn } from "@/lib/utils";
 import type { CommentsApi } from "@/components/comments/Pins";
 import { PlatformIcon } from "@/components/social/PlatformBadge";
-import { artUrl } from "@/components/twino/art";
 import { errorText, timeAgo } from "@/components/comments/Pins";
 import { postTypeLabel } from "@/components/Media";
 import { saveLocale, useL, useLocale, type Locale } from "@/lib/i18n";
@@ -293,7 +292,6 @@ export function ApprovalRoom({
   const platformLabel = PLATFORMS.find((p) => p.id === platform)?.label ?? platform;
   const platformPending = platformPosts.filter((p) => p.status === "pending").length;
   const logo = company.profile_pic_url;
-  const roomBg = artUrl("hero-bg");
 
   const phone = (
     <div className="flex h-full w-full flex-col items-center justify-center gap-3">
@@ -369,8 +367,11 @@ export function ApprovalRoom({
   return (
     <div
       className={cn(
-        "twino flex flex-col overflow-hidden bg-[#FBFAF8] text-ink",
-        embedded ? "h-full" : "h-[100dvh]",
+        "twino flex flex-col bg-[#FBFAF8] text-ink",
+        // Desktop: the page scrolls and the phone sticks; phone: a fixed two-tab screen.
+        embedded
+          ? "h-full overflow-hidden"
+          : "h-[100dvh] overflow-hidden lg:h-auto lg:min-h-[100dvh] lg:overflow-visible",
       )}
       // Embedded: size the phone from this frame's height, not the browser window's.
       style={
@@ -380,7 +381,12 @@ export function ApprovalRoom({
       }
     >
       {/* ---------- Header ---------- */}
-      <header className="z-40 h-16 shrink-0 border-b border-[#ECEBE7] bg-white">
+      <header
+        className={cn(
+          "z-40 h-16 shrink-0 border-b border-[#ECEBE7] bg-white",
+          !embedded && "lg:sticky lg:top-0",
+        )}
+      >
         <div className="mx-auto flex h-full max-w-[1560px] items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-ink text-[12px] font-bold uppercase text-white ring-2 ring-coral/40 ring-offset-2">
@@ -573,23 +579,21 @@ export function ApprovalRoom({
       </div>
 
       {/* ---------- Workspace ---------- */}
-      <main className="mx-auto flex min-h-0 w-full max-w-[1560px] flex-1 flex-col overflow-hidden lg:flex-row lg:gap-5 lg:p-5">
+      <main
+        className={cn(
+          "mx-auto flex min-h-0 w-full max-w-[1560px] flex-1 flex-col overflow-hidden lg:flex-row lg:gap-5 lg:p-5",
+          !embedded && "lg:items-start lg:overflow-visible",
+        )}
+      >
         {/* Left: the phone in the coral room */}
         <section
           className={cn(
             "relative min-h-0 w-full flex-1 shrink-0 items-center justify-center overflow-hidden bg-[#FFE3D8] px-3 py-3 lg:flex lg:w-[42%] lg:flex-none lg:rounded-[28px]",
+            // Header (64px) + gap (20px) above, 20px below: the phone stays in view while the review scrolls.
+            !embedded && "lg:sticky lg:top-[84px] lg:h-[calc(100dvh-104px)]",
             mobilePane === "phone" ? "flex" : "hidden",
           )}
         >
-          {roomBg && (
-            <img
-              src={roomBg}
-              alt=""
-              aria-hidden
-              className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[70%_60%] opacity-90"
-            />
-          )}
-          <div aria-hidden className="pointer-events-none absolute inset-0 bg-white/25" />
           <div className="relative h-full w-full">{phone}</div>
         </section>
 
@@ -597,6 +601,7 @@ export function ApprovalRoom({
         <section
           className={cn(
             "min-h-0 w-full flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6 lg:w-[58%] lg:px-1 lg:py-0",
+            !embedded && "lg:overflow-visible lg:pb-5",
             mobilePane === "review" ? "block" : "hidden lg:block",
           )}
         >
