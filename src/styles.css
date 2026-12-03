@@ -1658,3 +1658,22 @@ div:has(> .tw-compare:focus-visible) {
     animation: none;
   }
 }
+
+/* Lenis smooth scroll (marketing pages) */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+.lenis [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+/* Without Lenis (reduced motion, or the app), anchors still clear the sticky navbar. */
+.twino [id] {
+  scroll-margin-top: 96px;
+}

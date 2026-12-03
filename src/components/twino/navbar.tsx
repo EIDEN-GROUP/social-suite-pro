@@ -397,6 +397,7 @@ export function Navbar() {
         <nav
           id="mobile-nav"
           aria-label="Mobile"
+          data-lenis-prevent
           className="tw-menu fixed inset-x-3 top-[76px] z-40 max-h-[calc(100dvh-90px)] overflow-y-auto rounded-[24px] border border-mist bg-white p-4 shadow-[var(--shadow-floating)] lg:hidden"
         >
           <ul>

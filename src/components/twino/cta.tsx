@@ -4,6 +4,7 @@ import { TwinoMark } from "./logo";
 import { cn } from "@/lib/utils";
 import { ArtSlot } from "./art";
 import { BrandIcon } from "./brand-icons";
+import agencyFace from "@/assets/twino/img/agency-face-sq-sm.webp";
 import { Container, Photo, WidePhoto, useInView, useReducedMotion, type Shot } from "./shared";
 import { pillClass, PillKnob } from "./split-cta";
 
@@ -298,11 +299,15 @@ function SetupForm({ glass = false }: { glass?: boolean }) {
           <div className="flex items-center gap-2.5">
             <span
               className={cn(
-                "grid h-10 w-10 shrink-0 place-items-center rounded-full font-display text-[13px] font-bold text-white transition-colors duration-300",
-                okAgency ? "bg-coral-strong" : "bg-ink/25",
+                "grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full font-display text-[13px] font-bold text-white transition-colors duration-300",
+                okAgency ? "bg-coral-strong" : "bg-coral-soft",
               )}
             >
-              {initials}
+              {okAgency ? (
+                initials
+              ) : (
+                <img src={agencyFace} alt="" className="h-full w-full object-cover" />
+              )}
             </span>
             <div className="min-w-0 flex-1 leading-tight">
               <p className="truncate font-display text-[1rem] text-ink">{brand}</p>

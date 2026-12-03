@@ -9,6 +9,7 @@ import { Navbar } from "@/components/twino/navbar";
 import { Footer } from "@/components/twino/footer";
 import { CONTACT_EMAIL } from "@/components/twino/cta";
 import { FAQ_ITEMS } from "@/components/twino/faq";
+import { useSmoothScroll } from "@/components/twino/smooth-scroll";
 import { pillClass, PillKnob } from "@/components/twino/split-cta";
 
 const TITLE = "Pricing - Twino";
@@ -33,6 +34,7 @@ const num = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g
 
 function PricingPage() {
   const { plans, settings } = Route.useLoaderData();
+  useSmoothScroll();
   const [yearly, setYearly] = useState(false);
   const [cur, setCur] = useState<Currency>("MAD");
   const grid = plans.filter((p) => p.code !== "network");

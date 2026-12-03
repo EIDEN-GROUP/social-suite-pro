@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { scrollToId } from "./smooth-scroll";
 import { Lock } from "lucide-react";
 import type { Company, Platform as AppPlatform, Post } from "@/lib/types";
 import { ApprovalRoom } from "@/components/client/ApprovalRoom";
@@ -169,7 +170,7 @@ export function Workspace() {
                 highlights={[]}
                 snapshot={null}
                 onLogout={() => {
-                  document.getElementById("pricing")?.scrollIntoView({ behavior: "smooth" });
+                  scrollToId("pricing");
                 }}
                 onDecide={async (post, status, comment) => {
                   setPosts((all) =>

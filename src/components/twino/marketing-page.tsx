@@ -12,6 +12,7 @@ import type { PublicPricing } from "@/lib/pricing.functions";
 import { Footer } from "./footer";
 import { Faq } from "./faq";
 import { useReveals } from "./shared";
+import { useSmoothScroll } from "./smooth-scroll";
 
 /**
  * Story order: the problem, how Twino solves it, the product itself, the client's
@@ -19,6 +20,7 @@ import { useReveals } from "./shared";
  */
 export function TwinoMarketingPage({ pricing = null }: { pricing?: PublicPricing | null }) {
   useReveals();
+  useSmoothScroll();
   return (
     <div id="top" className="twino min-h-screen overflow-x-clip bg-white text-ink">
       <a
