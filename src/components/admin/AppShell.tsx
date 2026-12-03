@@ -643,11 +643,17 @@ function useLive(path: string) {
     let alive = true;
     void (async () => {
       const [{ data: pend }, { count: ready }, { data: cs }] = await Promise.all([
-        supabase.from("posts").select("company_id").eq("status", "pending").limit(5000),
         supabase
           .from("posts")
-          .select("id", { count: "exact", head: true })
-          .eq("status", "approved"),
+          .select("company_id, companies!inner(archived_at)")
+          .eq("status", "pending")
+          .is("companies.archived_at", null)
+          .limit(5000),
+        supabase
+          .from("posts")
+          .select("id, companies!inner(archived_at)", { count: "exact", head: true })
+          .eq("status", "approved")
+          .is("companies.archived_at", null),
         supabase
           .from("companies")
           .select("id, slug, name, profile_pic_url")

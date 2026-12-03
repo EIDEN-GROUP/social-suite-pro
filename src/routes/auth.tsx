@@ -17,7 +17,7 @@ import {
 
 export const Route = createFileRoute("/auth")({
   validateSearch: z.object({
-    mode: z.enum(["signin", "signup"]).optional(),
+    mode: z.enum(["signin", "signup", "forgot"]).optional(),
     invite: z.string().uuid().optional(),
     email: z.string().max(255).optional(),
     plan: z.string().max(20).optional(),
@@ -40,7 +40,7 @@ const FIELD =
 function AuthPage() {
   const navigate = useNavigate();
   const search = Route.useSearch();
-  const [mode, setMode] = useState<"signin" | "signup">(
+  const [mode, setMode] = useState<"signin" | "signup" | "forgot">(
     search.mode ?? (search.invite ? "signup" : "signin"),
   );
   const [email, setEmail] = useState(search.email ?? "");
@@ -50,6 +50,7 @@ function AuthPage() {
   const [loading, setLoading] = useState(false);
   const [showPw, setShowPw] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [resetSent, setResetSent] = useState(false);
   const invite = search.invite ?? null;
 
   function postLoginDest() {
@@ -101,6 +102,15 @@ function AuthPage() {
     e.preventDefault();
     setLoading(true);
     try {
+      if (mode === "forgot") {
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+          redirectTo: `${window.location.origin}/reset-password`,
+        });
+        if (error) throw error;
+        setResetSent(true);
+        setSentTo(email.trim());
+        return;
+      }
       if (mode === "signup") {
         if (!invite) {
           try {
@@ -147,6 +157,7 @@ function AuthPage() {
   }
 
   const signup = mode === "signup";
+  const forgot = mode === "forgot";
 
   return (
     <main className="twino grid min-h-screen grid-cols-1 bg-white text-ink lg:grid-cols-[1.1fr_1fr]">
@@ -201,18 +212,32 @@ function AuthPage() {
         <div className="w-full max-w-[400px]">
           <p className="inline-flex items-center gap-2 text-sm font-medium text-ink-2">
             <span className="h-2 w-2 rounded-full bg-coral" aria-hidden />
-            {invite ? "Team invite" : signup ? "14-day Studio trial, no card" : "Sign in"}
+            {invite
+              ? "Team invite"
+              : signup
+                ? "14-day Studio trial, no card"
+                : forgot
+                  ? "Password reset"
+                  : "Sign in"}
           </p>
 
           <h1 className="mt-4 font-heading text-[2.75rem] font-bold leading-none tracking-[-0.045em] text-ink sm:text-[3.25rem]">
-            {signup ? (invite ? "Join your team." : "Start your workspace.") : "Welcome back."}
+            {signup
+              ? invite
+                ? "Join your team."
+                : "Start your workspace."
+              : forgot
+                ? "Forgot your password?"
+                : "Welcome back."}
           </h1>
           <p className="mt-3 text-[15px] leading-relaxed text-ink-2">
             {invite
               ? "Create your account with the email the invite was sent to, or sign in if you already have one."
               : signup
                 ? "Set up your agency in a minute. Add clients, send review links, get the yes."
-                : "Sign in to your review rooms and pick up where you left off."}
+                : forgot
+                  ? "Enter the email you sign in with and we'll send you a link to choose a new password."
+                  : "Sign in to your review rooms and pick up where you left off."}
           </p>
 
           {sentTo ? (
@@ -222,14 +247,24 @@ function AuthPage() {
                 Check your inbox.
               </p>
               <p className="mt-2 text-[14px] leading-relaxed text-ink-2">
-                We sent a confirmation link to{" "}
-                <span className="font-medium text-ink">{sentTo}</span>. Open it on this device and
-                your workspace will be ready.
+                {resetSent ? (
+                  <>
+                    If an account uses <span className="font-medium text-ink">{sentTo}</span>, a
+                    reset link is on its way. Open it on this device to choose a new password.
+                  </>
+                ) : (
+                  <>
+                    We sent a confirmation link to{" "}
+                    <span className="font-medium text-ink">{sentTo}</span>. Open it on this device
+                    and your workspace will be ready.
+                  </>
+                )}
               </p>
               <button
                 type="button"
                 onClick={() => {
                   setSentTo(null);
+                  setResetSent(false);
                   setMode("signin");
                 }}
                 className="mt-4 text-[14px] font-semibold text-ink underline decoration-2 underline-offset-4"
@@ -289,35 +324,47 @@ function AuthPage() {
                   className="mt-1.5 h-12 w-full rounded-[12px] border border-mist bg-white px-4 text-base outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-slate hover:border-[#d9d8d3] focus:border-ink"
                 />
               </div>
-              <div>
-                <div className="flex items-center justify-between">
-                  <label htmlFor="auth-password" className="text-sm font-medium text-ink">
-                    Password
-                  </label>
-                  <span className="text-xs text-slate">8 characters or more</span>
+              {!forgot && (
+                <div>
+                  <div className="flex items-center justify-between">
+                    <label htmlFor="auth-password" className="text-sm font-medium text-ink">
+                      Password
+                    </label>
+                    {signup ? (
+                      <span className="text-xs text-slate">8 characters or more</span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setMode("forgot")}
+                        className="text-xs font-semibold text-ink-2 underline decoration-mist decoration-2 underline-offset-4 hover:text-ink hover:decoration-ink"
+                      >
+                        Forgot password?
+                      </button>
+                    )}
+                  </div>
+                  <div className="relative mt-1.5">
+                    <input
+                      id="auth-password"
+                      type={showPw ? "text" : "password"}
+                      required
+                      minLength={8}
+                      autoComplete={signup ? "new-password" : "current-password"}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="h-12 w-full rounded-[12px] border border-mist bg-white pl-4 pr-12 text-base outline-none transition-[border-color,box-shadow] duration-150 hover:border-[#d9d8d3] focus:border-ink"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPw((v) => !v)}
+                      aria-label={showPw ? "Hide password" : "Show password"}
+                      aria-pressed={showPw}
+                      className="absolute right-1.5 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-[10px] text-slate hover:bg-canvas hover:text-ink"
+                    >
+                      {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
                 </div>
-                <div className="relative mt-1.5">
-                  <input
-                    id="auth-password"
-                    type={showPw ? "text" : "password"}
-                    required
-                    minLength={8}
-                    autoComplete={signup ? "new-password" : "current-password"}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="h-12 w-full rounded-[12px] border border-mist bg-white pl-4 pr-12 text-base outline-none transition-[border-color,box-shadow] duration-150 hover:border-[#d9d8d3] focus:border-ink"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPw((v) => !v)}
-                    aria-label={showPw ? "Hide password" : "Show password"}
-                    aria-pressed={showPw}
-                    className="absolute right-1.5 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-[10px] text-slate hover:bg-canvas hover:text-ink"
-                  >
-                    {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
-              </div>
+              )}
 
               <button
                 type="submit"
@@ -329,12 +376,16 @@ function AuthPage() {
                   {loading
                     ? signup
                       ? "Creating…"
-                      : "Signing in…"
-                    : signup
-                      ? invite
-                        ? "Create account and join"
-                        : "Create workspace"
-                      : "Sign in"}
+                      : forgot
+                        ? "Sending…"
+                        : "Signing in…"
+                    : forgot
+                      ? "Send reset link"
+                      : signup
+                        ? invite
+                          ? "Create account and join"
+                          : "Create workspace"
+                        : "Sign in"}
                 </span>
                 <span className="tw-plan-knob" aria-hidden>
                   {loading ? (
@@ -350,10 +401,14 @@ function AuthPage() {
           {!sentTo && (
             <button
               type="button"
-              onClick={() => setMode(signup ? "signin" : "signup")}
+              onClick={() => setMode(signup || forgot ? "signin" : "signup")}
               className="mt-6 inline-flex h-10 w-full items-center justify-center text-sm font-medium text-ink-2 underline decoration-mist decoration-2 underline-offset-4 transition-colors hover:text-ink hover:decoration-ink"
             >
-              {signup ? "Already have an account? Sign in" : "New to Twino? Start a free workspace"}
+              {forgot
+                ? "Back to sign in"
+                : signup
+                  ? "Already have an account? Sign in"
+                  : "New to Twino? Start a free workspace"}
             </button>
           )}
 

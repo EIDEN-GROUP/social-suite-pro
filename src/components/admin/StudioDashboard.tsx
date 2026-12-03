@@ -104,7 +104,12 @@ export function StudioDashboard({
   /** Homepage demo: render with these rows instead of loading from the database. */
   demoRows?: Row[];
 }) {
-  const { rows, loading } = useRows(demoRows);
+  const { rows: allRows, loading } = useRows(demoRows);
+  // Archived clients keep their posts, but they no longer count on the dashboard.
+  const rows = useMemo(() => {
+    const live = new Set(companies.filter((c) => !c.archived_at).map((c) => c.id));
+    return allRows.filter((r) => live.has(r.company_id));
+  }, [allRows, companies]);
   const byId = useMemo(() => new Map(companies.map((c) => [c.id, c])), [companies]);
 
   const k = useMemo(() => {
@@ -188,7 +193,7 @@ export function StudioDashboard({
             />
             <Kpi
               label="Approval rate"
-              value={k.rate ?? 0}
+              value={k.rate}
               suffix="%"
               delta={
                 k.rateDelta !== null
@@ -289,7 +294,8 @@ function Kpi({
   loading,
 }: {
   label: string;
-  value: number;
+  /** null: nothing to measure yet, shown as a dash. */
+  value: number | null;
   suffix?: string;
   delta: { text: string; up: boolean; bad?: boolean } | null;
   loading: boolean;
@@ -302,7 +308,13 @@ function Kpi({
       ) : (
         <p className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
           <span className="font-display text-[1.9rem] leading-none tabular-nums text-ink">
-            <CountUp value={value} suffix={suffix} />
+            {value === null ? (
+              <span className="text-slate" title="No decisions yet">
+                –
+              </span>
+            ) : (
+              <CountUp value={value} suffix={suffix} />
+            )}
           </span>
           {delta && <Delta {...delta} />}
         </p>
