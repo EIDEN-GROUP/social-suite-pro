@@ -2,7 +2,7 @@ import type { Locale } from "./i18n";
 
 export type MarketingPath = "/" | "/pricing" | "/terms" | "/privacy";
 
-const SITE = "https://simulator.eiden-group.com";
+const SITE = "https://twino.eiden-group.com";
 
 const COPY: Record<string, Record<Locale, { title: string; desc: string }>> = {
   "/": {
