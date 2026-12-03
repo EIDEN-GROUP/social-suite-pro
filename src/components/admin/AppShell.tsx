@@ -484,7 +484,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="pb-[calc(88px+env(safe-area-inset-bottom))] lg:pb-4 lg:pl-[72px] lg:pr-4 lg:pt-16 xl:pl-[248px]">
         <div
           key={path}
-          className="tw-page-in min-h-[calc(100vh-56px)] overflow-hidden bg-white lg:min-h-[calc(100vh-80px)] lg:rounded-[24px] lg:border lg:border-[#E4E2DC]"
+          className="tw-page-in min-h-[calc(100vh-56px)] overflow-clip bg-white lg:min-h-[calc(100vh-80px)] lg:rounded-[24px] lg:border lg:border-[#E4E2DC]"
         >
           <WorkspaceBanner />
           {children}
