@@ -2,17 +2,38 @@ import { Check, CheckCheck, Clock, FileImage, Mail, MessagesSquare } from "lucid
 import { cn } from "@/lib/utils";
 import { Container, Photo, useReducedMotion, useScrollProgress } from "./shared";
 import { GhostCta } from "./split-cta";
+import { useL } from "@/lib/i18n";
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 
 /* What the client thread looks like, one beat per scroll step. */
 const THREAD = [
-  { me: false, text: "Can you send the other version?", time: "10:24", at: 0.05 },
-  { me: true, text: "Here it is", file: "summer_v3_FINAL.jpg", time: "10:31", at: 0.2 },
-  { me: false, text: "I approved the old version...", time: "11:18", at: 0.42 },
+  {
+    me: false,
+    text: "Can you send the other version?",
+    fr: "Vous pouvez m’envoyer l’autre version ?",
+    time: "10:24",
+    at: 0.05,
+  },
+  {
+    me: true,
+    text: "Here it is",
+    fr: "La voici",
+    file: "summer_v3_FINAL.jpg",
+    time: "10:31",
+    at: 0.2,
+  },
+  {
+    me: false,
+    text: "I approved the old version...",
+    fr: "J’avais validé l’ancienne version...",
+    time: "11:18",
+    at: 0.42,
+  },
 ] as const;
 
 function Phone({ t, done }: { t: number; done: boolean }) {
+  const L = useL();
   return (
     <div className="relative w-[280px] rounded-[44px] bg-white p-2.5 shadow-[0_50px_90px_-40px_rgba(34,34,34,0.45),0_0_0_1px_rgba(34,34,34,0.06)] sm:w-[300px]">
       <div className="overflow-hidden rounded-[36px] bg-gradient-to-b from-[#FFE7DE] via-[#FFF6F2] to-[#F6F5F2]">
@@ -33,15 +54,19 @@ function Phone({ t, done }: { t: number; done: boolean }) {
             <Photo shot="atelier-window" sizes="40px" alt="" />
           </span>
           <div className="leading-tight">
-            <p className="text-[15px] font-semibold text-ink">Leila, client</p>
-            <p className="text-[12px] text-slate">{t > 0.5 && !done ? "typing…" : "online"}</p>
+            <p className="text-[15px] font-semibold text-ink">
+              {L("Leila, client", "Leila, cliente")}
+            </p>
+            <p className="text-[12px] text-slate">
+              {t > 0.5 && !done ? L("typing…", "écrit…") : L("online", "en ligne")}
+            </p>
           </div>
         </div>
 
         {/* thread */}
         <div className="mt-4 flex min-h-[380px] flex-col gap-2.5 px-4 pb-6">
           <span className="mx-auto rounded-full bg-white/80 px-3 py-0.5 text-[11px] font-medium text-slate">
-            Today
+            {L("Today", "Aujourd’hui")}
           </span>
           {THREAD.map((m) => {
             const shown = t >= m.at;
@@ -63,7 +88,9 @@ function Phone({ t, done }: { t: number; done: boolean }) {
                     {m.file}
                   </span>
                 )}
-                <span className={cn(done && "line-through decoration-slate/60")}>{m.text}</span>
+                <span className={cn(done && "line-through decoration-slate/60")}>
+                  {L(m.text, m.fr)}
+                </span>
                 <span className="ml-2 inline-flex items-center gap-0.5 align-bottom font-mono text-[10px] text-slate">
                   {m.time}
                   {m.me && <CheckCheck className="h-3 w-3 text-[#53bdeb]" aria-hidden />}
@@ -92,6 +119,7 @@ function Phone({ t, done }: { t: number; done: boolean }) {
 }
 
 export function Problem() {
+  const L = useL();
   const reduced = useReducedMotion();
   const [ref, p] = useScrollProgress<HTMLDivElement>();
   // t runs 0 -> 1 while the stage travels from the lower third to the middle of the screen
@@ -114,24 +142,28 @@ export function Problem() {
               className="text-[2.3rem] font-bold leading-[1.02] tracking-[-0.04em] text-ink sm:text-[3rem] lg:text-[3.5rem]"
             >
               <span className="ln">
-                <span>Somewhere between</span>
+                <span>{L("Somewhere between", "Entre « Ça me plaît »")}</span>
               </span>
               <span className="ln">
-                <span>&ldquo;Looks good&rdquo; and</span>
+                <span>{L("\u201cLooks good\u201d and", "et « Validé »,")}</span>
               </span>
               <span className="ln">
-                <span>&ldquo;Approved&rdquo;, campaigns</span>
+                <span>{L("\u201cApproved\u201d, campaigns", "vos campagnes")}</span>
               </span>
               <span className="ln">
-                <span className="text-coral-text">go to die.</span>
+                <span className="text-coral-text">{L("go to die.", "prennent l’eau.")}</span>
               </span>
             </h2>
             <p data-reveal className="mt-6 max-w-[440px] text-lg leading-relaxed text-ink-2">
-              Feedback in WhatsApp, questions by email, files called FINAL_v3. Nobody is sure which
-              version got the yes.
+              {L(
+                "Feedback in WhatsApp, questions by email, files called FINAL_v3. Nobody is sure which version got the yes.",
+                "Des retours sur WhatsApp, des questions par e-mail, des fichiers FINAL_v3. Personne ne sait plus quelle version a reçu le oui.",
+              )}
             </p>
             <div data-reveal className="mt-8">
-              <GhostCta href="#how">See how Twino fixes it</GhostCta>
+              <GhostCta href="#how">
+                {L("See how Twino fixes it", "Voir comment Twino règle ça")}
+              </GhostCta>
             </div>
           </div>
 
@@ -175,7 +207,7 @@ export function Problem() {
                   done && "line-through decoration-slate/60",
                 )}
               >
-                Which post was this again?
+                {L("Which post was this again?", "C’était quelle publication, déjà ?")}
               </p>
               <span className="self-end font-mono text-[11px] text-slate">11:07</span>
             </div>
@@ -183,8 +215,12 @@ export function Problem() {
             {/* peach tile, top right */}
             <div className="absolute right-0 top-[4%] hidden w-[150px] rotate-[4deg] rounded-[22px] bg-[#FFD9CC] p-4 shadow-[0_18px_36px_-20px_rgba(212,61,26,0.5)] sm:block lg:right-2">
               <MessagesSquare className="h-6 w-6 text-coral-text" aria-hidden />
-              <p className="mt-5 text-[13px] text-ink-2">Feedback spread across</p>
-              <p className="font-heading text-[26px] font-bold leading-tight text-ink">3 apps</p>
+              <p className="mt-5 text-[13px] text-ink-2">
+                {L("Feedback spread across", "Des retours éparpillés sur")}
+              </p>
+              <p className="font-heading text-[26px] font-bold leading-tight text-ink">
+                {L("3 apps", "3 applis")}
+              </p>
             </div>
 
             {/* waiting tile, bottom left */}
@@ -200,10 +236,12 @@ export function Problem() {
                 <Clock className="h-6 w-6 text-pending-ink" aria-hidden />
               )}
               <p className="mt-5 text-[13px] text-ink-2">
-                {done ? "Approved" : "Waiting for approval"}
+                {done
+                  ? L("Approved", "Validé")
+                  : L("Waiting for approval", "En attente de validation")}
               </p>
               <p className="font-heading text-[26px] font-bold leading-tight text-ink">
-                {done ? "Today" : "6 days"}
+                {done ? L("Today", "Aujourd’hui") : L("6 days", "6 jours")}
               </p>
             </div>
 
@@ -219,8 +257,10 @@ export function Problem() {
                   <Photo shot="atelier-portrait" sizes="44px" alt="" />
                 </span>
                 <div className="min-w-0 flex-1 leading-tight">
-                  <p className="text-[15px] font-semibold text-ink">Summer Campaign</p>
-                  <p className="text-[12px] text-slate">8 posts</p>
+                  <p className="text-[15px] font-semibold text-ink">
+                    {L("Summer Campaign", "Campagne d’été")}
+                  </p>
+                  <p className="text-[12px] text-slate">{L("8 posts", "8 publications")}</p>
                 </div>
                 <span
                   className={cn(
@@ -228,7 +268,7 @@ export function Problem() {
                     done ? "bg-success-soft text-success-ink" : "bg-pending-soft text-pending-ink",
                   )}
                 >
-                  {done ? "Approved" : "In review"}
+                  {done ? L("Approved", "Validé") : L("In review", "En validation")}
                 </span>
               </div>
               <div className="mt-4 flex items-center gap-3">

@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useL } from "@/lib/i18n";
 
 export type DropdownOption = {
   value: string;
@@ -20,7 +21,7 @@ export function Dropdown({
   value,
   onChange,
   options,
-  placeholder = "Select…",
+  placeholder,
   variant = "pill",
   align = "left",
   className,
@@ -37,6 +38,8 @@ export function Dropdown({
   className?: string;
   searchable?: boolean;
 }) {
+  const L = useL();
+  placeholder ??= L("Select…", "Choisir…");
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
@@ -58,7 +61,12 @@ export function Dropdown({
   useEffect(() => {
     if (!open) return;
     setQ("");
-    setActive(Math.max(0, options.findIndex((o) => o.value === value)));
+    setActive(
+      Math.max(
+        0,
+        options.findIndex((o) => o.value === value),
+      ),
+    );
     const close = (e: MouseEvent) => {
       if (!root.current?.contains(e.target as Node)) setOpen(false);
     };
@@ -155,8 +163,8 @@ export function Dropdown({
                   setActive(0);
                 }}
                 onKeyDown={onListKey}
-                placeholder="Search"
-                aria-label={`Search ${label}`}
+                placeholder={L("Search", "Rechercher")}
+                aria-label={L(`Search ${label}`, `Rechercher : ${label}`)}
                 aria-controls={`${id}-list`}
                 className="tw-bare h-11 min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-slate"
               />
@@ -173,7 +181,9 @@ export function Dropdown({
             className="max-h-[300px] overflow-y-auto p-1.5"
           >
             {shown.length === 0 && (
-              <li className="px-3 py-6 text-center text-[13px] text-slate">No match</li>
+              <li className="px-3 py-6 text-center text-[13px] text-slate">
+                {L("No match", "Aucun résultat")}
+              </li>
             )}
             {shown.map((o, i) => {
               const sel = o.value === value;
@@ -192,10 +202,14 @@ export function Dropdown({
                 >
                   {o.icon && <span className="grid shrink-0 place-items-center">{o.icon}</span>}
                   <span className="min-w-0 flex-1 leading-tight">
-                    <span className={cn("block truncate", sel ? "font-semibold text-ink" : "text-ink")}>
+                    <span
+                      className={cn("block truncate", sel ? "font-semibold text-ink" : "text-ink")}
+                    >
                       {o.label}
                     </span>
-                    {o.hint && <span className="block truncate text-[12px] text-slate">{o.hint}</span>}
+                    {o.hint && (
+                      <span className="block truncate text-[12px] text-slate">{o.hint}</span>
+                    )}
                   </span>
                   {sel && (
                     <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-coral-strong text-white">

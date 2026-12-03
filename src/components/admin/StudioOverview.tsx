@@ -19,6 +19,17 @@ import { ArtSlot } from "@/components/twino/art";
 import { TwinoMark } from "@/components/twino/logo";
 import { pillClass, PillKnob } from "@/components/twino/split-cta";
 import { cn } from "@/lib/utils";
+import { formatDistanceToNow } from "date-fns";
+import { fr as frLocale } from "date-fns/locale";
+import { useL, useLocale, type Locale } from "@/lib/i18n";
+
+/** postedAgo in the reader's language ("il y a 2 heures"). */
+function agoIn(iso: string, locale: Locale) {
+  if (locale !== "fr") return postedAgo(iso);
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return formatDistanceToNow(d, { addSuffix: true, locale: frLocale });
+}
 
 export interface CompanyStats {
   pending: number;
@@ -60,6 +71,8 @@ export function StudioOverview({
   stats: Record<string, CompanyStats>;
   onNew: () => void;
 }) {
+  const L = useL();
+  const locale = useLocale();
   const t = useMemo(() => sum(stats), [stats]);
   const decided = t.approved + t.rejected + t.pending;
   const rate = pct(t.approved, decided);
@@ -86,13 +99,17 @@ export function StudioOverview({
       {/* header */}
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="font-display text-[2rem] leading-tight">Dashboard</h1>
-          <p className="mt-1 text-[15px] text-ink-2">Hello {name}, welcome back!</p>
+          <h1 className="font-display text-[2rem] leading-tight">
+            {L("Dashboard", "Tableau de bord")}
+          </h1>
+          <p className="mt-1 text-[15px] text-ink-2">
+            {L(`Hello ${name}, welcome back!`, `Bonjour ${name}, content de vous revoir !`)}
+          </p>
         </div>
         <div className="flex gap-2">
           {[
-            { to: "/admin/calendar", label: "Calendar", icon: CalendarDays },
-            { to: "/admin/publishing", label: "Publishing", icon: Send },
+            { to: "/admin/calendar", label: L("Calendar", "Calendrier"), icon: CalendarDays },
+            { to: "/admin/publishing", label: L("Publishing", "Publication"), icon: Send },
           ].map((b) => (
             <Link
               key={b.to}
@@ -112,15 +129,22 @@ export function StudioOverview({
         <div className="relative overflow-hidden rounded-[24px] bg-gradient-to-r from-[#FFB49E] via-[#FFCDBD] to-[#FFE9E1] p-7 sm:p-8">
           <div className="relative z-10 max-w-[300px]">
             <p className="text-[1.35rem] leading-snug text-ink">
-              Every client, in
+              {L("Every client, in", "Tous vos clients,")}
               <br />
-              <span className="font-display font-bold">one review room.</span>
+              <span className="font-display font-bold">
+                {L("one review room.", "un seul espace de validation.")}
+              </span>
             </p>
             <p className="mt-2 text-sm text-ink-2">
-              Add a client, upload the posts, send the link.
+              {L(
+                "Add a client, upload the posts, send the link.",
+                "Ajoutez un client, importez les publications, envoyez le lien.",
+              )}
             </p>
             <button type="button" onClick={onNew} className={pillClass("white", "md", "mt-5")}>
-              <span className="tw-pill-label relative whitespace-nowrap">New company</span>
+              <span className="tw-pill-label relative whitespace-nowrap">
+                {L("New company", "Nouveau client")}
+              </span>
               <PillKnob tone="white" size="md" />
             </button>
           </div>
@@ -142,17 +166,31 @@ export function StudioOverview({
           <p className="mt-5 font-display text-[2.4rem] leading-none tabular-nums">
             <CountUp value={t.pending} />
           </p>
-          <p className="mt-2 text-sm text-white/90">Waiting for approval</p>
+          <p className="mt-2 text-sm text-white/90">
+            {L("Waiting for approval", "En attente de validation")}
+          </p>
         </div>
       </div>
 
       {/* charts */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <div className={cn(card, "p-6")}>
-          <p className="font-semibold text-ink">Approvals by client</p>
-          <p className="mt-0.5 text-xs text-slate">Approved, waiting and changes requested</p>
+          <p className="font-semibold text-ink">
+            {L("Approvals by client", "Validations par client")}
+          </p>
+          <p className="mt-0.5 text-xs text-slate">
+            {L(
+              "Approved, waiting and changes requested",
+              "Validé, en attente et modifications demandées",
+            )}
+          </p>
           {ranked.length === 0 ? (
-            <p className="mt-10 text-sm text-slate">No posts sent for review yet.</p>
+            <p className="mt-10 text-sm text-slate">
+              {L(
+                "No posts sent for review yet.",
+                "Aucune publication envoyée en validation pour l’instant.",
+              )}
+            </p>
           ) : (
             <ul className="mt-5 space-y-3.5">
               {ranked.map(({ c, s }) => {
@@ -185,26 +223,32 @@ export function StudioOverview({
             </ul>
           )}
           <div className="mt-5 flex gap-4 text-xs text-slate">
-            <Legend c="bg-success" l="Approved" />
-            <Legend c="bg-pending" l="Waiting" />
-            <Legend c="bg-coral" l="Changes" />
+            <Legend c="bg-success" l={L("Approved", "Validé")} />
+            <Legend c="bg-pending" l={L("Waiting", "En attente")} />
+            <Legend c="bg-coral" l={L("Changes", "Modifications")} />
           </div>
         </div>
 
         <div className={cn(card, "flex items-center gap-6 p-6")}>
           <div className="min-w-0 flex-1">
-            <p className="font-semibold text-ink">Approval rate</p>
-            <p className="mt-0.5 text-xs text-slate">All posts clients have seen</p>
+            <p className="font-semibold text-ink">{L("Approval rate", "Taux de validation")}</p>
+            <p className="mt-0.5 text-xs text-slate">
+              {L("All posts clients have seen", "Toutes les publications vues par vos clients")}
+            </p>
             <dl className="mt-6 space-y-3 text-sm">
-              <Row dot="bg-success" label="Approved" value={<CountUp value={rate} suffix="%" />} />
+              <Row
+                dot="bg-success"
+                label={L("Approved", "Validé")}
+                value={<CountUp value={rate} suffix="%" />}
+              />
               <Row
                 dot="bg-pending"
-                label="Waiting"
+                label={L("Waiting", "En attente")}
                 value={<CountUp value={pct(t.pending, decided)} suffix="%" />}
               />
               <Row
                 dot="bg-coral"
-                label="Changes"
+                label={L("Changes", "Modifications")}
                 value={<CountUp value={pct(t.rejected, decided)} suffix="%" />}
               />
             </dl>
@@ -216,15 +260,22 @@ export function StudioOverview({
       <div className="grid grid-cols-2 gap-5">
         <Mini
           icon={Upload}
-          label="Posted"
+          label={L("Posted", "Publié")}
           value={t.posted}
-          sub={t.lastPosted ? `Last ${postedAgo(t.lastPosted)}` : "Nothing posted yet"}
+          sub={
+            t.lastPosted
+              ? L(
+                  `Last ${postedAgo(t.lastPosted)}`,
+                  `Dernière publication ${agoIn(t.lastPosted, locale)}`,
+                )
+              : L("Nothing posted yet", "Rien de publié pour l’instant")
+          }
         />
         <Mini
           icon={RotateCcw}
-          label="Changes requested"
+          label={L("Changes requested", "Modifications demandées")}
           value={t.rejected}
-          sub="Waiting on your team"
+          sub={L("Waiting on your team", "À traiter par votre équipe")}
         />
       </div>
     </div>
@@ -319,6 +370,7 @@ export function StudioRail({
   query: string;
   setQuery: (q: string) => void;
 }) {
+  const L = useL();
   const [selId, setSelId] = useState<string | null>(null);
   const sel = companies.find((c) => c.id === selId) ?? companies[0];
   const s = sel ? stats[sel.id] : undefined;
@@ -332,7 +384,7 @@ export function StudioRail({
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search clients"
+          placeholder={L("Search clients", "Rechercher un client")}
           className="h-12 w-full rounded-full border border-mist bg-white pl-11 pr-4 text-sm outline-none focus:border-ink"
         />
       </label>
@@ -380,21 +432,21 @@ export function StudioRail({
           <div className="mt-6 space-y-5">
             <Metric
               icon={CircleCheck}
-              label="Approved"
+              label={L("Approved", "Validé")}
               value={s?.approved ?? 0}
               total={total}
               bar="bg-success"
             />
             <Metric
               icon={Clock}
-              label="Waiting"
+              label={L("Waiting", "En attente")}
               value={s?.pending ?? 0}
               total={total}
               bar="bg-pending"
             />
             <Metric
               icon={RotateCcw}
-              label="Changes"
+              label={L("Changes", "Modifs")}
               value={s?.rejected ?? 0}
               total={total}
               bar="bg-coral"
@@ -405,7 +457,9 @@ export function StudioRail({
             params={{ slug: sel.slug }}
             className={pillClass("blush", "sm", "mt-6 w-full")}
           >
-            <span className="tw-pill-label relative whitespace-nowrap">Open workspace</span>
+            <span className="tw-pill-label relative whitespace-nowrap">
+              {L("Open workspace", "Ouvrir l’espace")}
+            </span>
             <PillKnob tone="blush" size="sm" />
           </Link>
         </div>
@@ -416,7 +470,10 @@ export function StudioRail({
           <CountUp value={t.approved + t.pending + t.rejected + t.posted} />
         </p>
         <p className="mt-2 text-sm text-white/80">
-          Posts across {companies.length} {companies.length === 1 ? "client" : "clients"}
+          {L(
+            `Posts across ${companies.length} ${companies.length === 1 ? "client" : "clients"}`,
+            `Publications sur ${companies.length} ${companies.length === 1 ? "client" : "clients"}`,
+          )}
         </p>
         <div className="mt-5 flex h-2 overflow-hidden rounded-full bg-white/10">
           {[

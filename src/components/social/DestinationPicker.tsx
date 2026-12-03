@@ -7,6 +7,7 @@ import { Check, ChevronDown } from "lucide-react";
 import type { Platform } from "@/lib/types";
 import { listSocialDestinations, setSocialDestination } from "@/lib/social/social.functions";
 import { normalizeLinkedInAuthor } from "@/lib/publishing/platforms";
+import { useL, useLocale, type Locale } from "@/lib/i18n";
 
 const LABEL: Partial<Record<Platform, string>> = {
   facebook: "Facebook Page",
@@ -14,19 +15,37 @@ const LABEL: Partial<Record<Platform, string>> = {
   linkedin: "LinkedIn author",
 };
 
+/** French label and its gender, so the sentences around it agree. */
+const LABEL_FR: Partial<Record<Platform, { name: string; fem: boolean }>> = {
+  facebook: { name: "Page Facebook", fem: true },
+  instagram: { name: "compte Instagram", fem: false },
+  linkedin: { name: "auteur LinkedIn", fem: false },
+};
+
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 const FOCUSABLE = 'a[href], button:not([disabled]), input, [tabindex]:not([tabindex="-1"])';
 
-function emptyHint(platform: Platform): string {
+function emptyHint(platform: Platform, locale: Locale): string {
+  const fr = locale === "fr";
   if (platform === "facebook") {
+    if (fr)
+      return "Aucune Page Facebook trouvée. Lors de la connexion Facebook, choisissez « Modifier l’accès » et activez au moins une Page, puis cliquez sur Synchroniser sur ce compte.";
     return "No Facebook Pages found. During the Facebook login, choose “Edit access” and enable at least one Page, then click Sync on this account.";
   }
   if (platform === "instagram") {
+    if (fr)
+      return "Aucun compte Instagram trouvé. Pour publier sur Instagram, il faut un compte Instagram professionnel ou créateur relié à une Page Facebook que vous gérez. Reliez-en un, puis cliquez sur Synchroniser sur ce compte.";
     return "No Instagram account found. Instagram publishing needs an Instagram Business/Creator account linked to a Facebook Page you manage. Link one, then click Sync on this account.";
   }
   if (platform === "linkedin") {
+    if (fr)
+      return "Aucun auteur trouvé. Actualisez le compte, ou saisissez ci-dessous l’identifiant d’une page entreprise pour publier en son nom.";
     return "No author found. Refresh the account, or enter a company page id below to post as a company page.";
   }
-  return "This connection returned no destinations.";
+  return fr
+    ? "Cette connexion n’a renvoyé aucune destination."
+    : "This connection returned no destinations.";
 }
 
 /**
@@ -45,6 +64,8 @@ export function DestinationPicker({
   currentName: string | null;
   onChanged: () => void;
 }) {
+  const L = useL();
+  const locale = useLocale();
   const load = useServerFn(listSocialDestinations);
   const save = useServerFn(setSocialDestination);
 
@@ -63,6 +84,10 @@ export function DestinationPicker({
   const wasOpen = useRef(false);
 
   const label = LABEL[platform] ?? "Destination";
+  const fr = LABEL_FR[platform] ?? { name: "destination", fem: true };
+  const frThe = `${fr.fem ? "la" : "le"} ${fr.name}`;
+  const frCap = capitalize(fr.name);
+  const frE = fr.fem ? "e" : "";
 
   // Move focus into the dialog on open, and restore it to the trigger on close.
   useEffect(() => {
@@ -113,7 +138,12 @@ export function DestinationPicker({
       setManualEnabled(Boolean(extras.manual));
       setManualHint(extras.manualHint ?? null);
       if ((res.destinations ?? []).length === 0 && !extras.manual) {
-        toast.message(`No ${label} found for this connection.`);
+        toast.message(
+          L(
+            `No ${label} found for this connection.`,
+            `Aucun${frE} ${fr.name} trouvé${frE} pour cette connexion.`,
+          ),
+        );
       }
     } catch (err) {
       toastError(err);
@@ -126,7 +156,7 @@ export function DestinationPicker({
     setBusy(true);
     try {
       await save({ data: { accountId, destinationId: d.id, destinationName: d.name } });
-      toast.success(`${label} saved`);
+      toast.success(L(`${label} saved`, `${frCap} enregistré${frE}`));
       setOpen(false);
       onChanged();
     } catch (err) {
@@ -142,10 +172,12 @@ export function DestinationPicker({
         ref={triggerRef}
         onClick={openPicker}
         className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#F0EEEA] px-3.5 text-[13px] font-semibold text-ink transition-colors hover:bg-mist"
-        title={`Choose the ${label}`}
+        title={L(`Choose the ${label}`, `Choisir ${frThe}`)}
       >
         <span className="max-w-[10rem] truncate">
-          {currentName ? `${label}: ${currentName}` : `Select ${label}`}
+          {currentName
+            ? L(`${label}: ${currentName}`, `${frCap} : ${currentName}`)
+            : L(`Select ${label}`, `Choisir ${frThe}`)}
         </span>
         <ChevronDown className="h-3.5 w-3.5" />
       </button>
@@ -165,9 +197,9 @@ export function DestinationPicker({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-6 pb-3 pt-6">
-              <p className="text-[13px] text-slate">Choose {label}</p>
+              <p className="text-[13px] text-slate">{L(`Choose ${label}`, `Choisir ${frThe}`)}</p>
               <h3 id={titleId} className="font-display text-[1.45rem] leading-tight text-ink">
-                Publishing destination
+                {L("Publishing destination", "Destination de publication")}
               </h3>
             </div>
 
@@ -181,7 +213,7 @@ export function DestinationPicker({
               <>
                 {items.length === 0 ? (
                   <p className="mx-6 rounded-[14px] bg-canvas px-3.5 py-3 text-[13px] text-ink-2">
-                    {emptyHint(platform)}
+                    {emptyHint(platform, locale)}
                   </p>
                 ) : (
                   <ul className="space-y-2 px-6">
@@ -217,14 +249,14 @@ export function DestinationPicker({
                       htmlFor="manual-destination"
                       className="text-[13px] font-semibold text-ink"
                     >
-                      Or enter it manually
+                      {L("Or enter it manually", "Ou saisissez-la à la main")}
                     </label>
                     <div className="mt-2 flex gap-2">
                       <input
                         id="manual-destination"
                         value={manual}
                         onChange={(e) => setManual(e.target.value)}
-                        placeholder="e.g. 2414183"
+                        placeholder={L("e.g. 2414183", "ex. 2414183")}
                         className="h-11 min-w-0 flex-1 rounded-[14px] border border-mist bg-[#FAFAF8] px-3.5 text-[14px] outline-none focus:border-ink focus:bg-white"
                       />
                       <button
@@ -242,13 +274,16 @@ export function DestinationPicker({
                         }
                         className={pillClass("ink", "sm", "shrink-0")}
                       >
-                        <span className="tw-pill-label relative whitespace-nowrap">Save</span>
+                        <span className="tw-pill-label relative whitespace-nowrap">
+                          {L("Save", "Enregistrer")}
+                        </span>
                         <PillKnob tone="ink" size="sm" icon={Check} />
                       </button>
                     </div>
                     {platform === "linkedin" && manual.trim() && (
                       <p className="mt-2 text-[12px] text-slate">
-                        Will save as {normalizeLinkedInAuthor(manual.trim()).urn}
+                        {L("Will save as", "Sera enregistré comme")}{" "}
+                        {normalizeLinkedInAuthor(manual.trim()).urn}
                       </p>
                     )}
                     {manualHint && <p className="mt-2 text-[12px] text-slate">{manualHint}</p>}
@@ -263,7 +298,7 @@ export function DestinationPicker({
                 disabled={busy}
                 className="inline-flex h-11 items-center rounded-full bg-[#F0EEEA] px-5 text-[14px] font-semibold text-ink transition-colors hover:bg-mist disabled:opacity-50"
               >
-                Cancel
+                {L("Cancel", "Annuler")}
               </button>
             </div>
           </div>

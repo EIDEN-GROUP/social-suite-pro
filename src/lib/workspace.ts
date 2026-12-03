@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
+import type { Locale } from "@/lib/i18n";
 
 /**
  * The signed-in user's workspace (agency), its plan and usage. Loaded once by
@@ -174,19 +175,82 @@ export function planError(err: unknown): { code: PlanCode; message: string } | n
   return null;
 }
 
-/** Strips internal codes from an error message for display. */
-export function friendlyError(err: unknown): string {
+/** French wording for the plan/limit messages raised by the database and server. */
+const FR_PLAN_MESSAGES: [RegExp, (m: RegExpMatchArray) => string][] = [
+  [
+    /^your plan includes (\d+) client room/i,
+    (m) =>
+      `Votre abonnement inclut ${m[1]} ${m[1] === "1" ? "espace client" : "espaces clients"}. Archivez un client ou changez d’abonnement pour en ajouter un.`,
+  ],
+  [
+    /^your plan includes (\d+) team seat/i,
+    (m) =>
+      `Votre abonnement inclut ${m[1]} ${m[1] === "1" ? "place" : "places"} dans l’équipe. Passez à Studio pour une équipe illimitée.`,
+  ],
+  [
+    /^the Free plan includes (\d+) posts a month/i,
+    (m) =>
+      `L’abonnement Free inclut ${m[1]} publications par mois. Changez d’abonnement pour publier sans limite.`,
+  ],
+  [
+    /^scheduling and publishing start on the Solo plan/i,
+    () => "La programmation et la publication commencent avec l’abonnement Solo.",
+  ],
+  [
+    /^analytics start on the Solo plan/i,
+    () => "Les statistiques commencent avec l’abonnement Solo.",
+  ],
+  [
+    /^two-step approval starts on the Studio plan/i,
+    () => "La validation en deux étapes commence avec l’abonnement Studio.",
+  ],
+  [
+    /^the monthly client report starts on the Studio plan/i,
+    () => "Le rapport client mensuel commence avec l’abonnement Studio.",
+  ],
+  [
+    /^your logo on review links is part of the Agency plan/i,
+    () => "Votre logo sur les liens de validation fait partie de l’abonnement Agency.",
+  ],
+  [
+    /^this client room is paused/i,
+    () =>
+      "Cet espace client est en pause. Archivez un autre client ou changez d’abonnement pour le rouvrir.",
+  ],
+  [
+    /^this workspace is read-only until the account is settled/i,
+    () => "Cet espace de travail est en lecture seule jusqu’au règlement du compte.",
+  ],
+  [
+    /^a workspace needs at least one owner/i,
+    () => "Un espace de travail doit garder au moins un propriétaire.",
+  ],
+];
+
+/** Strips internal codes from an error message for display (in French when asked). */
+export function friendlyError(err: unknown, locale: Locale = "en"): string {
   const p = planError(err);
-  if (p) return p.message;
+  if (p) {
+    if (locale === "fr") {
+      for (const [re, fr] of FR_PLAN_MESSAGES) {
+        const m = p.message.match(re);
+        if (m) return fr(m);
+      }
+    }
+    return p.message;
+  }
   return err instanceof Error ? err.message : String((err as { message?: string })?.message ?? err);
 }
 
-export const formatBytes = (n: number) =>
-  n < 1024 ** 2
-    ? `${Math.round(n / 1024)} KB`
+export const formatBytes = (n: number, locale: Locale = "en") => {
+  const fr = locale === "fr";
+  return n < 1024 ** 2
+    ? `${Math.round(n / 1024)} ${fr ? "Ko" : "KB"}`
     : n < 1024 ** 3
-      ? `${(n / 1024 ** 2).toFixed(1)} MB`
-      : `${Number((n / 1024 ** 3).toFixed(2))} GB`;
+      ? `${fr ? (n / 1024 ** 2).toFixed(1).replace(".", ",") : (n / 1024 ** 2).toFixed(1)} ${fr ? "Mo" : "MB"}`
+      : `${fr ? String(Number((n / 1024 ** 3).toFixed(2))).replace(".", ",") : Number((n / 1024 ** 3).toFixed(2))} ${fr ? "Go" : "GB"}`;
+};
 
+/** Amount in dirhams with a space between thousands: 1 290 MAD. */
 export const mad = (n: number) =>
-  `${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ")} MAD`;
+  `${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0")}\u00a0MAD`;

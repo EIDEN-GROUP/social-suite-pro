@@ -1,6 +1,7 @@
 import { CalendarClock, Check, ImagePlus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Container, Photo, PlatformIcon } from "./shared";
+import { useL } from "@/lib/i18n";
 
 /* Card with a raised tab and curved inside corners (the "folder tab" shape). */
 function TabCard({
@@ -44,6 +45,7 @@ function TabCard({
 }
 
 export function How() {
+  const L = useL();
   return (
     <section id="how" aria-labelledby="how-title" className="py-20 sm:py-28">
       <Container>
@@ -54,11 +56,14 @@ export function How() {
             className="text-[2.6rem] font-bold leading-[0.98] tracking-[-0.045em] text-ink sm:text-[3.5rem] lg:text-[4.25rem]"
           >
             <span className="ln">
-              <span>How it works</span>
+              <span>{L("How it works", "Comment ça marche")}</span>
             </span>
           </h2>
           <p className="max-w-[300px] text-[17px] leading-relaxed text-ink-2 lg:pb-3 lg:text-right">
-            From upload to approval, in three simple steps.
+            {L(
+              "From upload to approval, in three simple steps.",
+              "De l’import à la validation, en trois étapes simples.",
+            )}
           </p>
         </div>
 
@@ -66,14 +71,18 @@ export function How() {
           <TabCard
             n="01"
             tint="#FFF0EB"
-            title="Drop it"
-            text="Upload posts, captions and campaigns."
+            title={L("Drop it", "Déposez")}
+            text={L(
+              "Upload posts, captions and campaigns.",
+              "Importez publications, légendes et campagnes.",
+            )}
             delay={0}
           >
             {/* photos dropping into the campaign */}
             <div className="relative h-[150px] w-full">
               <div className="absolute inset-x-0 bottom-0 flex h-[92px] items-center justify-center gap-2 rounded-[18px] border-2 border-dashed border-coral/40 bg-white/60 text-[13px] font-medium text-coral-text">
-                <ImagePlus className="h-4 w-4" aria-hidden /> Winter campaign
+                <ImagePlus className="h-4 w-4" aria-hidden />{" "}
+                {L("Winter campaign", "Campagne d’hiver")}
               </div>
               {(["atelier-portrait", "atelier-window", "atelier-rail"] as const).map((s, i) => (
                 <span
@@ -94,8 +103,11 @@ export function How() {
           <TabCard
             n="02"
             tint="#EAF0FC"
-            title="Show it"
-            text="Clients see exactly how it will appear."
+            title={L("Show it", "Montrez")}
+            text={L(
+              "Clients see exactly how it will appear.",
+              "Vos clients voient le rendu exact, tel qu’il sera en ligne.",
+            )}
             delay={120}
           >
             {/* the client's phone view */}
@@ -122,21 +134,23 @@ export function How() {
           <TabCard
             n="03"
             tint="#E6F6EE"
-            title="Ship it"
-            text="One click. Approved. Done."
+            title={L("Ship it", "Publiez")}
+            text={L("One click. Approved. Done.", "Un clic. Validé. C’est parti.")}
             delay={240}
           >
             {/* approved, then scheduled */}
             <div className="w-full space-y-2">
               <div className="flex items-center justify-between rounded-[14px] bg-white px-4 py-3 shadow-[var(--shadow-card)]">
-                <span className="text-[14px] font-semibold text-ink">Winter campaign</span>
+                <span className="text-[14px] font-semibold text-ink">
+                  {L("Winter campaign", "Campagne d’hiver")}
+                </span>
                 <span className="inline-flex items-center gap-1 rounded-full bg-success-ink px-2.5 py-1 text-[12px] font-semibold text-white">
                   <Check
                     className="h-3.5 w-3.5 transition-transform duration-300 group-hover:scale-125"
                     strokeWidth={3}
                     aria-hidden
                   />
-                  Approved
+                  {L("Approved", "Validé")}
                 </span>
               </div>
               <div
@@ -145,9 +159,11 @@ export function How() {
                 )}
               >
                 <span className="inline-flex items-center gap-2">
-                  <CalendarClock className="h-4 w-4" aria-hidden /> Goes live
+                  <CalendarClock className="h-4 w-4" aria-hidden /> {L("Goes live", "En ligne")}
                 </span>
-                <span className="font-mono text-[13px] text-ink">Thu 10:00</span>
+                <span className="font-mono text-[13px] text-ink">
+                  {L("Thu 10:00", "jeu. 10:00")}
+                </span>
               </div>
             </div>
           </TabCard>

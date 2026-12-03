@@ -26,7 +26,37 @@ import {
   listPublishingJobs,
   retryPublishingJob,
 } from "@/lib/publishing/publishing.functions";
-import { formatPostedAt, postedAgo } from "@/lib/posted";
+import { formatDistanceToNow } from "date-fns";
+import { fr as frDateLocale } from "date-fns/locale";
+import { intlTag, useL, useLocale, type Locale } from "@/lib/i18n";
+
+/** "Tue 6 Oct · 15:20" in English, "Programmé pour le 12 déc. à 18:00" in French. */
+function scheduledLabel(iso: string, locale: Locale): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  if (locale === "fr") {
+    const date = d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+    const time = d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    return `Programmé pour le ${date} à ${time}`;
+  }
+  const date = d.toLocaleDateString(intlTag(locale), {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
+  const time = d.toLocaleTimeString(intlTag(locale), { hour: "numeric", minute: "2-digit" });
+  return `${date} · ${time}`;
+}
+
+/** "2 hours ago" / "il y a 2 heures" */
+function postedAgo(iso: string, locale: Locale): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return formatDistanceToNow(d, {
+    addSuffix: true,
+    locale: locale === "fr" ? frDateLocale : undefined,
+  });
+}
 
 export const Route = createFileRoute("/_authenticated/admin/publishing/")({
   validateSearch: (search: Record<string, unknown>): { company?: string } => ({
@@ -44,35 +74,64 @@ type JobStatus =
   | "cancelled"
   | "requires_attention";
 
-const TABS: { id: "" | JobStatus; label: string; match?: JobStatus[] }[] = [
-  { id: "", label: "All" },
-  { id: "ready", label: "Ready to Publish", match: ["ready"] },
-  { id: "scheduled", label: "Scheduled", match: ["scheduled"] },
-  { id: "processing", label: "Processing", match: ["processing"] },
-  { id: "published", label: "Published", match: ["published"] },
-  { id: "failed", label: "Failed", match: ["failed", "requires_attention"] },
-  { id: "cancelled", label: "Cancelled", match: ["cancelled"] },
+const TABS: { id: "" | JobStatus; label: string; fr: string; match?: JobStatus[] }[] = [
+  { id: "", label: "All", fr: "Tout" },
+  { id: "ready", label: "Ready to Publish", fr: "Prêt à publier", match: ["ready"] },
+  { id: "scheduled", label: "Scheduled", fr: "Programmé", match: ["scheduled"] },
+  { id: "processing", label: "Processing", fr: "En cours", match: ["processing"] },
+  { id: "published", label: "Published", fr: "Publié", match: ["published"] },
+  { id: "failed", label: "Failed", fr: "Échec", match: ["failed", "requires_attention"] },
+  { id: "cancelled", label: "Cancelled", fr: "Annulé", match: ["cancelled"] },
 ];
 
-const JOB_STATUS_META: Record<JobStatus, { label: string; cls: string; dot: string }> = {
-  ready: { label: "Ready", cls: "bg-pending-soft text-pending-ink", dot: "bg-pending" },
-  scheduled: { label: "Scheduled", cls: "bg-[#EAF0FC] text-[#2349A3]", dot: "bg-[#2349A3]" },
-  processing: {
-    label: "Processing",
-    cls: "bg-coral-soft text-coral-text",
-    dot: "bg-coral animate-pulse",
-  },
-  published: { label: "Published", cls: "bg-success-soft text-success-ink", dot: "bg-success" },
-  failed: { label: "Failed", cls: "bg-danger-soft text-danger-ink", dot: "bg-danger-ink" },
-  requires_attention: {
-    label: "Needs attention",
-    cls: "bg-danger-soft text-danger-ink",
-    dot: "bg-danger-ink",
-  },
-  cancelled: { label: "Cancelled", cls: "bg-[#F0EEEA] text-ink-2", dot: "bg-slate" },
-};
+const JOB_STATUS_META: Record<JobStatus, { label: string; fr: string; cls: string; dot: string }> =
+  {
+    ready: {
+      label: "Ready",
+      fr: "Prêt",
+      cls: "bg-pending-soft text-pending-ink",
+      dot: "bg-pending",
+    },
+    scheduled: {
+      label: "Scheduled",
+      fr: "Programmé",
+      cls: "bg-[#EAF0FC] text-[#2349A3]",
+      dot: "bg-[#2349A3]",
+    },
+    processing: {
+      label: "Processing",
+      fr: "En cours",
+      cls: "bg-coral-soft text-coral-text",
+      dot: "bg-coral animate-pulse",
+    },
+    published: {
+      label: "Published",
+      fr: "Publié",
+      cls: "bg-success-soft text-success-ink",
+      dot: "bg-success",
+    },
+    failed: {
+      label: "Failed",
+      fr: "Échec de publication",
+      cls: "bg-danger-soft text-danger-ink",
+      dot: "bg-danger-ink",
+    },
+    requires_attention: {
+      label: "Needs attention",
+      fr: "Action requise",
+      cls: "bg-danger-soft text-danger-ink",
+      dot: "bg-danger-ink",
+    },
+    cancelled: {
+      label: "Cancelled",
+      fr: "Annulé",
+      cls: "bg-[#F0EEEA] text-ink-2",
+      dot: "bg-slate",
+    },
+  };
 
 function JobStatusBadge({ status }: { status: JobStatus }) {
+  const L = useL();
   const meta = JOB_STATUS_META[status] ?? JOB_STATUS_META.failed;
   return (
     <span
@@ -82,7 +141,7 @@ function JobStatusBadge({ status }: { status: JobStatus }) {
       )}
     >
       <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full", meta.dot)} />
-      {meta.label}
+      {L(meta.label, meta.fr)}
     </span>
   );
 }
@@ -115,6 +174,8 @@ type JobRow = {
 };
 
 function PublishingCenter() {
+  const L = useL();
+  const locale = useLocale();
   const search = Route.useSearch();
   const load = useServerFn(listPublishingJobs);
   const cancel = useServerFn(cancelPublishingJob);
@@ -182,12 +243,13 @@ function PublishingCenter() {
   }, [jobs, tab, platformFilter, companyFilter, companies, search.company]);
 
   async function onCancel(id: string) {
-    if (!confirm("Cancel this scheduled post?")) return;
+    if (!confirm(L("Cancel this scheduled post?", "Annuler cette publication programmée ?")))
+      return;
     setBusyId(id);
-    const tid = publishingToast("Cancelling…");
+    const tid = publishingToast(L("Cancelling…", "Annulation…"));
     try {
       await cancel({ data: { id } });
-      publishingDone(tid, "Cancelled");
+      publishingDone(tid, L("Cancelled", "Annulée"));
       await reload();
     } catch (err) {
       publishingError(tid, (err as Error).message);
@@ -198,11 +260,12 @@ function PublishingCenter() {
 
   async function onRetry(id: string) {
     setBusyId(id);
-    const tid = publishingToast("Publishing…");
+    const tid = publishingToast(L("Publishing…", "Publication en cours…"));
     try {
       const res = await retry({ data: { id } });
-      if (res.status === "published") publishingSuccess(tid);
-      else publishingWarning(tid, res.error ?? `Status: ${res.status}`);
+      if (res.status === "published") publishingSuccess(tid, L("Published", "Publié"));
+      else
+        publishingWarning(tid, res.error ?? L(`Status: ${res.status}`, `Statut : ${res.status}`));
       await reload();
     } catch (err) {
       publishingError(tid, (err as Error).message);
@@ -220,26 +283,30 @@ function PublishingCenter() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="font-display text-[2rem] leading-tight tracking-[-0.03em] text-ink">
-              Publishing
+              {L("Publishing", "Publication")}
             </h1>
             <p className="mt-1 text-[14px] text-slate">
               {search.company ? (
                 <>
-                  Jobs for <span className="font-medium text-ink">{search.company}</span>
+                  {L("Jobs for", "Publications de")}{" "}
+                  <span className="font-medium text-ink">{search.company}</span>
                 </>
               ) : (
-                "Everything approved, scheduled and sent, in one place."
+                L(
+                  "Everything approved, scheduled and sent, in one place.",
+                  "Tout ce qui est validé, programmé et envoyé, au même endroit.",
+                )
               )}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {!search.company && (
               <Dropdown
-                label="Client"
+                label={L("Client", "Client")}
                 value={companyFilter}
                 onChange={setCompanyFilter}
                 options={[
-                  { value: "", label: "All clients" },
+                  { value: "", label: L("All clients", "Tous les clients") },
                   ...companies.map((c) => ({
                     value: c.id,
                     label: c.name,
@@ -254,12 +321,12 @@ function PublishingCenter() {
               />
             )}
             <Dropdown
-              label="Platform"
+              label={L("Platform", "Plateforme")}
               value={platformFilter}
               onChange={setPlatformFilter}
               align="right"
               options={[
-                { value: "", label: "All platforms" },
+                { value: "", label: L("All platforms", "Toutes les plateformes") },
                 ...PLATFORMS.map((p) => ({
                   value: p.id,
                   label: p.label,
@@ -272,7 +339,7 @@ function PublishingCenter() {
 
         <div
           role="group"
-          aria-label="Status"
+          aria-label={L("Status", "Statut")}
           className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 [scrollbar-width:none]"
         >
           <div className="inline-flex shrink-0 gap-1 rounded-full bg-[#EDEBE6] p-1">
@@ -291,7 +358,7 @@ function PublishingCenter() {
                       : "text-ink-2 hover:text-ink",
                   )}
                 >
-                  {t.label}
+                  {L(t.label, t.fr)}
                   {!loading && n > 0 && (
                     <span
                       className={cn(
@@ -317,15 +384,24 @@ function PublishingCenter() {
         ) : visible.length === 0 ? (
           <EmptyState
             icon={Send}
-            title={tab ? "Nothing in this list." : "Nothing here yet."}
+            title={
+              tab
+                ? L("Nothing in this list.", "Rien dans cette liste.")
+                : L("Nothing here yet.", "Rien pour l’instant.")
+            }
             action={
               <Link to="/admin/clients" className={pillClass("ink", "md", "")}>
-                <span className="tw-pill-label relative whitespace-nowrap">Open a client</span>
+                <span className="tw-pill-label relative whitespace-nowrap">
+                  {L("Open a client", "Ouvrir un client")}
+                </span>
                 <PillKnob tone="ink" size="md" />
               </Link>
             }
           >
-            Publishing jobs appear once you publish or schedule an approved post.
+            {L(
+              "Publishing jobs appear once you publish or schedule an approved post.",
+              "Les publications apparaissent ici dès que vous publiez ou programmez un contenu validé.",
+            )}
           </EmptyState>
         ) : (
           <ul className="tw-stagger-kids space-y-3">
@@ -348,7 +424,7 @@ function PublishingCenter() {
                 <div className="min-w-0 flex-1 leading-tight">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="truncate text-[15px] font-semibold text-ink">
-                      {j.company?.name ?? "Unknown client"}
+                      {j.company?.name ?? L("Unknown client", "Client inconnu")}
                     </span>
                     <JobStatusBadge status={j.status} />
                   </div>
@@ -356,17 +432,17 @@ function PublishingCenter() {
                     <span>
                       {j.account
                         ? `${j.account.display_name}${j.account.username ? ` @${j.account.username}` : ""}`
-                        : "No account"}
+                        : L("No account", "Aucun compte")}
                     </span>
                     {j.scheduled_for && j.status === "scheduled" && (
                       <span className="inline-flex items-center gap-1 text-[#2349A3]">
-                        <Clock className="h-3 w-3" /> {formatPostedAt(j.scheduled_for)}
+                        <Clock className="h-3 w-3" /> {scheduledLabel(j.scheduled_for, locale)}
                       </span>
                     )}
                     {j.status === "published" && j.published?.published_at && (
                       <span className="inline-flex items-center gap-1 text-success-ink">
                         <Check className="h-3 w-3" strokeWidth={3} />{" "}
-                        {postedAgo(j.published.published_at)}
+                        {postedAgo(j.published.published_at, locale)}
                       </span>
                     )}
                   </p>
@@ -387,7 +463,7 @@ function PublishingCenter() {
                       rel="noopener noreferrer"
                       className={cn(SOFT, "bg-success-soft text-success-ink hover:bg-[#d4efe1]")}
                     >
-                      <ExternalLink className="h-4 w-4" /> View post
+                      <ExternalLink className="h-4 w-4" /> {L("View post", "Voir")}
                     </a>
                   )}
                   {(j.status === "failed" || j.status === "requires_attention") && (
@@ -397,7 +473,7 @@ function PublishingCenter() {
                       className={cn(SOFT, "bg-coral-strong text-white hover:bg-coral-hover")}
                     >
                       <RotateCw className={cn("h-4 w-4", busyId === j.id && "animate-spin")} />{" "}
-                      Retry
+                      {L("Retry", "Réessayer")}
                     </button>
                   )}
                   {j.status === "scheduled" && (
@@ -406,14 +482,14 @@ function PublishingCenter() {
                       disabled={busyId === j.id}
                       className={cn(SOFT, "hover:bg-danger-soft hover:text-danger-ink")}
                     >
-                      <XCircle className="h-4 w-4" /> Cancel
+                      <XCircle className="h-4 w-4" /> {L("Cancel", "Annuler")}
                     </button>
                   )}
                   <Link
                     to="/admin/publishing/$id"
                     params={{ id: j.id }}
-                    aria-label="Details"
-                    title="Details"
+                    aria-label={L("Details", "Détails")}
+                    title={L("Details", "Détails")}
                     className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-canvas text-ink-2 transition-[background-color,color,transform] hover:translate-x-0.5 hover:bg-ink hover:text-white"
                   >
                     <ChevronRight className="h-4 w-4" />

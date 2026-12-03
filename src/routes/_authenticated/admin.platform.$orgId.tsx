@@ -9,6 +9,7 @@ import { Dropdown } from "@/components/admin/Dropdown";
 import { pillClass, PillKnob } from "@/components/twino/split-cta";
 import { formatBytes, friendlyError, mad, useWorkspace } from "@/lib/workspace";
 import { STATUS_TONE } from "@/lib/plans";
+import { intlTag, useL, useLocale } from "@/lib/i18n";
 import {
   platformCreateInvoice,
   platformOrg,
@@ -29,8 +30,39 @@ const PLANS = ["free", "solo", "studio", "agency", "network"];
 const STATUSES = ["trialing", "active", "past_due", "locked", "canceled"];
 const day = (iso: string | null) => (iso ? iso.slice(0, 10) : "");
 
+type LFn = ReturnType<typeof useL>;
+
+/** Status shown to people; the database value stays as it is. */
+function statusLabel(s: string, L: LFn) {
+  const map: Record<string, string> = {
+    trialing: L("trialing", "en essai"),
+    active: L("active", "actif"),
+    past_due: L("past due", "impayé"),
+    locked: L("locked", "verrouillé"),
+    canceled: L("canceled", "résilié"),
+  };
+  return map[s] ?? s.replace("_", " ");
+}
+
+const METHODS = ["transfer", "cash", "wafacash", "cheque", "card", "other"];
+
+function methodLabel(m: string, L: LFn) {
+  const map: Record<string, string> = {
+    transfer: L("Bank transfer", "Virement bancaire"),
+    cash: L("Cash", "Espèces"),
+    wafacash: "Wafacash",
+    cheque: L("Cheque", "Chèque"),
+    card: L("Card", "Carte"),
+    other: L("Other", "Autre"),
+  };
+  return map[m] ?? m;
+}
+
 function OrgPage() {
   const { orgId } = Route.useParams();
+  const L = useL();
+  const locale = useLocale();
+  const date = (iso: string) => new Date(iso).toLocaleDateString(intlTag(locale));
   const ws = useWorkspace();
   const fetchOrg = useServerFn(platformOrg);
   const update = useServerFn(platformUpdateOrg);
@@ -43,9 +75,9 @@ function OrgPage() {
     try {
       setD(await fetchOrg({ data: { id: orgId } }));
     } catch (e) {
-      toast.error(friendlyError(e));
+      toast.error(friendlyError(e, locale));
     }
-  }, [fetchOrg, orgId]);
+  }, [fetchOrg, orgId, locale]);
   useEffect(() => {
     void load();
   }, [load]);
@@ -56,14 +88,16 @@ function OrgPage() {
       toast.success(msg);
       await load();
     } catch (e) {
-      toast.error(friendlyError(e));
+      toast.error(friendlyError(e, locale));
     }
   }
 
   if (!d) {
     return (
       <main className="studio-page min-h-screen">
-        <p className="studio-body mx-auto pt-10 text-sm text-slate">Loading…</p>
+        <p className="studio-body mx-auto pt-10 text-sm text-slate">
+          {L("Loading…", "Chargement…")}
+        </p>
       </main>
     );
   }
@@ -80,7 +114,7 @@ function OrgPage() {
           to="/admin/platform"
           className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink-2 hover:text-ink"
         >
-          <ArrowLeft className="h-4 w-4" /> All workspaces
+          <ArrowLeft className="h-4 w-4" /> {L("All workspaces", "Tous les espaces")}
         </Link>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -94,32 +128,37 @@ function OrgPage() {
                   STATUS_TONE[org.status],
                 )}
               >
-                {org.status.replace("_", " ")}
+                {statusLabel(org.status, L)}
               </span>
-              Created {new Date(org.created_at).toLocaleDateString()}
+              {L("Created", "Créé le")} {date(org.created_at)}
               {org.phone && ` · ${org.phone}`}
-              {org.internal && " · internal workspace"}
+              {org.internal && L(" · internal workspace", " · espace interne")}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
             {org.status === "locked" ? (
               <button
-                onClick={() => patch({ status: "active" }, "Workspace unlocked.")}
+                onClick={() =>
+                  patch({ status: "active" }, L("Workspace unlocked.", "Espace déverrouillé."))
+                }
                 className={cn(M_SOFT, "h-11")}
               >
-                <Unlock className="h-4 w-4" /> Unlock
+                <Unlock className="h-4 w-4" /> {L("Unlock", "Déverrouiller")}
               </button>
             ) : (
               <button
                 onClick={() =>
                   window.confirm(
-                    `Lock ${org.name}? The team can read but not change anything, and review links pause.`,
-                  ) && patch({ status: "locked" }, "Workspace locked.")
+                    L(
+                      `Lock ${org.name}? The team can read but not change anything, and review links pause.`,
+                      `Verrouiller ${org.name} ? L’équipe pourra consulter sans rien modifier, et les liens de validation seront en pause.`,
+                    ),
+                  ) && patch({ status: "locked" }, L("Workspace locked.", "Espace verrouillé."))
                 }
                 className={cn(M_SOFT, "h-11")}
                 disabled={org.internal}
               >
-                <Lock className="h-4 w-4" /> Lock
+                <Lock className="h-4 w-4" /> {L("Lock", "Verrouiller")}
               </button>
             )}
             <button
@@ -127,7 +166,7 @@ function OrgPage() {
               className={pillClass("coral", "md")}
               disabled={org.internal}
             >
-              <span className="tw-pill-label relative">New invoice</span>
+              <span className="tw-pill-label relative">{L("New invoice", "Nouvelle facture")}</span>
               <PillKnob tone="coral" size="md" icon={FilePlus2} />
             </button>
           </div>
@@ -136,15 +175,19 @@ function OrgPage() {
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           {/* Subscription */}
           <section className="space-y-4 rounded-[24px] bg-white p-6 shadow-[var(--shadow-card)]">
-            <h2 className="font-display text-[1.35rem] text-ink">Subscription</h2>
+            <h2 className="font-display text-[1.35rem] text-ink">
+              {L("Subscription", "Abonnement")}
+            </h2>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <span className={M_LABEL}>Plan</span>
+                <span className={M_LABEL}>{L("Plan", "Abonnement")}</span>
                 <Dropdown
                   variant="field"
-                  label="Plan"
+                  label={L("Plan", "Abonnement")}
                   value={org.plan_code}
-                  onChange={(v) => patch({ plan_code: v as never }, "Plan updated.")}
+                  onChange={(v) =>
+                    patch({ plan_code: v as never }, L("Plan updated.", "Abonnement mis à jour."))
+                  }
                   options={PLANS.map((p) => ({
                     value: p,
                     label: plans.find((x) => x.code === p)?.name ?? p,
@@ -155,82 +198,105 @@ function OrgPage() {
                 />
               </div>
               <div>
-                <span className={M_LABEL}>Status</span>
+                <span className={M_LABEL}>{L("Status", "Statut")}</span>
                 <Dropdown
                   variant="field"
-                  label="Status"
+                  label={L("Status", "Statut")}
                   value={org.status}
-                  onChange={(v) => patch({ status: v as never }, "Status updated.")}
-                  options={STATUSES.map((s) => ({ value: s, label: s.replace("_", " ") }))}
+                  onChange={(v) =>
+                    patch({ status: v as never }, L("Status updated.", "Statut mis à jour."))
+                  }
+                  options={STATUSES.map((s) => ({ value: s, label: statusLabel(s, L) }))}
                 />
               </div>
               <div>
-                <span className={M_LABEL}>Billing</span>
+                <span className={M_LABEL}>{L("Billing", "Facturation")}</span>
                 <Dropdown
                   variant="field"
-                  label="Billing period"
+                  label={L("Billing period", "Période de facturation")}
                   value={org.billing_cycle}
-                  onChange={(v) => patch({ billing_cycle: v as never }, "Billing period updated.")}
+                  onChange={(v) =>
+                    patch(
+                      { billing_cycle: v as never },
+                      L("Billing period updated.", "Période de facturation mise à jour."),
+                    )
+                  }
                   options={[
-                    { value: "monthly", label: "Monthly" },
-                    { value: "yearly", label: "Yearly" },
+                    { value: "monthly", label: L("Monthly", "Mensuel") },
+                    { value: "yearly", label: L("Yearly", "Annuel") },
                   ]}
                 />
               </div>
               <DateField
-                label="Trial ends"
+                label={L("Trial ends", "Fin de l’essai")}
                 value={day(org.trial_ends_at)}
                 onSave={(v) =>
                   patch(
                     { trial_ends_at: v ? new Date(v + "T23:59:00Z").toISOString() : null },
-                    "Trial date saved.",
+                    L("Trial date saved.", "Date de fin d’essai enregistrée."),
                   )
                 }
               />
               <DateField
-                label="Paid until"
+                label={L("Paid until", "Payé jusqu’au")}
                 value={day(org.current_period_end)}
                 onSave={(v) =>
                   patch(
                     { current_period_end: v ? new Date(v + "T23:59:00Z").toISOString() : null },
-                    "Period saved.",
+                    L("Period saved.", "Période enregistrée."),
                   )
                 }
               />
               <NumberField
-                label="Extra rooms"
+                label={L("Extra rooms", "Espaces clients en plus")}
                 value={org.extra_rooms}
-                onSave={(v) => patch({ extra_rooms: v }, "Extra rooms saved.")}
+                onSave={(v) =>
+                  patch(
+                    { extra_rooms: v },
+                    L("Extra rooms saved.", "Espaces clients en plus enregistrés."),
+                  )
+                }
               />
               <NumberField
-                label="X accounts (add-on)"
+                label={L("X accounts (add-on)", "Comptes X (option)")}
                 value={org.x_accounts}
-                onSave={(v) => patch({ x_accounts: v }, "X add-on saved.")}
+                onSave={(v) =>
+                  patch({ x_accounts: v }, L("X add-on saved.", "Option X enregistrée."))
+                }
               />
               <label className="flex items-center gap-3 self-end rounded-[14px] bg-canvas px-3.5 py-3">
                 <input
                   type="checkbox"
                   checked={org.founding}
-                  onChange={(e) => patch({ founding: e.target.checked }, "Saved.")}
+                  onChange={(e) =>
+                    patch({ founding: e.target.checked }, L("Saved.", "Enregistré."))
+                  }
                   className="h-4 w-4 accent-[var(--tw-coral)]"
                 />
-                <span className="text-[13px] font-medium text-ink">Founding agency</span>
+                <span className="text-[13px] font-medium text-ink">
+                  {L("Founding agency", "Agence fondatrice")}
+                </span>
               </label>
             </div>
             <p className="text-[12px] text-slate">
-              Activating a paid plan: set Plan, Status = active and Paid until. A trial that ends
-              without payment falls back to Free automatically.
+              {L(
+                "Activating a paid plan: set Plan, Status = active and Paid until. A trial that ends without payment falls back to Free automatically.",
+                "Pour activer un abonnement payant : choisissez l’abonnement, le statut « actif » et la date « Payé jusqu’au ». Un essai qui se termine sans paiement repasse automatiquement en Free.",
+              )}
             </p>
           </section>
 
           {/* Usage */}
           <section className="rounded-[24px] bg-white p-6 shadow-[var(--shadow-card)]">
-            <h2 className="font-display text-[1.35rem] text-ink">Usage</h2>
+            <h2 className="font-display text-[1.35rem] text-ink">{L("Usage", "Utilisation")}</h2>
             <dl className="mt-4 grid grid-cols-3 gap-3">
               {[
-                ["Client rooms", d.clients.filter((c) => !c.archived_at).length],
-                ["Team", d.members.length],
-                ["Storage", formatBytes(d.storage_bytes)],
+                [
+                  L("Client rooms", "Espaces clients"),
+                  d.clients.filter((c) => !c.archived_at).length,
+                ],
+                [L("Team", "Équipe"), d.members.length],
+                [L("Storage", "Stockage"), formatBytes(d.storage_bytes, locale)],
               ].map(([l, v]) => (
                 <div key={l as string} className="rounded-[16px] bg-canvas p-3">
                   <dt className="text-[12px] text-slate">{l}</dt>
@@ -239,7 +305,7 @@ function OrgPage() {
               ))}
             </dl>
             <h3 className="mt-5 text-[12px] font-semibold uppercase tracking-[0.08em] text-slate">
-              Team
+              {L("Team", "Équipe")}
             </h3>
             <ul className="mt-2 divide-y divide-mist text-[13px]">
               {d.members.map((m) => (
@@ -253,17 +319,25 @@ function OrgPage() {
                       {m.email}
                     </a>
                   </span>
-                  <span className="shrink-0 capitalize text-slate">{m.role}</span>
+                  <span className="shrink-0 capitalize text-slate">
+                    {m.role === "owner"
+                      ? L("owner", "propriétaire")
+                      : m.role === "member"
+                        ? L("member", "membre")
+                        : m.role}
+                  </span>
                 </li>
               ))}
             </ul>
             <h3 className="mt-5 text-[12px] font-semibold uppercase tracking-[0.08em] text-slate">
-              Clients
+              {L("Clients", "Clients")}
             </h3>
             <p className="mt-2 text-[13px] text-ink-2">
               {d.clients.length
-                ? d.clients.map((c) => c.name + (c.archived_at ? " (archived)" : "")).join(", ")
-                : "No clients yet."}
+                ? d.clients
+                    .map((c) => c.name + (c.archived_at ? L(" (archived)", " (archivé)") : ""))
+                    .join(", ")
+                : L("No clients yet.", "Pas encore de client.")}
             </p>
           </section>
         </div>
@@ -272,24 +346,26 @@ function OrgPage() {
         <section className="rounded-[24px] bg-white p-6 shadow-[var(--shadow-card)]">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="flex items-center gap-2 font-display text-[1.35rem] text-ink">
-              <Receipt className="h-5 w-5" /> Invoices
+              <Receipt className="h-5 w-5" /> {L("Invoices", "Factures")}
             </h2>
             <div className="flex items-center gap-3">
               {balance > 0 && (
                 <span className="text-[14px] text-ink-2">
-                  Balance due <b className="text-ink">{mad(balance)}</b>
+                  {L("Balance due", "Reste à payer")} <b className="text-ink">{mad(balance)}</b>
                 </span>
               )}
               <button
                 onClick={() => setPayFor({ invoiceId: null, amount: balance || 0 })}
                 className="inline-flex h-10 items-center gap-2 rounded-full border border-mist px-4 text-[13px] font-semibold text-ink hover:border-ink"
               >
-                <Wallet className="h-4 w-4" /> Record payment
+                <Wallet className="h-4 w-4" /> {L("Record payment", "Enregistrer un paiement")}
               </button>
             </div>
           </div>
           {d.invoices.length === 0 ? (
-            <p className="mt-4 text-[14px] text-slate">No invoices yet.</p>
+            <p className="mt-4 text-[14px] text-slate">
+              {L("No invoices yet.", "Pas encore de facture.")}
+            </p>
           ) : (
             <ul className="mt-3 divide-y divide-mist">
               {d.invoices.map((i) => {
@@ -298,8 +374,8 @@ function OrgPage() {
                   <li key={i.id} className="flex flex-wrap items-center gap-3 py-3 text-[13px]">
                     <span className="font-mono font-semibold text-ink">{i.number}</span>
                     <span className="flex-1 text-slate">
-                      {i.issued_at && new Date(i.issued_at).toLocaleDateString()}
-                      {i.due_at && ` · due ${new Date(i.due_at).toLocaleDateString()}`}
+                      {i.issued_at && date(i.issued_at)}
+                      {i.due_at && ` · ${L("due", "échéance")} ${date(i.due_at)}`}
                     </span>
                     <span className="font-mono tabular-nums">{mad(Number(i.total))}</span>
                     <span
@@ -312,14 +388,20 @@ function OrgPage() {
                             : "bg-pending-soft text-pending-ink",
                       )}
                     >
-                      {i.status === "issued" ? `${mad(left)} open` : i.status}
+                      {i.status === "issued"
+                        ? L(`${mad(left)} open`, `${mad(left)} à régler`)
+                        : i.status === "paid"
+                          ? L("paid", "payée")
+                          : i.status === "void"
+                            ? L("void", "annulée")
+                            : i.status}
                     </span>
                     {i.status === "issued" && (
                       <button
                         onClick={() => setPayFor({ invoiceId: i.id, amount: left })}
                         className="h-8 rounded-full bg-ink px-3 text-[12px] font-semibold text-white"
                       >
-                        Payment
+                        {L("Payment", "Paiement")}
                       </button>
                     )}
                     <Link
@@ -328,18 +410,23 @@ function OrgPage() {
                       target="_blank"
                       className="font-semibold underline decoration-mist underline-offset-4"
                     >
-                      View
+                      {L("View", "Voir")}
                     </Link>
                     {i.status === "issued" && Number(i.paid) === 0 && (
                       <button
-                        aria-label={`Void ${i.number}`}
+                        aria-label={L(`Void ${i.number}`, `Annuler ${i.number}`)}
                         onClick={async () => {
-                          if (!window.confirm(`Void ${i.number}?`)) return;
+                          if (
+                            !window.confirm(
+                              L(`Void ${i.number}?`, `Annuler la facture ${i.number} ?`),
+                            )
+                          )
+                            return;
                           try {
                             await voidInv({ data: { id: i.id } });
                             await load();
                           } catch (e) {
-                            toast.error(friendlyError(e));
+                            toast.error(friendlyError(e, locale));
                           }
                         }}
                         className="grid h-8 w-8 place-items-center rounded-full text-slate hover:bg-danger-soft hover:text-danger-ink"
@@ -355,14 +442,14 @@ function OrgPage() {
           {d.payments.length > 0 && (
             <>
               <h3 className="mt-6 text-[12px] font-semibold uppercase tracking-[0.08em] text-slate">
-                Payments
+                {L("Payments", "Paiements")}
               </h3>
               <ul className="mt-2 divide-y divide-mist text-[13px]">
                 {d.payments.map((p) => (
                   <li key={p.id} className="flex items-center justify-between py-2">
                     <span className="text-ink-2">
-                      {new Date(p.received_at).toLocaleDateString()} ·{" "}
-                      <span className="capitalize">{p.method}</span>
+                      {date(p.received_at)} ·{" "}
+                      <span className="capitalize">{methodLabel(p.method, L)}</span>
                       {p.reference && ` · ${p.reference}`}
                     </span>
                     <span className="font-mono tabular-nums text-ink">{mad(Number(p.amount))}</span>
@@ -450,6 +537,8 @@ function InvoiceModal({
   onClose: () => void;
   onDone: () => Promise<void>;
 }) {
+  const L = useL();
+  const locale = useLocale();
   const ws = useWorkspace();
   const create = useServerFn(platformCreateInvoice);
   const org = d.org;
@@ -460,26 +549,32 @@ function InvoiceModal({
   const suggested: Line[] = [];
   if (plan?.price_mad)
     suggested.push({
-      label: `Twino ${plan.name} plan, ${yearly ? "12 months (2 free)" : "1 month"}`,
+      label: L(
+        `Twino ${plan.name} plan, ${yearly ? "12 months (2 free)" : "1 month"}`,
+        `Abonnement Twino ${plan.name}, ${yearly ? "12 mois (2 offerts)" : "1 mois"}`,
+      ),
       qty: months,
       unit: plan.price_mad,
     });
   if (org.extra_rooms)
     suggested.push({
-      label: "Extra client room",
+      label: L("Extra client room", "Espace client supplémentaire"),
       qty: org.extra_rooms * months,
       unit: b?.extra_room_mad ?? 79,
     });
   if (org.x_accounts)
     suggested.push({
-      label: "X add-on, per account",
+      label: L("X add-on, per account", "Option X, par compte"),
       qty: org.x_accounts * months,
       unit: b?.x_account_mad ?? 49,
     });
   const sub = suggested.reduce((s, l) => s + l.qty * l.unit, 0);
   if (org.founding && sub > 0)
     suggested.push({
-      label: `Founding agency discount (${b?.founding_discount_pct ?? 40}%)`,
+      label: L(
+        `Founding agency discount (${b?.founding_discount_pct ?? 40}%)`,
+        `Remise agence fondatrice (${b?.founding_discount_pct ?? 40} %)`,
+      ),
       qty: 1,
       unit: -Math.round((sub * (b?.founding_discount_pct ?? 40)) / 100),
     });
@@ -517,11 +612,16 @@ function InvoiceModal({
           notes: notes.trim() || null,
         },
       });
-      toast.success("Invoice issued. The workspace sees it on its Billing page.");
+      toast.success(
+        L(
+          "Invoice issued. The workspace sees it on its Billing page.",
+          "Facture émise. L’agence la retrouve dans sa page Facturation.",
+        ),
+      );
       await onDone();
       onClose();
     } catch (e) {
-      toast.error(friendlyError(e));
+      toast.error(friendlyError(e, locale));
     } finally {
       setBusy(false);
     }
@@ -530,15 +630,15 @@ function InvoiceModal({
   return (
     <Modal
       onClose={onClose}
-      title={`Invoice ${org.name}`}
-      eyebrow="New invoice"
+      title={L(`Invoice ${org.name}`, `Facturer ${org.name}`)}
+      eyebrow={L("New invoice", "Nouvelle facture")}
       icon={FilePlus2}
       size="lg"
       locked={busy}
       footer={
         <>
           <button onClick={onClose} className={cn(M_SOFT, "flex-1")}>
-            Cancel
+            {L("Cancel", "Annuler")}
           </button>
           <button
             onClick={submit}
@@ -546,7 +646,9 @@ function InvoiceModal({
             className={pillClass("coral", "md", "flex-1")}
           >
             <span className="tw-pill-label relative">
-              {busy ? "Issuing…" : `Issue ${mad(total)}`}
+              {busy
+                ? L("Issuing…", "Émission…")
+                : L(`Issue ${mad(total)}`, `Émettre ${mad(total)}`)}
             </span>
             <PillKnob tone="coral" size="md" busy={busy} />
           </button>
@@ -557,21 +659,21 @@ function InvoiceModal({
         {lines.map((l, i) => (
           <div key={i} className="grid grid-cols-[1fr_64px_96px_36px] gap-2">
             <input
-              aria-label="Line"
+              aria-label={L("Line", "Ligne")}
               value={l.label}
               onChange={(e) => set(i, "label", e.target.value)}
-              placeholder="Description"
+              placeholder={L("Description", "Désignation")}
               className={cn(M_FIELD, "h-11")}
             />
             <input
-              aria-label="Quantity"
+              aria-label={L("Quantity", "Quantité")}
               type="number"
               value={l.qty}
               onChange={(e) => set(i, "qty", e.target.value)}
               className={cn(M_FIELD, "h-11 px-2 text-right")}
             />
             <input
-              aria-label="Unit price"
+              aria-label={L("Unit price", "Prix unitaire")}
               type="number"
               value={l.unit}
               onChange={(e) => set(i, "unit", e.target.value)}
@@ -579,7 +681,7 @@ function InvoiceModal({
             />
             <button
               type="button"
-              aria-label="Remove line"
+              aria-label={L("Remove line", "Supprimer la ligne")}
               onClick={() => setLines(lines.filter((_, j) => j !== i))}
               className="grid h-11 w-9 place-items-center rounded-full text-slate hover:bg-canvas"
             >
@@ -592,11 +694,11 @@ function InvoiceModal({
           onClick={() => setLines([...lines, { label: "", qty: 1, unit: 0 }])}
           className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink"
         >
-          <Plus className="h-4 w-4" /> Add line
+          <Plus className="h-4 w-4" /> {L("Add line", "Ajouter une ligne")}
         </button>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <label>
-            <span className={M_LABEL}>From</span>
+            <span className={M_LABEL}>{L("From", "Du")}</span>
             <input
               type="date"
               value={periodStart}
@@ -605,7 +707,7 @@ function InvoiceModal({
             />
           </label>
           <label>
-            <span className={M_LABEL}>To</span>
+            <span className={M_LABEL}>{L("To", "Au")}</span>
             <input
               type="date"
               value={periodEnd}
@@ -614,7 +716,7 @@ function InvoiceModal({
             />
           </label>
           <label>
-            <span className={M_LABEL}>Due in (days)</span>
+            <span className={M_LABEL}>{L("Due in (days)", "Échéance (jours)")}</span>
             <input
               type="number"
               value={dueDays}
@@ -623,7 +725,7 @@ function InvoiceModal({
             />
           </label>
           <label>
-            <span className={M_LABEL}>VAT %</span>
+            <span className={M_LABEL}>{L("VAT %", "TVA %")}</span>
             <input
               type="number"
               value={vat}
@@ -633,7 +735,7 @@ function InvoiceModal({
           </label>
         </div>
         <label className="block">
-          <span className={M_LABEL}>Note on the invoice</span>
+          <span className={M_LABEL}>{L("Note on the invoice", "Note sur la facture")}</span>
           <input
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
@@ -641,8 +743,11 @@ function InvoiceModal({
           />
         </label>
         <p className="rounded-[14px] bg-canvas px-4 py-3 text-[14px] text-ink-2">
-          Subtotal {mad(subtotal)} · VAT {mad((subtotal * vat) / 100)} ·{" "}
-          <b className="text-ink">Total {mad(total)}</b>
+          {L("Subtotal", "Total HT")} {mad(subtotal)} · {L("VAT", "TVA")}{" "}
+          {mad((subtotal * vat) / 100)} ·{" "}
+          <b className="text-ink">
+            {L("Total", "Total TTC")} {mad(total)}
+          </b>
         </p>
       </div>
     </Modal>
@@ -664,6 +769,8 @@ function PaymentModal({
   onClose: () => void;
   onDone: () => Promise<void>;
 }) {
+  const L = useL();
+  const locale = useLocale();
   const record = useServerFn(platformRecordPayment);
   const open = invoices.filter((i) => i.status === "issued");
   const [inv, setInv] = useState<string>(invoiceId ?? open[0]?.id ?? "");
@@ -688,13 +795,16 @@ function PaymentModal({
       });
       toast.success(
         r.due > 0
-          ? `Payment recorded. ${mad(r.due)} still open.`
-          : "Payment recorded. Nothing left to pay.",
+          ? L(
+              `Payment recorded. ${mad(r.due)} still open.`,
+              `Paiement enregistré. Il reste ${mad(r.due)} à régler.`,
+            )
+          : L("Payment recorded. Nothing left to pay.", "Paiement enregistré. Tout est réglé."),
       );
       await onDone();
       onClose();
     } catch (e) {
-      toast.error(friendlyError(e));
+      toast.error(friendlyError(e, locale));
     } finally {
       setBusy(false);
     }
@@ -703,22 +813,24 @@ function PaymentModal({
   return (
     <Modal
       onClose={onClose}
-      title="Record a payment"
-      eyebrow="Manual payment"
+      title={L("Record a payment", "Enregistrer un paiement")}
+      eyebrow={L("Manual payment", "Paiement manuel")}
       icon={Wallet}
       tone="success"
       locked={busy}
       footer={
         <>
           <button onClick={onClose} className={cn(M_SOFT, "flex-1")}>
-            Cancel
+            {L("Cancel", "Annuler")}
           </button>
           <button
             onClick={submit}
             disabled={busy || !(Number(amount) > 0)}
             className={pillClass("coral", "md", "flex-1")}
           >
-            <span className="tw-pill-label relative">{busy ? "Saving…" : "Record"}</span>
+            <span className="tw-pill-label relative">
+              {busy ? L("Saving…", "Enregistrement…") : L("Record", "Enregistrer")}
+            </span>
             <PillKnob tone="coral" size="md" busy={busy} />
           </button>
         </>
@@ -726,10 +838,10 @@ function PaymentModal({
     >
       <div className="space-y-4">
         <div>
-          <span className={M_LABEL}>Invoice</span>
+          <span className={M_LABEL}>{L("Invoice", "Facture")}</span>
           <Dropdown
             variant="field"
-            label="Invoice"
+            label={L("Invoice", "Facture")}
             value={inv}
             onChange={(v) => {
               setInv(v);
@@ -739,16 +851,19 @@ function PaymentModal({
             options={[
               ...open.map((i) => ({
                 value: i.id,
-                label: i.number ?? "Invoice",
-                hint: `${mad(Number(i.total) - Number(i.paid))} open`,
+                label: i.number ?? L("Invoice", "Facture"),
+                hint: L(
+                  `${mad(Number(i.total) - Number(i.paid))} open`,
+                  `${mad(Number(i.total) - Number(i.paid))} à régler`,
+                ),
               })),
-              { value: "", label: "No invoice (credit)" },
+              { value: "", label: L("No invoice (credit)", "Sans facture (avoir)") },
             ]}
           />
         </div>
         <div className="grid grid-cols-2 gap-3">
           <label>
-            <span className={M_LABEL}>Amount (MAD)</span>
+            <span className={M_LABEL}>{L("Amount (MAD)", "Montant (MAD)")}</span>
             <input
               type="number"
               step="0.01"
@@ -758,7 +873,7 @@ function PaymentModal({
             />
           </label>
           <label>
-            <span className={M_LABEL}>Received on</span>
+            <span className={M_LABEL}>{L("Received on", "Reçu le")}</span>
             <input
               type="date"
               value={date}
@@ -768,28 +883,21 @@ function PaymentModal({
           </label>
         </div>
         <div>
-          <span className={M_LABEL}>Method</span>
+          <span className={M_LABEL}>{L("Method", "Moyen de paiement")}</span>
           <Dropdown
             variant="field"
-            label="Method"
+            label={L("Method", "Moyen de paiement")}
             value={method}
             onChange={setMethod}
-            options={[
-              { value: "transfer", label: "Bank transfer" },
-              { value: "cash", label: "Cash" },
-              { value: "wafacash", label: "Wafacash" },
-              { value: "cheque", label: "Cheque" },
-              { value: "card", label: "Card" },
-              { value: "other", label: "Other" },
-            ]}
+            options={METHODS.map((m) => ({ value: m, label: methodLabel(m, L) }))}
           />
         </div>
         <label className="block">
-          <span className={M_LABEL}>Reference</span>
+          <span className={M_LABEL}>{L("Reference", "Référence")}</span>
           <input
             value={reference}
             onChange={(e) => setReference(e.target.value)}
-            placeholder="Transfer ref, cheque number…"
+            placeholder={L("Transfer ref, cheque number…", "Réf. du virement, n° de chèque…")}
             className={cn(M_FIELD, "h-11")}
           />
         </label>

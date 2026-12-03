@@ -7,9 +7,15 @@ import { TwinoLogo } from "@/components/twino/logo";
 import { platformGetInvoice } from "@/lib/platform.functions";
 import { friendlyError, useWorkspace } from "@/lib/workspace";
 import type { Database } from "@/integrations/supabase/types";
+import { intlTag, readLangCookie, useL, useLocale, type Locale } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_authenticated/invoice/$id")({
-  head: () => ({ meta: [{ title: "Invoice - Twino" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({
+    meta: [
+      { title: readLangCookie() === "fr" ? "Facture - Twino" : "Invoice - Twino" },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
   component: InvoicePage,
 });
 
@@ -21,13 +27,16 @@ type Data = {
 };
 type Line = { label: string; qty: number; unit: number };
 
-const money = (n: number) =>
+const money = (n: number, locale: Locale) =>
   n
-    .toLocaleString("fr-MA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    .toLocaleString(intlTag(locale), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
     .replace(/[\u202f\u00a0]/g, " ");
 
 /** Printable invoice (browser "Save as PDF"). */
 function InvoicePage() {
+  const L = useL();
+  const locale = useLocale();
+  const day = (iso: string) => new Date(iso).toLocaleDateString(intlTag(locale));
   const { id } = Route.useParams();
   const ws = useWorkspace();
   const getAsPlatform = useServerFn(platformGetInvoice);
@@ -57,16 +66,16 @@ function InvoicePage() {
         try {
           setD((await getAsPlatform({ data: { id } })) as Data);
         } catch (e) {
-          setErr(friendlyError(e));
+          setErr(friendlyError(e, locale));
         }
         return;
       }
-      setErr("Invoice not found.");
+      setErr(L("Invoice not found.", "Facture introuvable."));
     })();
-  }, [id, ws?.isPlatformAdmin, getAsPlatform]);
+  }, [id, ws?.isPlatformAdmin, getAsPlatform, L, locale]);
 
   if (err) return <p className="p-10 text-sm text-slate">{err}</p>;
-  if (!d) return <p className="p-10 text-sm text-slate">Loading…</p>;
+  if (!d) return <p className="p-10 text-sm text-slate">{L("Loading…", "Chargement…")}</p>;
   const { invoice: i, org, settings: s } = d;
   const lines = (Array.isArray(i.lines) ? i.lines : []) as Line[];
   const left = Number(i.total) - Number(i.paid);
@@ -78,7 +87,8 @@ function InvoicePage() {
           onClick={() => window.print()}
           className="inline-flex h-10 items-center gap-2 rounded-full bg-ink px-5 text-[14px] font-semibold text-white"
         >
-          <Printer className="h-4 w-4" /> Print or save as PDF
+          <Printer className="h-4 w-4" />{" "}
+          {L("Print or save as PDF", "Imprimer ou enregistrer en PDF")}
         </button>
       </div>
       <article className="mx-auto max-w-[820px] bg-white p-8 text-[13px] text-ink shadow-[var(--shadow-card)] sm:p-12 print:shadow-none">
@@ -112,15 +122,15 @@ function InvoicePage() {
           </div>
           <div className="text-right">
             <p className="font-heading text-[26px] font-bold tracking-[-0.03em]">
-              {i.status === "void" ? "Facture annulée" : "Facture"}
+              {i.status === "void" ? L("Void invoice", "Facture annulée") : L("Invoice", "Facture")}
             </p>
             <p className="font-mono text-[14px]">{i.number}</p>
             <p className="mt-2 text-ink-2">
-              Date: {i.issued_at ? new Date(i.issued_at).toLocaleDateString("fr-MA") : "—"}
+              {L("Issue date:", "Date d’émission :")} {i.issued_at ? day(i.issued_at) : "—"}
             </p>
             {i.due_at && (
               <p className="text-ink-2">
-                Échéance: {new Date(i.due_at).toLocaleDateString("fr-MA")}
+                {L("Due date:", "Échéance :")} {day(i.due_at)}
               </p>
             )}
           </div>
@@ -128,7 +138,7 @@ function InvoicePage() {
 
         <section className="mt-10 rounded-[14px] bg-canvas p-5 print:border print:border-mist print:bg-white">
           <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate">
-            Facturé à
+            {L("Billed to", "Facturé à")}
           </p>
           <p className="mt-1 text-[15px] font-semibold">{org?.billing_name || org?.name}</p>
           {org?.billing_address && <p className="text-ink-2">{org.billing_address}</p>}
@@ -136,8 +146,7 @@ function InvoicePage() {
           {org?.billing_email && <p className="text-ink-2">{org.billing_email}</p>}
           {i.period_start && i.period_end && (
             <p className="mt-2 text-ink-2">
-              Période: {new Date(i.period_start).toLocaleDateString("fr-MA")} –{" "}
-              {new Date(i.period_end).toLocaleDateString("fr-MA")}
+              {L("Period:", "Période :")} {day(i.period_start)} – {day(i.period_end)}
             </p>
           )}
         </section>
@@ -145,10 +154,10 @@ function InvoicePage() {
         <table className="mt-8 w-full">
           <thead>
             <tr className="border-b border-ink text-left text-[11px] uppercase tracking-[0.08em] text-slate">
-              <th className="py-2 font-semibold">Désignation</th>
-              <th className="py-2 text-right font-semibold">Qté</th>
-              <th className="py-2 text-right font-semibold">P.U. HT</th>
-              <th className="py-2 text-right font-semibold">Total HT</th>
+              <th className="py-2 font-semibold">{L("Description", "Désignation")}</th>
+              <th className="py-2 text-right font-semibold">{L("Qty", "Qté")}</th>
+              <th className="py-2 text-right font-semibold">{L("Unit excl. VAT", "P.U. HT")}</th>
+              <th className="py-2 text-right font-semibold">{L("Total excl. VAT", "Total HT")}</th>
             </tr>
           </thead>
           <tbody>
@@ -156,9 +165,11 @@ function InvoicePage() {
               <tr key={k} className="border-b border-mist">
                 <td className="py-2.5 pr-4">{l.label}</td>
                 <td className="py-2.5 text-right font-mono tabular-nums">{l.qty}</td>
-                <td className="py-2.5 text-right font-mono tabular-nums">{money(l.unit)}</td>
                 <td className="py-2.5 text-right font-mono tabular-nums">
-                  {money(l.qty * l.unit)}
+                  {money(l.unit, locale)}
+                </td>
+                <td className="py-2.5 text-right font-mono tabular-nums">
+                  {money(l.qty * l.unit, locale)}
                 </td>
               </tr>
             ))}
@@ -167,26 +178,28 @@ function InvoicePage() {
 
         <div className="ml-auto mt-6 w-full max-w-[300px] space-y-1.5 font-mono tabular-nums">
           <p className="flex justify-between">
-            <span className="font-sans text-ink-2">Total HT</span>
-            {money(Number(i.subtotal))} {i.currency}
+            <span className="font-sans text-ink-2">{L("Total excl. VAT", "Total HT")}</span>
+            {money(Number(i.subtotal), locale)} {i.currency}
           </p>
           <p className="flex justify-between">
-            <span className="font-sans text-ink-2">TVA {Number(i.vat_rate)}%</span>
-            {money(Number(i.vat))} {i.currency}
+            <span className="font-sans text-ink-2">
+              {L(`VAT ${Number(i.vat_rate)}%`, `TVA ${Number(i.vat_rate)} %`)}
+            </span>
+            {money(Number(i.vat), locale)} {i.currency}
           </p>
           <p className="flex justify-between border-t border-ink pt-2 text-[15px] font-semibold">
-            <span className="font-sans">Total TTC</span>
-            {money(Number(i.total))} {i.currency}
+            <span className="font-sans">{L("Total incl. VAT", "Total TTC")}</span>
+            {money(Number(i.total), locale)} {i.currency}
           </p>
           {Number(i.paid) > 0 && (
             <>
               <p className="flex justify-between text-ink-2">
-                <span className="font-sans">Payé</span>
-                {money(Number(i.paid))} {i.currency}
+                <span className="font-sans">{L("Paid", "Payé")}</span>
+                {money(Number(i.paid), locale)} {i.currency}
               </p>
               <p className="flex justify-between font-semibold">
-                <span className="font-sans">Reste à payer</span>
-                {money(left)} {i.currency}
+                <span className="font-sans">{L("Balance due", "Reste à payer")}</span>
+                {money(left, locale)} {i.currency}
               </p>
             </>
           )}
@@ -196,14 +209,14 @@ function InvoicePage() {
         {s?.payment_instructions && i.status === "issued" && (
           <section className="mt-8 border-t border-mist pt-5">
             <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate">
-              Règlement
+              {L("Payment", "Règlement")}
             </p>
             <p className="mt-1 whitespace-pre-line text-ink-2">{s.payment_instructions}</p>
           </section>
         )}
         {i.status === "paid" && (
           <p className="mt-8 inline-block rounded-full bg-success-soft px-3 py-1 text-[12px] font-semibold text-success-ink">
-            Payée
+            {L("Paid", "Payée")}
           </p>
         )}
       </article>

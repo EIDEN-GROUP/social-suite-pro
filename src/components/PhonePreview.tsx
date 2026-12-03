@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import type { Company, Post, Platform, Highlight } from "@/lib/types";
 import { Media } from "@/components/Media";
 import { cn } from "@/lib/utils";
+import { useL } from "@/lib/i18n";
 import {
   Heart,
   MessageCircle,
@@ -131,6 +132,7 @@ export function PhonePreview({
   onTap,
   frameClassName,
 }: Props) {
+  const L = useL();
   const [lightbox, setLightbox] = useState<Highlight | null>(null);
   return (
     <PhoneFrame className={frameClassName}>
@@ -154,7 +156,7 @@ export function PhonePreview({
         >
           <div className="flex items-center justify-between px-3 pb-2 pt-8 text-xs text-white/70">
             <button onClick={() => setLightbox(null)}>✕</button>
-            <span>{lightbox.label || "Highlight"}</span>
+            <span>{lightbox.label || L("Highlight", "À la une")}</span>
             <span className="w-3" />
           </div>
           <div className="flex flex-1 items-center justify-center p-3">
@@ -226,6 +228,7 @@ function Instagram({
   onTap?: (p: Post) => void;
   onHighlight?: (h: Highlight) => void;
 }) {
+  const L = useL();
   const accent = company.accent_color || "#0d0d0d";
   const [tab, setTab] = useState<"posts" | "reels">("posts");
 
@@ -246,7 +249,7 @@ function Instagram({
       <div className="flex items-center gap-4 px-3 py-3">
         {/* Active stories ring the profile avatar (tap to view) */}
         {stories.length > 0 ? (
-          <button onClick={() => onTap?.(stories[0])} title="View story">
+          <button onClick={() => onTap?.(stories[0])} title={L("View story", "Voir la story")}>
             <StoryRing accent={accent} active>
               <Avatar company={company} size={58} />
             </StoryRing>
@@ -254,15 +257,18 @@ function Instagram({
         ) : (
           <Avatar company={company} size={64} />
         )}
-        <div className="flex flex-1 justify-around text-center text-xs">
+        <div className="flex min-w-0 flex-1 justify-around gap-2 text-center text-[11px] leading-tight tracking-tight">
           <div>
-            <div className="text-base font-semibold">{gridPosts.length}</div>posts
+            <div className="text-base font-semibold">{gridPosts.length}</div>
+            {L("posts", "publications")}
           </div>
           <div>
-            <div className="text-base font-semibold">{company.followers || "0"}</div>followers
+            <div className="text-base font-semibold">{company.followers || "0"}</div>
+            {L("followers", "followers")}
           </div>
           <div>
-            <div className="text-base font-semibold">{company.following || 0}</div>following
+            <div className="text-base font-semibold">{company.following || 0}</div>
+            {L("following", "suivi(e)s")}
           </div>
         </div>
       </div>
@@ -327,7 +333,12 @@ function Instagram({
       </div>
 
       {list.length === 0 && minCells === 0 ? (
-        <div className="py-10 text-center text-[10px] text-muted-foreground">No {tab} yet.</div>
+        <div className="py-10 text-center text-[10px] text-muted-foreground">
+          {L(
+            `No ${tab} yet.`,
+            tab === "posts" ? "Aucune publication pour l’instant." : "Aucun reel pour l’instant.",
+          )}
+        </div>
       ) : (
         <div className="grid grid-cols-3 gap-0.5">
           {Array.from({ length: Math.max(list.length, minCells) }).map((_, i) => {
@@ -367,6 +378,7 @@ function BizHeader({
   company: Company;
   variant: "facebook" | "twitter" | "linkedin";
 }) {
+  const L = useL();
   const accent = company.accent_color || "#1d4ed8";
   const followers = company.followers || "0";
   const following = company.following ?? 0;
@@ -385,7 +397,7 @@ function BizHeader({
               <Avatar company={company} size={48} />
             </span>
             <button className="mb-1 rounded-full bg-foreground px-3 py-1 text-[11px] font-semibold text-background">
-              Follow
+              {L("Follow", "Suivre")}
             </button>
           </div>
           <div className="mt-1 text-sm font-bold leading-tight">{company.name}</div>
@@ -393,10 +405,12 @@ function BizHeader({
           {company.bio && <div className="mt-1 text-xs">{company.bio}</div>}
           <div className="mt-1 flex gap-3 pb-2 text-[11px]">
             <span>
-              <b>{following}</b> <span className="text-muted-foreground">Following</span>
+              <b>{following}</b>{" "}
+              <span className="text-muted-foreground">{L("Following", "abonnements")}</span>
             </span>
             <span>
-              <b>{followers}</b> <span className="text-muted-foreground">Followers</span>
+              <b>{followers}</b>{" "}
+              <span className="text-muted-foreground">{L("Followers", "abonnés")}</span>
             </span>
           </div>
         </div>
@@ -416,7 +430,8 @@ function BizHeader({
           </span>
           <div className="mt-1 text-base font-bold">{company.name}</div>
           <div className="text-[11px] text-muted-foreground">
-            {company.category || "Business"} · {followers} followers
+            {company.category || L("Business", "Entreprise")} · {followers}{" "}
+            {L("followers", "followers")}
           </div>
           {company.bio && <div className="mt-1 text-xs">{company.bio}</div>}
           {linkText && (
@@ -429,10 +444,10 @@ function BizHeader({
               className="flex-1 rounded py-1 text-xs font-semibold text-white"
               style={{ background: accent }}
             >
-              ＋ Follow
+              ＋ {L("Follow", "Suivre")}
             </button>
             <button className="flex-1 rounded bg-foreground/5 py-1 text-xs font-semibold">
-              Message
+              {L("Message", "Message")}
             </button>
           </div>
         </div>
@@ -457,16 +472,18 @@ function BizHeader({
         {company.category && (
           <div className="text-xs text-muted-foreground">{company.category}</div>
         )}
-        <div className="text-[11px] text-muted-foreground">{followers} followers</div>
+        <div className="text-[11px] text-muted-foreground">
+          {followers} {L("followers", "abonnés")}
+        </div>
         <div className="mt-2 flex gap-2">
           <button
             className="rounded-full px-4 py-1 text-xs font-semibold text-white"
             style={{ background: accent }}
           >
-            ＋ Follow
+            ＋ {L("Follow", "Suivre")}
           </button>
           <button className="rounded-full border border-foreground/30 px-4 py-1 text-xs font-semibold">
-            Website
+            {L("Website", "Site web")}
           </button>
         </div>
       </div>
@@ -483,6 +500,7 @@ function TikTok({
   posts: Post[];
   onTap?: (p: Post) => void;
 }) {
+  const L = useL();
   const accent = company.accent_color || "#1d4ed8";
   const followers = company.followers || "0";
   const following = company.following ?? 0;
@@ -494,22 +512,22 @@ function TikTok({
         <div className="mt-2 flex gap-5 text-center text-xs">
           <div>
             <div className="font-bold">{following}</div>
-            <div className="text-muted-foreground">Following</div>
+            <div className="text-muted-foreground">{L("Following", "Abonnements")}</div>
           </div>
           <div>
             <div className="font-bold">{followers}</div>
-            <div className="text-muted-foreground">Followers</div>
+            <div className="text-muted-foreground">{L("Followers", "Followers")}</div>
           </div>
           <div>
             <div className="font-bold">{posts.length}</div>
-            <div className="text-muted-foreground">Videos</div>
+            <div className="text-muted-foreground">{L("Videos", "Vidéos")}</div>
           </div>
         </div>
         <button
           className="mt-2 rounded px-8 py-1 text-xs font-semibold text-white"
           style={{ background: accent }}
         >
-          Follow
+          {L("Follow", "Suivre")}
         </button>
         {company.category && (
           <div className="mt-1 text-xs text-muted-foreground">{company.category}</div>
@@ -545,6 +563,7 @@ function Facebook({
   posts: Post[];
   onTap?: (p: Post) => void;
 }) {
+  const L = useL();
   const accent = company.accent_color || "#1877F2";
   const [tab, setTab] = useState<"posts" | "reels">("posts");
 
@@ -560,8 +579,8 @@ function Facebook({
       <div className="flex overflow-x-auto border-b border-foreground/10">
         {(
           [
-            { id: "posts", label: "Posts" },
-            { id: "reels", label: "Reels" },
+            { id: "posts", label: L("Posts", "Publications") },
+            { id: "reels", label: L("Reels", "Reels") },
           ] as const
         ).map((t) => (
           <button
@@ -589,7 +608,9 @@ function Facebook({
                 <Avatar company={company} size={36} />
                 <div className="flex-1">
                   <div className="text-xs font-semibold">{company.name}</div>
-                  <div className="text-[10px] text-muted-foreground">Sponsored · 🌐</div>
+                  <div className="text-[10px] text-muted-foreground">
+                    {L("Sponsored", "Sponsorisé")} · 🌐
+                  </div>
                 </div>
                 <MoreHorizontal className="h-4 w-4" />
               </div>
@@ -597,25 +618,29 @@ function Facebook({
               {p.media_url && <Media post={p} className="w-full" controls />}
               <div className="flex justify-around border-t border-foreground/10 p-2 text-[11px] text-muted-foreground">
                 <span className="flex items-center gap-1">
-                  <ThumbsUp className="h-3 w-3" /> Like
+                  <ThumbsUp className="h-3 w-3" /> {L("Like", "J’aime")}
                 </span>
                 <span className="flex items-center gap-1">
-                  <MessageCircle className="h-3 w-3" /> Comment
+                  <MessageCircle className="h-3 w-3" /> {L("Comment", "Commenter")}
                 </span>
                 <span className="flex items-center gap-1">
-                  <Send className="h-3 w-3" /> Share
+                  <Send className="h-3 w-3" /> {L("Share", "Partager")}
                 </span>
               </div>
             </button>
           ))}
           {feedPosts.length === 0 && (
-            <div className="py-10 text-center text-[10px] text-muted-foreground">No posts yet.</div>
+            <div className="py-10 text-center text-[10px] text-muted-foreground">
+              {L("No posts yet.", "Aucune publication pour l’instant.")}
+            </div>
           )}
         </div>
       ) : (
         <div className="px-3 pb-6 pt-3">
           {reels.length === 0 ? (
-            <div className="py-10 text-center text-[10px] text-muted-foreground">No reels yet.</div>
+            <div className="py-10 text-center text-[10px] text-muted-foreground">
+              {L("No reels yet.", "Aucun reel pour l’instant.")}
+            </div>
           ) : (
             <div className="grid grid-cols-2 gap-1.5">
               {reels.slice(0, 9).map((p) => (
@@ -694,6 +719,7 @@ function LinkedIn({
   posts: Post[];
   onTap?: (p: Post) => void;
 }) {
+  const L = useL();
   return (
     <div className="text-sm">
       <BizHeader company={company} variant="linkedin" />
@@ -708,20 +734,22 @@ function LinkedIn({
               <Avatar company={company} size={36} />
               <div>
                 <div className="text-xs font-semibold">{company.name}</div>
-                <div className="text-[10px] text-muted-foreground">Promoted · 1h</div>
+                <div className="text-[10px] text-muted-foreground">
+                  {L("Promoted · 1h", "Sponsorisé · 1 h")}
+                </div>
               </div>
             </div>
             {p.caption && <div className="px-3 pb-2 text-xs">{p.caption}</div>}
             {p.media_url && <Media post={p} className="w-full" controls />}
             <div className="flex justify-around border-t border-foreground/10 p-2 text-[10px] text-muted-foreground">
               <span className="flex items-center gap-1">
-                <ThumbsUp className="h-3 w-3" /> Like
+                <ThumbsUp className="h-3 w-3" /> {L("Like", "J’aime")}
               </span>
               <span className="flex items-center gap-1">
-                <MessageCircle className="h-3 w-3" /> Comment
+                <MessageCircle className="h-3 w-3" /> {L("Comment", "Commenter")}
               </span>
               <span className="flex items-center gap-1">
-                <Send className="h-3 w-3" /> Send
+                <Send className="h-3 w-3" /> {L("Send", "Envoyer")}
               </span>
             </div>
           </button>
@@ -733,5 +761,10 @@ function LinkedIn({
 }
 
 function Empty() {
-  return <div className="py-12 text-center text-xs text-muted-foreground">Nothing here yet.</div>;
+  const L = useL();
+  return (
+    <div className="py-12 text-center text-xs text-muted-foreground">
+      {L("Nothing here yet.", "Rien pour l’instant.")}
+    </div>
+  );
 }

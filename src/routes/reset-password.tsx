@@ -4,11 +4,20 @@ import { ArrowRight, Eye, EyeOff, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { friendlyError } from "@/lib/workspace";
+import { readLangCookie, saveLocale, sitePath, useL, useLocale } from "@/lib/i18n";
 import { TwinoLogo } from "@/components/twino/logo";
 
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
-    meta: [{ title: "Choose a new password - Twino" }, { name: "robots", content: "noindex" }],
+    meta: [
+      {
+        title:
+          readLangCookie() === "fr"
+            ? "Choisir un nouveau mot de passe - Twino"
+            : "Choose a new password - Twino",
+      },
+      { name: "robots", content: "noindex" },
+    ],
   }),
   component: ResetPasswordPage,
 });
@@ -21,6 +30,8 @@ const FIELD =
  * URL and opens a short session; we only let the person set a new password.
  */
 function ResetPasswordPage() {
+  const L = useL();
+  const locale = useLocale();
   const navigate = useNavigate();
   const [state, setState] = useState<"checking" | "ready" | "expired">("checking");
   const [pw, setPw] = useState("");
@@ -67,41 +78,60 @@ function ResetPasswordPage() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (pw.length < 8) return toast.error("Use at least 8 characters");
-    if (pw !== pw2) return toast.error("The two passwords don't match");
+    if (pw.length < 8)
+      return toast.error(L("Use at least 8 characters", "Utilisez au moins 8 caractères"));
+    if (pw !== pw2)
+      return toast.error(
+        L("The two passwords don't match", "Les deux mots de passe ne correspondent pas"),
+      );
     setBusy(true);
-    const { error } = await supabase.auth.updateUser({ password: pw });
+    const { data, error } = await supabase.auth.updateUser({ password: pw });
     setBusy(false);
-    if (error) return toast.error(friendlyError(error));
-    toast.success("Password changed. You're signed in.");
+    if (error) return toast.error(friendlyError(error, locale));
+    // The language chosen in Profile settings follows the user to this device.
+    const saved = data.user?.user_metadata?.locale;
+    if ((saved === "en" || saved === "fr") && saved !== readLangCookie()) {
+      saveLocale(saved);
+      if (saved !== locale) return window.location.assign("/admin");
+    }
+    toast.success(
+      L("Password changed. You're signed in.", "Mot de passe modifié. Vous êtes connecté."),
+    );
     navigate({ to: "/admin" });
   }
 
   return (
     <main className="twino grid min-h-screen place-items-center bg-white px-5 py-12 text-ink">
       <div className="w-full max-w-[420px]">
-        <Link to="/" aria-label="Twino home" className="flex w-fit text-[22px]">
+        <Link
+          to={sitePath(locale, "/")}
+          aria-label={L("Twino home", "Accueil Twino")}
+          className="flex w-fit text-[22px]"
+        >
           <TwinoLogo />
         </Link>
         <p className="mt-10 inline-flex items-center gap-2 text-sm font-medium text-ink-2">
           <span className="h-2 w-2 rounded-full bg-coral" aria-hidden />
-          Password reset
+          {L("Password reset", "Nouveau mot de passe")}
         </p>
 
         {state === "checking" && (
           <div className="mt-6 flex items-center gap-3 text-[15px] text-ink-2" aria-busy="true">
-            <Loader2 className="h-5 w-5 animate-spin" /> Checking your link…
+            <Loader2 className="h-5 w-5 animate-spin" />{" "}
+            {L("Checking your link…", "Vérification du lien…")}
           </div>
         )}
 
         {state === "expired" && (
           <>
             <h1 className="mt-4 font-heading text-[2.5rem] font-bold leading-none tracking-[-0.045em]">
-              This link has expired.
+              {L("This link has expired.", "Ce lien a expiré.")}
             </h1>
             <p className="mt-3 text-[15px] leading-relaxed text-ink-2">
-              Reset links work once and only for a short time. Ask for a new one and open it on this
-              device.
+              {L(
+                "Reset links work once and only for a short time. Ask for a new one and open it on this device.",
+                "Ce type de lien ne sert qu’une fois, pendant peu de temps. Demandez-en un nouveau et ouvrez-le sur cet appareil.",
+              )}
             </p>
             <Link
               to="/auth"
@@ -109,7 +139,7 @@ function ResetPasswordPage() {
               className="tw-plan-cta tw-cta-solid mt-8"
               style={{ ["--accent" as string]: "var(--color-coral-strong)" }}
             >
-              <span>Send a new link</span>
+              <span>{L("Send a new link", "Recevoir un nouveau lien")}</span>
               <span className="tw-plan-knob" aria-hidden>
                 <ArrowRight className="h-4 w-4" strokeWidth={2.25} />
               </span>
@@ -120,15 +150,18 @@ function ResetPasswordPage() {
         {state === "ready" && (
           <>
             <h1 className="mt-4 font-heading text-[2.5rem] font-bold leading-none tracking-[-0.045em]">
-              Choose a new password.
+              {L("Choose a new password.", "Choisissez un nouveau mot de passe.")}
             </h1>
             <p className="mt-3 text-[15px] leading-relaxed text-ink-2">
-              Use at least 8 characters. You'll go straight to your studio after.
+              {L(
+                "Use at least 8 characters. You'll go straight to your studio after.",
+                "8 caractères minimum. Vous arriverez ensuite directement dans votre espace.",
+              )}
             </p>
             <form onSubmit={submit} className="mt-8 space-y-5">
               <div>
                 <label htmlFor="rp-1" className="text-sm font-medium text-ink">
-                  New password
+                  {L("New password", "Nouveau mot de passe")}
                 </label>
                 <div className="relative">
                   <input
@@ -144,7 +177,11 @@ function ResetPasswordPage() {
                   <button
                     type="button"
                     onClick={() => setShow((v) => !v)}
-                    aria-label={show ? "Hide password" : "Show password"}
+                    aria-label={
+                      show
+                        ? L("Hide password", "Masquer le mot de passe")
+                        : L("Show password", "Afficher le mot de passe")
+                    }
                     aria-pressed={show}
                     className="absolute right-1.5 top-[calc(50%+3px)] grid h-9 w-9 -translate-y-1/2 place-items-center rounded-[10px] text-slate hover:bg-canvas hover:text-ink"
                   >
@@ -154,7 +191,7 @@ function ResetPasswordPage() {
               </div>
               <div>
                 <label htmlFor="rp-2" className="text-sm font-medium text-ink">
-                  Repeat it
+                  {L("Repeat it", "Confirmez-le")}
                 </label>
                 <input
                   id="rp-2"
@@ -172,7 +209,11 @@ function ResetPasswordPage() {
                 className="tw-plan-cta tw-cta-solid mt-2"
                 style={{ ["--accent" as string]: "var(--color-coral-strong)" }}
               >
-                <span>{busy ? "Saving…" : "Save and sign in"}</span>
+                <span>
+                  {busy
+                    ? L("Saving…", "Enregistrement…")
+                    : L("Save and sign in", "Enregistrer et me connecter")}
+                </span>
                 <span className="tw-plan-knob" aria-hidden>
                   {busy ? (
                     <Loader2 className="h-4 w-4 animate-spin" />

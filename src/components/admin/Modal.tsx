@@ -2,6 +2,7 @@ import { useEffect, useId, useRef } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { IconBox, type IconTone } from "./IconBox";
+import { useL } from "@/lib/i18n";
 
 /** Shared Twino modal: centered card on desktop, bottom sheet on phones. */
 export function Modal({
@@ -28,6 +29,7 @@ export function Modal({
   locked?: boolean;
   className?: string;
 }) {
+  const L = useL();
   const id = useId();
   const panel = useRef<HTMLDivElement>(null);
 
@@ -75,7 +77,7 @@ export function Modal({
             type="button"
             onClick={onClose}
             disabled={locked}
-            aria-label="Close"
+            aria-label={L("Close", "Fermer")}
             className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-canvas text-ink-2 transition-colors hover:bg-mist hover:text-ink disabled:opacity-50"
           >
             <X className="h-[18px] w-[18px]" />

@@ -1,6 +1,7 @@
 import { toast } from "sonner";
 import { Spinner } from "@/components/ui/spinner";
 import { NeonCheck } from "@/components/ui/neon-check";
+import { localeFor } from "@/lib/i18n";
 
 /**
  * Shows a persistent "busy" toast in the notification area (same location/style
@@ -15,8 +16,13 @@ export function publishingToast(message: string): string | number {
 }
 
 /** Success, with the animated neon-green check. */
-export function publishingSuccess(id: string | number, message = "Published") {
-  toast.success(message, { id, icon: <NeonCheck />, duration: 4000 });
+export function publishingSuccess(id: string | number, message?: string) {
+  const fr = typeof window !== "undefined" && localeFor(window.location.pathname) === "fr";
+  toast.success(message ?? (fr ? "Publié" : "Published"), {
+    id,
+    icon: <NeonCheck />,
+    duration: 4000,
+  });
 }
 
 export function publishingWarning(id: string | number, message: string) {

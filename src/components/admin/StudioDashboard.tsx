@@ -20,6 +20,7 @@ import { pillClass, PillKnob } from "@/components/twino/split-cta";
 import { CountUp } from "./CountUp";
 import { ClientDot, Dropdown } from "./Dropdown";
 import { cn } from "@/lib/utils";
+import { intlTag, useL, useLocale, type Locale } from "@/lib/i18n";
 
 type Row = {
   id: string;
@@ -44,11 +45,11 @@ const PLATFORM_LABEL: Record<Platform, string> = {
   linkedin: "LinkedIn",
   twitter: "X",
 };
-const STATUS: Record<ApprovalStatus, { label: string; cls: string }> = {
-  pending: { label: "Waiting", cls: "bg-pending-soft text-pending-ink" },
-  approved: { label: "Approved", cls: "bg-success-soft text-success-ink" },
-  rejected: { label: "Changes", cls: "bg-danger-soft text-danger-ink" },
-  posted: { label: "Posted", cls: "bg-[#EAF0FC] text-[#2349A3]" },
+const STATUS: Record<ApprovalStatus, { label: string; fr: string; cls: string }> = {
+  pending: { label: "Waiting", fr: "En attente", cls: "bg-pending-soft text-pending-ink" },
+  approved: { label: "Approved", fr: "Validé", cls: "bg-success-soft text-success-ink" },
+  rejected: { label: "Changes", fr: "Modifications", cls: "bg-danger-soft text-danger-ink" },
+  posted: { label: "Posted", fr: "Publié", cls: "bg-[#EAF0FC] text-[#2349A3]" },
 };
 const isYes = (s: ApprovalStatus) => s === "approved" || s === "posted";
 const ms = (iso: string | null) => (iso ? new Date(iso).getTime() : NaN);
@@ -56,14 +57,14 @@ const ms = (iso: string | null) => (iso ? new Date(iso).getTime() : NaN);
 const TZ = "Africa/Casablanca";
 const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 const lastTouch = (r: Row) => r.posted_at ?? r.decided_at ?? r.created_at;
-const shortDate = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-GB", {
+const shortDate = (iso: string, locale: Locale) =>
+  new Date(iso).toLocaleDateString(intlTag(locale), {
     timeZone: TZ,
     day: "numeric",
     month: "short",
   });
-const time = (iso: string) =>
-  new Date(iso).toLocaleTimeString("en-GB", {
+const time = (iso: string, locale: Locale) =>
+  new Date(iso).toLocaleTimeString(intlTag(locale), {
     timeZone: TZ,
     hour: "2-digit",
     minute: "2-digit",
@@ -114,6 +115,7 @@ export function StudioDashboard({
   /** Homepage demo: render with these rows instead of loading from the database. */
   demoRows?: Row[];
 }) {
+  const L = useL();
   const { rows: allRows, loading } = useRows(demoRows);
   // Archived clients keep their posts, but they no longer count on the dashboard.
   const rows = useMemo(() => {
@@ -176,10 +178,13 @@ export function StudioDashboard({
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-[2rem] leading-tight tracking-[-0.03em] text-ink sm:text-[2.4rem]">
-          Your content dashboard
+          {L("Your content dashboard", "Votre tableau de bord")}
         </h1>
         <p className="mt-1 text-[15px] text-ink-2">
-          Track approvals and keep every campaign moving.
+          {L(
+            "Track approvals and keep every campaign moving.",
+            "Suivez les validations et faites avancer chaque campagne.",
+          )}
         </p>
       </div>
 
@@ -188,21 +193,34 @@ export function StudioDashboard({
         <div className="min-w-0 space-y-5">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-6 lg:gap-4 xl:grid-cols-5 [&>*:last-child]:col-span-2 md:[&>*]:col-span-2 md:[&>*:nth-child(n+4)]:col-span-3 xl:[&>*]:!col-span-1">
             <Kpi
-              label="Waiting for review"
+              label={L("Waiting for review", "En attente de validation")}
               value={k.pending}
-              delta={k.newPending ? { text: `+${k.newPending} this week`, up: true } : null}
-              loading={loading}
-            />
-            <Kpi
-              label="Changes requested"
-              value={k.changes}
               delta={
-                k.changesWeek ? { text: `+${k.changesWeek} this week`, up: true, bad: true } : null
+                k.newPending
+                  ? {
+                      text: L(`+${k.newPending} this week`, `+${k.newPending} cette semaine`),
+                      up: true,
+                    }
+                  : null
               }
               loading={loading}
             />
             <Kpi
-              label="Approval rate"
+              label={L("Changes requested", "Modifications demandées")}
+              value={k.changes}
+              delta={
+                k.changesWeek
+                  ? {
+                      text: L(`+${k.changesWeek} this week`, `+${k.changesWeek} cette semaine`),
+                      up: true,
+                      bad: true,
+                    }
+                  : null
+              }
+              loading={loading}
+            />
+            <Kpi
+              label={L("Approval rate", "Taux de validation")}
               value={k.rate}
               suffix="%"
               delta={
@@ -216,7 +234,7 @@ export function StudioDashboard({
               loading={loading}
             />
             <Kpi
-              label="Approved this week"
+              label={L("Approved this week", "Validées cette semaine")}
               value={k.yesWeek}
               delta={
                 k.yesDelta !== null
@@ -226,7 +244,7 @@ export function StudioDashboard({
               loading={loading}
             />
             <Kpi
-              label="Posted this month"
+              label={L("Posted this month", "Publiées ce mois-ci")}
               value={k.postedMonth}
               delta={
                 k.postedDelta !== null
@@ -310,6 +328,7 @@ function Kpi({
   delta: { text: string; up: boolean; bad?: boolean } | null;
   loading: boolean;
 }) {
+  const L = useL();
   return (
     <div className={cn(CARD, "px-4 py-4 sm:px-5")}>
       <p className="text-[13px] text-slate">{label}</p>
@@ -319,7 +338,10 @@ function Kpi({
         <p className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
           <span className="font-display text-[1.9rem] leading-none tabular-nums text-ink">
             {value === null ? (
-              <span className="text-slate" title="No decisions yet">
+              <span
+                className="text-slate"
+                title={L("No decisions yet", "Aucune décision pour l’instant")}
+              >
                 –
               </span>
             ) : (
@@ -336,6 +358,7 @@ function Kpi({
 /* ---------------------------------------------------------- promo + platforms */
 
 function Promo({ onNew }: { onNew: () => void }) {
+  const L = useL();
   return (
     <div className="relative flex min-h-[260px] flex-col justify-end overflow-hidden rounded-[20px] bg-[#FFE3D8] p-5 2xl:row-span-2 md:min-h-[220px]">
       <div className="absolute -right-4 -top-4 h-[50%] w-[58%]">
@@ -347,10 +370,15 @@ function Promo({ onNew }: { onNew: () => void }) {
         />
       </div>
       <p className="relative max-w-[240px] font-display text-[1.7rem] leading-[1.1] tracking-[-0.02em] text-ink">
-        Create content your clients approve in one tap
+        {L(
+          "Create content your clients approve in one tap",
+          "Créez du contenu que vos clients valident d’un geste",
+        )}
       </p>
       <button onClick={onNew} className={pillClass("coral", "md", "relative mt-5 w-full")}>
-        <span className="tw-pill-label relative whitespace-nowrap">Add a client</span>
+        <span className="tw-pill-label relative whitespace-nowrap">
+          {L("Add a client", "Ajouter un client")}
+        </span>
         <PillKnob tone="coral" size="md" icon={Plus} />
       </button>
     </div>
@@ -370,6 +398,7 @@ function PlatformCard({
   posted: number;
   loading: boolean;
 }) {
+  const L = useL();
   return (
     <div
       className={cn(
@@ -386,7 +415,10 @@ function PlatformCard({
         </p>
         <Link
           to="/admin/calendar"
-          aria-label={`${PLATFORM_LABEL[platform]} in the calendar`}
+          aria-label={L(
+            `${PLATFORM_LABEL[platform]} in the calendar`,
+            `${PLATFORM_LABEL[platform]} dans le calendrier`,
+          )}
           className="hidden h-8 w-8 shrink-0 place-items-center rounded-full border border-[#ECEBE7] text-ink-2 transition-colors group-hover:bg-ink sm:grid group-hover:text-white"
         >
           <ArrowUpRight className="h-4 w-4" />
@@ -400,7 +432,9 @@ function PlatformCard({
             <span className="font-display text-[1.6rem] leading-none tabular-nums text-ink">
               <CountUp value={total} />
             </span>
-            <span className="text-[12px] text-slate">posts</span>
+            <span className="text-[12px] text-slate">
+              {total === 1 ? L("posts", "publication") : L("posts", "publications")}
+            </span>
           </p>
           <p className="mt-1.5 text-[12px] text-slate">
             {week > 0 ? (
@@ -410,7 +444,10 @@ function PlatformCard({
             ) : (
               "0"
             )}{" "}
-            this week · {posted} posted
+            {L(
+              `this week · ${posted} posted`,
+              `cette semaine · ${posted} ${posted === 1 ? "publiée" : "publiées"}`,
+            )}
           </p>
         </>
       )}
@@ -429,6 +466,8 @@ function RecentPosts({
   byId: Map<string, Company>;
   loading: boolean;
 }) {
+  const L = useL();
+  const locale = useLocale();
   const [range, setRange] = useState<"7" | "30" | "all">("30");
   const list = useMemo(() => {
     const now = Date.now();
@@ -441,22 +480,24 @@ function RecentPosts({
   return (
     <div className={cn(CARD, "p-4 sm:p-5")}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[17px] font-semibold text-ink">Latest activity</p>
+        <p className="text-[17px] font-semibold text-ink">
+          {L("Latest activity", "Activité récente")}
+        </p>
         <div className="flex items-center gap-2">
           <Select
-            label="Date range"
+            label={L("Date range", "Période")}
             value={range}
             onChange={(v) => setRange(v as typeof range)}
             options={[
-              ["7", "Last 7 days"],
-              ["30", "Last 30 days"],
-              ["all", "All time"],
+              ["7", L("Last 7 days", "7 derniers jours")],
+              ["30", L("Last 30 days", "30 derniers jours")],
+              ["all", L("All time", "Depuis le début")],
             ]}
           />
           <Link
             to="/admin/clients"
-            aria-label="All clients"
-            title="All clients"
+            aria-label={L("All clients", "Tous les clients")}
+            title={L("All clients", "Tous les clients")}
             className="grid h-10 w-10 place-items-center rounded-full border border-[#ECEBE7] text-ink-2 transition-colors hover:bg-ink hover:text-white"
           >
             <ArrowUpRight className="h-4 w-4" />
@@ -468,11 +509,11 @@ function RecentPosts({
         <table className="w-full min-w-[640px] text-left text-[14px]">
           <thead>
             <tr className="border-b border-[#ECEBE7] text-[12px] text-slate">
-              <th className="pb-3 font-medium">Post</th>
-              <th className="pb-3 font-medium">Platform</th>
-              <th className="pb-3 font-medium">Status</th>
-              <th className="pb-3 font-medium">Client</th>
-              <th className="pb-3 font-medium">Date</th>
+              <th className="pb-3 font-medium">{L("Post", "Publication")}</th>
+              <th className="pb-3 font-medium">{L("Platform", "Plateforme")}</th>
+              <th className="pb-3 font-medium">{L("Status", "Statut")}</th>
+              <th className="pb-3 font-medium">{L("Client", "Client")}</th>
+              <th className="pb-3 font-medium">{L("Date", "Date")}</th>
               <th className="pb-3" />
             </tr>
           </thead>
@@ -488,7 +529,7 @@ function RecentPosts({
             ) : list.length === 0 ? (
               <tr>
                 <td colSpan={6} className="py-10 text-center text-[14px] text-slate">
-                  Nothing happened in this period.
+                  {L("Nothing happened in this period.", "Rien sur cette période.")}
                 </td>
               </tr>
             ) : (
@@ -503,7 +544,8 @@ function RecentPosts({
                         </span>
                         <div className="min-w-0 max-w-[230px] leading-tight">
                           <p className="truncate font-medium text-ink">
-                            {r.caption?.split("\n")[0] || "Untitled post"}
+                            {r.caption?.split("\n")[0] ||
+                              L("Untitled post", "Publication sans titre")}
                           </p>
                           <p className="truncate text-[12px] capitalize text-slate">
                             {r.post_type}
@@ -524,21 +566,21 @@ function RecentPosts({
                           STATUS[r.status].cls,
                         )}
                       >
-                        {STATUS[r.status].label}
+                        {L(STATUS[r.status].label, STATUS[r.status].fr)}
                       </span>
                     </td>
                     <td className="max-w-[140px] truncate py-3 pr-4 text-ink-2">
                       {c?.name ?? "—"}
                     </td>
                     <td className="whitespace-nowrap py-3 pr-4 tabular-nums text-ink-2">
-                      {shortDate(lastTouch(r))}
+                      {shortDate(lastTouch(r), locale)}
                     </td>
                     <td className="py-3 text-right">
                       {c && (
                         <Link
                           to="/admin/companies/$slug"
                           params={{ slug: c.slug }}
-                          aria-label={`Open ${c.name}`}
+                          aria-label={L(`Open ${c.name}`, `Ouvrir ${c.name}`)}
                           className="inline-grid h-9 w-9 place-items-center rounded-full border border-[#ECEBE7] text-ink-2 transition-colors hover:bg-ink hover:text-white"
                         >
                           <ArrowUpRight className="h-4 w-4" />
@@ -563,6 +605,11 @@ const TABS = {
   publishing: { label: "Publishing", a: "Approved", b: "Posted" },
   changes: { label: "Changes", a: "Sent for review", b: "Changes asked" },
 } as const;
+const TABS_FR: Record<keyof typeof TABS, { label: string; a: string; b: string }> = {
+  approvals: { label: "Validations", a: "Envoyées en validation", b: "Validées" },
+  publishing: { label: "Publication", a: "Validées", b: "Publiées" },
+  changes: { label: "Modifications", a: "Envoyées en validation", b: "Modifications demandées" },
+};
 type Tab = keyof typeof TABS;
 
 function seriesFor(rows: Row[], tab: Tab, year: number) {
@@ -608,6 +655,8 @@ function smooth(pts: [number, number][]) {
 }
 
 function Activity({ rows, companies }: { rows: Row[]; companies: Company[] }) {
+  const tl = useL();
+  const locale = useLocale();
   const [tab, setTab] = useState<Tab>("approvals");
   const [client, setClient] = useState("");
   const thisYear = new Date().getFullYear();
@@ -629,8 +678,9 @@ function Activity({ rows, companies }: { rows: Row[]; companies: Company[] }) {
   const y = (v: number) => 10 + (1 - v / nice) * (H - B - 10);
   const peak = b.reduce((best, v, i) => (v > (b[best] ?? 0) ? i : best), 0);
   const focus = hover ?? (b[peak]! > 0 ? peak : null);
+  const tabText = tl(TABS[tab] as { label: string; a: string; b: string }, TABS_FR[tab]);
   const weekLabel = (i: number) =>
-    new Date(start + i * 14 * DAY).toLocaleDateString("en-GB", {
+    new Date(start + i * 14 * DAY).toLocaleDateString(intlTag(locale), {
       timeZone: "UTC",
       day: "2-digit",
       month: "short",
@@ -649,31 +699,37 @@ function Activity({ rows, companies }: { rows: Row[]; companies: Company[] }) {
   return (
     <div className={cn(CARD, "p-4 sm:p-5")}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[17px] font-semibold text-ink">Approval activity</p>
+        <p className="text-[17px] font-semibold text-ink">
+          {tl("Approval activity", "Activité des validations")}
+        </p>
         <div className="flex flex-wrap items-center gap-2">
           <Select
-            label="Client"
+            label={tl("Client", "Client")}
             value={client}
             onChange={setClient}
             options={[
-              ["", "All clients"],
+              ["", tl("All clients", "Tous les clients")],
               ...companies.map((c) => [c.id, c.name] as [string, string]),
             ]}
           />
           <Select
-            label="Year"
+            label={tl("Year", "Année")}
             value={String(year)}
             onChange={(v) => setYear(Number(v))}
             options={[
-              [String(thisYear), "This year"],
-              [String(thisYear - 1), "Last year"],
+              [String(thisYear), tl("This year", "Cette année")],
+              [String(thisYear - 1), tl("Last year", "L’an dernier")],
             ]}
           />
         </div>
       </div>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <div role="group" aria-label="Chart" className="inline-flex rounded-full bg-canvas p-1">
+        <div
+          role="group"
+          aria-label={tl("Chart", "Graphique")}
+          className="inline-flex rounded-full bg-canvas p-1"
+        >
           {(Object.keys(TABS) as Tab[]).map((t) => (
             <button
               key={t}
@@ -684,16 +740,16 @@ function Activity({ rows, companies }: { rows: Row[]; companies: Company[] }) {
                 tab === t ? "bg-coral-strong text-white" : "text-ink-2 hover:text-ink",
               )}
             >
-              {TABS[t].label}
+              {tl(TABS[t].label, TABS_FR[t].label)}
             </button>
           ))}
         </div>
         <div className="flex items-center gap-4 text-[12px] text-ink-2">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-4 rounded-full bg-[#C9C4BA]" /> {TABS[tab].a}
+            <span className="h-2 w-4 rounded-full bg-[#C9C4BA]" /> {tabText.a}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-4 rounded-full bg-coral" /> {TABS[tab].b}
+            <span className="h-2 w-4 rounded-full bg-coral" /> {tabText.b}
           </span>
         </div>
       </div>
@@ -707,7 +763,10 @@ function Activity({ rows, companies }: { rows: Row[]; companies: Company[] }) {
           onMouseMove={onMove}
           onMouseLeave={() => setHover(null)}
           role="img"
-          aria-label={`${TABS[tab].a} and ${TABS[tab].b} every two weeks in ${year}`}
+          aria-label={tl(
+            `${TABS[tab].a} and ${TABS[tab].b} every two weeks in ${year}`,
+            `${tabText.a} et ${tabText.b.toLowerCase()}, toutes les deux semaines en ${year}`,
+          )}
         >
           {[0, 1, 2, 3, 4].map((g) => {
             const v = (nice / 4) * g;
@@ -724,7 +783,7 @@ function Activity({ rows, companies }: { rows: Row[]; companies: Company[] }) {
             const i = Math.round((m * (a.length - 1)) / 12);
             return (
               <text key={m} x={x(i)} y={H - 6} fontSize="11" fill="#8A8A86" textAnchor="start">
-                {new Date(year, m, 1).toLocaleDateString("en-GB", {
+                {new Date(year, m, 1).toLocaleDateString(intlTag(locale), {
                   timeZone: TZ,
                   month: "short",
                 })}
@@ -777,21 +836,23 @@ function Activity({ rows, companies }: { rows: Row[]; companies: Company[] }) {
             }}
           >
             <p className="text-[12px] text-slate">
-              {hover === null ? "Peak · from " : "From "}
+              {hover === null
+                ? tl("Peak · from ", "Pic · à partir du ")
+                : tl("From ", "À partir du ")}
               {weekLabel(focus)}
             </p>
             <p className="mt-1 flex items-baseline gap-1.5">
               <span className="font-display text-[1.4rem] leading-none text-ink">{b[focus]}</span>
-              <span className="text-[12px] text-slate">{TABS[tab].b.toLowerCase()}</span>
+              <span className="text-[12px] text-slate">{tabText.b.toLowerCase()}</span>
             </p>
             <p className="mt-0.5 text-[12px] text-slate">
-              {a[focus]} {TABS[tab].a.toLowerCase()}
+              {a[focus]} {tabText.a.toLowerCase()}
             </p>
           </div>
         )}
         {empty && (
           <p className="absolute inset-x-0 top-[40%] text-center text-[14px] text-slate">
-            No activity in {year} yet.
+            {tl(`No activity in ${year} yet.`, `Aucune activité en ${year} pour l’instant.`)}
           </p>
         )}
       </div>
@@ -802,6 +863,8 @@ function Activity({ rows, companies }: { rows: Row[]; companies: Company[] }) {
 /* ---------------------------------------------------------- calendar */
 
 function CalendarCard({ rows, byId }: { rows: Row[]; byId: Map<string, Company> }) {
+  const L = useL();
+  const locale = useLocale();
   const today = new Date();
   const [month, setMonth] = useState(new Date(today.getFullYear(), today.getMonth(), 1));
   const [day, setDay] = useState(today);
@@ -831,13 +894,13 @@ function CalendarCard({ rows, byId }: { rows: Row[]; byId: Map<string, Company> 
         <div className="flex items-center justify-between">
           <button
             onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}
-            aria-label="Previous month"
+            aria-label={L("Previous month", "Mois précédent")}
             className="grid h-9 w-9 place-items-center rounded-full border border-[#E4E2DD] bg-white text-ink-2 hover:text-ink"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
           <p className="text-[15px] font-semibold text-ink">
-            {month.toLocaleDateString("en-GB", {
+            {month.toLocaleDateString(intlTag(locale), {
               timeZone: TZ,
               month: "long",
               year: "numeric",
@@ -845,18 +908,20 @@ function CalendarCard({ rows, byId }: { rows: Row[]; byId: Map<string, Company> 
           </p>
           <button
             onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}
-            aria-label="Next month"
+            aria-label={L("Next month", "Mois suivant")}
             className="grid h-9 w-9 place-items-center rounded-full border border-[#E4E2DD] bg-white text-ink-2 hover:text-ink"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
         </div>
         <div className="mt-3 grid grid-cols-7 text-center text-[11px] font-medium text-slate">
-          {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => (
-            <span key={i} className="py-1.5">
-              {d}
-            </span>
-          ))}
+          {L(["S", "M", "T", "W", "T", "F", "S"], ["D", "L", "M", "M", "J", "V", "S"]).map(
+            (d, i) => (
+              <span key={i} className="py-1.5">
+                {d}
+              </span>
+            ),
+          )}
         </div>
         <div className="grid grid-cols-7 gap-y-1 text-center">
           {cells.map((n, i) => {
@@ -870,7 +935,16 @@ function CalendarCard({ rows, byId }: { rows: Row[]; byId: Map<string, Company> 
                 key={n}
                 onClick={() => setDay(d)}
                 aria-pressed={on}
-                aria-label={d.toDateString()}
+                aria-label={L(
+                  d.toDateString(),
+                  d.toLocaleDateString(intlTag(locale), {
+                    timeZone: TZ,
+                    weekday: "long",
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                  }),
+                )}
                 className={cn(
                   "relative mx-auto grid h-9 w-9 place-items-center rounded-full text-[13px] tabular-nums transition-colors",
                   on
@@ -898,8 +972,8 @@ function CalendarCard({ rows, byId }: { rows: Row[]; byId: Map<string, Company> 
       <div className="mt-5 flex items-center justify-between">
         <p className="text-[15px] font-semibold text-ink">
           {dayKey(day) === dayKey(today)
-            ? "Today"
-            : day.toLocaleDateString("en-GB", {
+            ? L("Today", "Aujourd’hui")
+            : day.toLocaleDateString(intlTag(locale), {
                 timeZone: TZ,
                 weekday: "long",
                 day: "numeric",
@@ -908,8 +982,8 @@ function CalendarCard({ rows, byId }: { rows: Row[]; byId: Map<string, Company> 
         </p>
         <Link
           to="/admin/calendar"
-          aria-label="Open the calendar"
-          title="Open the calendar"
+          aria-label={L("Open the calendar", "Ouvrir le calendrier")}
+          title={L("Open the calendar", "Ouvrir le calendrier")}
           className="grid h-10 w-10 place-items-center rounded-full bg-coral-strong text-white transition-colors hover:bg-coral-hover"
         >
           <Plus className="h-5 w-5" />
@@ -917,7 +991,9 @@ function CalendarCard({ rows, byId }: { rows: Row[]; byId: Map<string, Company> 
       </div>
       <ul className="mt-2">
         {list.length === 0 ? (
-          <li className="py-6 text-center text-[13px] text-slate">Nothing approved or posted.</li>
+          <li className="py-6 text-center text-[13px] text-slate">
+            {L("Nothing approved or posted.", "Rien de validé ni de publié.")}
+          </li>
         ) : (
           list.slice(0, 6).map((e) => {
             const c = byId.get(e.row.company_id);
@@ -934,14 +1010,16 @@ function CalendarCard({ rows, byId }: { rows: Row[]; byId: Map<string, Company> 
                     {e.row.caption?.split("\n")[0] || `${c?.name ?? "Client"} ${e.row.post_type}`}
                   </p>
                   <p className="truncate text-[12px] text-slate">
-                    {time(e.at)} | {e.kind} · {PLATFORM_LABEL[e.row.platform]}
+                    {time(e.at, locale)} |{" "}
+                    {e.kind === "Posted" ? L("Posted", "Publié") : L("Approved", "Validé")} ·{" "}
+                    {PLATFORM_LABEL[e.row.platform]}
                   </p>
                 </div>
                 {c && (
                   <Link
                     to="/admin/companies/$slug"
                     params={{ slug: c.slug }}
-                    aria-label={`Open ${c.name}`}
+                    aria-label={L(`Open ${c.name}`, `Ouvrir ${c.name}`)}
                     className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[#ECEBE7] text-ink-2 transition-colors hover:bg-ink hover:text-white"
                   >
                     <ArrowUpRight className="h-4 w-4" />
@@ -971,15 +1049,17 @@ function ClientsCard({
     rows.filter((r) => in7(r.created_at) || in7(r.decided_at)).map((r) => r.company_id),
   ).size;
   const waiting = new Set(rows.filter((r) => r.status === "pending").map((r) => r.company_id)).size;
+  const L = useL();
   return (
     <div className={cn(CARD, "p-4 sm:p-5")}>
       <div className="flex items-center justify-between">
         <p className="text-[15px] font-semibold text-ink">
-          Clients <span className="font-normal text-slate">({companies.length})</span>
+          {L("Clients", "Clients")}{" "}
+          <span className="font-normal text-slate">({companies.length})</span>
         </p>
         <Link
           to="/admin/clients"
-          aria-label="All clients"
+          aria-label={L("All clients", "Tous les clients")}
           className="grid h-9 w-9 place-items-center rounded-full border border-[#ECEBE7] text-ink-2 transition-colors hover:bg-ink hover:text-white"
         >
           <ArrowUpRight className="h-4 w-4" />
@@ -1009,16 +1089,18 @@ function ClientsCard({
         <div className="pr-3">
           <p className="flex items-baseline gap-1.5">
             <span className="font-display text-[1.5rem] leading-none text-ink">{active}</span>
-            <span className="text-[12px] text-slate">active</span>
+            <span className="text-[12px] text-slate">
+              {L("active", active === 1 ? "actif" : "actifs")}
+            </span>
           </p>
-          <p className="mt-1 text-[12px] text-slate">this week</p>
+          <p className="mt-1 text-[12px] text-slate">{L("this week", "cette semaine")}</p>
         </div>
         <div className="pl-4">
           <p className="flex items-baseline gap-1.5">
             <span className="font-display text-[1.5rem] leading-none text-ink">{waiting}</span>
-            <span className="text-[12px] text-slate">waiting</span>
+            <span className="text-[12px] text-slate">{L("waiting", "en attente")}</span>
           </p>
-          <p className="mt-1 text-[12px] text-slate">on a review</p>
+          <p className="mt-1 text-[12px] text-slate">{L("on a review", "d’une validation")}</p>
         </div>
       </div>
     </div>
@@ -1027,13 +1109,14 @@ function ClientsCard({
 
 function ShareCard({ companies }: { companies: Company[] }) {
   const [slug, setSlug] = useState("");
+  const L = useL();
   const pick = slug || companies[0]?.slug || "";
   async function share() {
-    if (!pick) return toast.error("Add a client first");
+    if (!pick) return toast.error(L("Add a client first", "Ajoutez d’abord un client"));
     const url = `${window.location.origin}/c/${pick}`;
     try {
       await navigator.clipboard.writeText(url);
-      toast.success("Review link copied");
+      toast.success(L("Review link copied", "Lien de validation copié"));
     } catch {
       toast.message(url);
     }
@@ -1043,16 +1126,21 @@ function ShareCard({ companies }: { companies: Company[] }) {
       <div className="absolute right-4 top-4 h-14 w-14 overflow-hidden rounded-[14px] shadow-[var(--shadow-card)]">
         <ArtSlot name="card-share" alt="" fallback={null} />
       </div>
-      <p className="relative text-[15px] font-semibold text-ink">Share a review</p>
+      <p className="relative text-[15px] font-semibold text-ink">
+        {L("Share a review", "Partager une validation")}
+      </p>
       <p className="relative mt-1 max-w-[200px] text-[13px] leading-snug text-ink-2">
-        Pick a client and copy their review link. No account needed on their side.
+        {L(
+          "Pick a client and copy their review link. No account needed on their side.",
+          "Choisissez un client et copiez son lien de validation. Aucun compte à créer de son côté.",
+        )}
       </p>
       <div className="relative mt-5 flex items-center gap-1 rounded-full bg-white p-1 pl-2 shadow-[var(--shadow-card)]">
         <Dropdown
-          label="Client to share"
+          label={L("Client to share", "Client à partager")}
           value={pick}
           onChange={setSlug}
-          placeholder="No clients yet"
+          placeholder={L("No clients yet", "Aucun client pour l’instant")}
           className="min-w-0 flex-1 [&>button]:h-9 [&>button]:border-transparent [&>button]:pl-1"
           options={companies.map((c) => ({
             value: c.slug,
@@ -1062,7 +1150,7 @@ function ShareCard({ companies }: { companies: Company[] }) {
         />
         <button
           onClick={share}
-          aria-label="Copy review link"
+          aria-label={L("Copy review link", "Copier le lien de validation")}
           className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink text-white transition-colors hover:bg-coral-strong"
         >
           <Send className="h-4 w-4" />

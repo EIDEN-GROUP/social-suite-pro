@@ -14,14 +14,8 @@ import {
   Undo2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import {
-  Container,
-  Photo,
-  PlatformIcon,
-  StatusBadge,
-  useInView,
-  useReducedMotion,
-} from "./shared";
+import { Container, Photo, PlatformIcon, StatusBadge, useInView, useReducedMotion } from "./shared";
+import { useL } from "@/lib/i18n";
 
 /* ------------------------------------------------------------ loop helper */
 
@@ -71,6 +65,7 @@ const panel = "rounded-[18px] bg-white shadow-[var(--shadow-floating)]";
 
 function FeedbackDemo() {
   // 0 idle, 1 cursor to spot, 2 pin drops, 3 comment typed, 4 reply, 5 resolved
+  const L = useL();
   const [ref, i] = useLoop(6, 1400, 5);
   return (
     <div ref={ref} className="relative flex w-full max-w-[460px] items-start gap-3">
@@ -98,23 +93,29 @@ function FeedbackDemo() {
           <div className={cn(panel, "tw-arrive p-3")}>
             <p className="text-[12px]">
               <span className="font-semibold">Nadia</span>{" "}
-              <span className="text-slate">client · on pin 1</span>
+              <span className="text-slate">
+                {L("client · on pin 1", "cliente · sur le repère 1")}
+              </span>
             </p>
-            <p className="mt-1 text-[13px] leading-snug">Can the sunset be a little warmer?</p>
+            <p className="mt-1 text-[13px] leading-snug">
+              {L("Can the sunset be a little warmer?", "Le coucher de soleil, un peu plus chaud ?")}
+            </p>
           </div>
         )}
         {i >= 4 && (
           <div className={cn(panel, "tw-arrive p-3")}>
             <p className="text-[12px]">
               <span className="font-semibold">Mehdi</span>{" "}
-              <span className="text-slate">agency</span>
+              <span className="text-slate">{L("agency", "agence")}</span>
             </p>
-            <p className="mt-1 text-[13px] leading-snug">Done, V2 is up.</p>
+            <p className="mt-1 text-[13px] leading-snug">
+              {L("Done, V2 is up.", "C’est fait, la V2 est en ligne.")}
+            </p>
           </div>
         )}
         {i >= 5 && (
           <p className="tw-arrive inline-flex items-center gap-1.5 rounded-full bg-success-soft px-3 py-1 text-[12px] font-semibold text-success-ink">
-            <Check className="h-3.5 w-3.5" strokeWidth={3} /> Resolved
+            <Check className="h-3.5 w-3.5" strokeWidth={3} /> {L("Resolved", "Résolu")}
           </p>
         )}
       </div>
@@ -126,6 +127,7 @@ function FeedbackDemo() {
 
 function ApprovalDemo() {
   // 0 review, 1 cursor to button, 2 press, 3 approved + toast, 4 hold
+  const L = useL();
   const [ref, i] = useLoop(5, 1300, 3);
   const approved = i >= 3;
   return (
@@ -141,11 +143,13 @@ function ApprovalDemo() {
           <Photo shot="riad-pool" alt="" />
           {approved && (
             <span className="tw-stamp absolute right-3 top-3 rotate-[-8deg] rounded-[8px] border-2 border-success-ink bg-white/90 px-2.5 py-1 font-heading text-[15px] font-bold uppercase tracking-wide text-success-ink">
-              Approved
+              {L("Approved", "Validé")}
             </span>
           )}
         </div>
-        <p className="px-1 pt-2 text-[12px] text-ink">New frames, made for the light.</p>
+        <p className="px-1 pt-2 text-[12px] text-ink">
+          {L("New frames, made for the light.", "Nouvelles montures, faites pour la lumière.")}
+        </p>
         <div className="mt-3 grid grid-cols-2 gap-2">
           <span
             className={cn(
@@ -154,10 +158,11 @@ function ApprovalDemo() {
               i === 2 && "scale-95",
             )}
           >
-            <Check className="h-4 w-4" strokeWidth={2.5} /> {approved ? "Approved" : "Approve"}
+            <Check className="h-4 w-4" strokeWidth={2.5} />{" "}
+            {approved ? L("Approved", "Validé") : L("Approve", "Valider")}
           </span>
           <span className="inline-flex h-10 items-center justify-center rounded-[10px] border border-mist text-[13px] font-semibold">
-            Request changes
+            {L("Request changes", "Demander des modifs")}
           </span>
         </div>
         <Cursor
@@ -168,9 +173,9 @@ function ApprovalDemo() {
       {approved && (
         <div className="tw-arrive absolute -bottom-6 left-1/2 flex w-[260px] -translate-x-1/2 items-center gap-2 rounded-[12px] bg-ink px-3 py-2.5 text-[13px] text-white shadow-[var(--shadow-floating)]">
           <Check className="h-4 w-4 text-coral" strokeWidth={2.5} />
-          <span className="flex-1">Post approved</span>
+          <span className="flex-1">{L("Post approved", "Publication validée")}</span>
           <span className="inline-flex items-center gap-1 font-semibold">
-            <Undo2 className="h-3.5 w-3.5" /> Undo
+            <Undo2 className="h-3.5 w-3.5" /> {L("Undo", "Annuler")}
           </span>
         </div>
       )}
@@ -182,12 +187,13 @@ function ApprovalDemo() {
 
 function ShareDemo() {
   // 0 link, 1 cursor to copy, 2 copied, 3 client opens, 4 client reviewing
+  const L = useL();
   const [ref, i] = useLoop(5, 1400, 4);
   return (
     <div ref={ref} className="relative flex w-full max-w-[440px] items-end justify-center gap-4">
       <div className={cn(panel, "relative w-[250px] p-4")}>
         <p className="flex items-center gap-2 text-[13px] font-semibold">
-          <Link2 className="h-4 w-4" /> Share review link
+          <Link2 className="h-4 w-4" /> {L("Share review link", "Partager le lien de validation")}
         </p>
         <div className="mt-3 flex items-center gap-1.5 rounded-[10px] border border-mist py-1 pl-2.5 pr-1">
           <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-ink-2">
@@ -203,7 +209,7 @@ function ShareDemo() {
           )}
         >
           {i >= 2 ? <Check className="h-4 w-4" strokeWidth={2.5} /> : <Copy className="h-4 w-4" />}
-          {i >= 2 ? "Copied" : "Copy link"}
+          {i >= 2 ? L("Copied", "Copié") : L("Copy link", "Copier le lien")}
         </span>
         <Cursor
           press={i === 1}
@@ -211,7 +217,8 @@ function ShareDemo() {
         />
         {i >= 3 && (
           <p className="tw-arrive mt-3 flex items-center gap-2 text-[12px] text-ink-2">
-            <span className="h-2 w-2 rounded-full bg-success" /> Leila opened it on her phone
+            <span className="h-2 w-2 rounded-full bg-success" />{" "}
+            {L("Leila opened it on her phone", "Leila l’a ouvert sur son téléphone")}
           </p>
         )}
       </div>
@@ -233,7 +240,7 @@ function ShareDemo() {
                 i >= 4 ? "bg-success-ink" : "bg-coral-strong",
               )}
             >
-              {i >= 4 ? "Approved" : "Approve"}
+              {i >= 4 ? L("Approved", "Validé") : L("Approve", "Valider")}
             </span>
           </div>
         </div>
@@ -281,6 +288,7 @@ function FeatureCard({
   index: number;
   innerRef: (el: HTMLDivElement | null) => void;
 }) {
+  const L = useL();
   const flip = index % 2 === 1;
   return (
     <div className="lg:sticky" style={{ top: STICK + index * STEP }}>
@@ -323,7 +331,8 @@ function FeatureCard({
             href="/auth?mode=signup"
             className="tw-nudge inline-flex h-10 w-fit items-center gap-1.5 text-[16px] font-medium text-ink underline decoration-ink decoration-2 underline-offset-[7px] transition-colors hover:text-coral-text hover:decoration-coral"
           >
-            Start free <ArrowRight className="h-4 w-4" aria-hidden />
+            {L("Start free", "Commencer gratuitement")}{" "}
+            <ArrowRight className="h-4 w-4" aria-hidden />
           </a>
         </div>
         <div
@@ -344,6 +353,7 @@ function FeatureCard({
 export function Features() {
   const cards = useRef<(HTMLDivElement | null)[]>([]);
   const reduced = useReducedMotion();
+  const L = useL();
 
   // As the next card slides over, the one underneath eases back a little.
   useEffect(() => {
@@ -381,33 +391,42 @@ export function Features() {
 
   const items: Item[] = [
     {
-      tag: "Feedback",
+      tag: L("Feedback", "Retours"),
       tone: "blue",
-      line1: "Feedback stays",
-      line2: "where it belongs.",
+      line1: L("Feedback stays", "Les retours,"),
+      line2: L("where it belongs.", "directement sur le post."),
       points: [
         {
           icon: MapPin,
-          text: (
+          text: L(
             <>
               Clients <b>point at the exact spot</b>.
-            </>
+            </>,
+            <>
+              Vos clients <b>pointent l’endroit exact</b>.
+            </>,
           ),
         },
         {
           icon: MessageSquare,
-          text: (
+          text: L(
             <>
               Agency and client <b>in one thread</b>.
-            </>
+            </>,
+            <>
+              Agence et client <b>dans un seul fil</b>.
+            </>,
           ),
         },
         {
           icon: Check,
-          text: (
+          text: L(
             <>
               Mark each note <b>resolved</b> as you fix it.
-            </>
+            </>,
+            <>
+              Marquez chaque remarque <b>résolue</b> une fois corrigée.
+            </>,
           ),
         },
       ],
@@ -415,33 +434,42 @@ export function Features() {
       doodle: <></>,
     },
     {
-      tag: "Approval",
+      tag: L("Approval", "Validation"),
       tone: "green",
-      line1: "Approval is",
-      line2: "one tap away.",
+      line1: L("Approval is", "La validation,"),
+      line2: L("one tap away.", "à portée de pouce."),
       points: [
         {
           icon: MousePointerClick,
-          text: (
+          text: L(
             <>
               <b>One tap</b> to approve.
-            </>
+            </>,
+            <>
+              <b>Un seul geste</b> pour valider.
+            </>,
           ),
         },
         {
           icon: RotateCcw,
-          text: (
+          text: L(
             <>
               Or <b>request changes</b> with a note.
-            </>
+            </>,
+            <>
+              Ou <b>demandez des modifications</b> avec un mot.
+            </>,
           ),
         },
         {
           icon: Undo2,
-          text: (
+          text: L(
             <>
               <b>Change your mind</b> until it goes live.
-            </>
+            </>,
+            <>
+              <b>Changez d’avis</b> jusqu’à la mise en ligne.
+            </>,
           ),
         },
       ],
@@ -450,33 +478,42 @@ export function Features() {
     },
     {
       id: "share",
-      tag: "Share",
+      tag: L("Share", "Partage"),
       tone: "amber",
-      line1: "Your clients don’t",
-      line2: "need an account.",
+      line1: L("Your clients don’t", "Vos clients n’ont"),
+      line2: L("need an account.", "pas besoin de compte."),
       points: [
         {
           icon: Link2,
-          text: (
+          text: L(
             <>
               <b>One link</b> per client.
-            </>
+            </>,
+            <>
+              <b>Un lien</b> par client.
+            </>,
           ),
         },
         {
           icon: ShieldCheck,
-          text: (
+          text: L(
             <>
               <b>No sign-up</b>, just a room password.
-            </>
+            </>,
+            <>
+              <b>Aucune inscription</b>, juste le mot de passe de l’espace.
+            </>,
           ),
         },
         {
           icon: Smartphone,
-          text: (
+          text: L(
             <>
               Opens on <b>any phone</b>.
-            </>
+            </>,
+            <>
+              S’ouvre sur <b>n’importe quel téléphone</b>.
+            </>,
           ),
         },
       ],
@@ -494,10 +531,10 @@ export function Features() {
           className="mx-auto max-w-[900px] text-[2.1rem] font-bold leading-[1.02] tracking-[-0.04em] text-ink sm:text-[3rem] lg:text-[3.6rem]"
         >
           <span className="ln">
-            <span>Everything a sign-off needs.</span>
+            <span>{L("Everything a sign-off needs.", "Tout ce qu’il faut pour valider.")}</span>
           </span>
           <span className="ln">
-            <span className="text-coral-text">Nothing it doesn&rsquo;t.</span>
+            <span className="text-coral-text">{L("Nothing it doesn’t.", "Rien de superflu.")}</span>
           </span>
         </h2>
       </Container>

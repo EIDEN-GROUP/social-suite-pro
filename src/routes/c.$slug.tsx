@@ -15,7 +15,9 @@ import {
   type ClientSnapshot,
   type RoomInfo,
 } from "@/lib/client.functions";
-import { ApprovalRoom } from "@/components/client/ApprovalRoom";
+import { ApprovalRoom, LangSwitch } from "@/components/client/ApprovalRoom";
+import { readLangCookie, useL, useLocale } from "@/lib/i18n";
+import { errorText } from "@/components/comments/Pins";
 import { artUrl } from "@/components/twino/art";
 import { TwinoLogo } from "@/components/twino/logo";
 import { pillClass, PillKnob } from "@/components/twino/split-cta";
@@ -23,11 +25,18 @@ import { Lock, Eye, EyeOff, Check, MessageCircle } from "lucide-react";
 
 export const Route = createFileRoute("/c/$slug")({
   ssr: false,
-  head: () => ({ meta: [{ title: "For your approval - Twino" }] }),
+  head: () => ({
+    meta: [
+      {
+        title: readLangCookie() === "fr" ? "À valider - Twino" : "For your approval - Twino",
+      },
+    ],
+  }),
   component: ClientRoom,
 });
 
 function ClientRoom() {
+  const locale = useLocale();
   const { slug } = Route.useParams();
   const loadWorkspace = useServerFn(getClientWorkspace);
   const decide = useServerFn(clientDecide);
@@ -123,7 +132,7 @@ function ClientRoom() {
     try {
       await load(pw);
     } catch (err) {
-      toast.error((err as Error).message);
+      toast.error(errorText((err as Error).message, locale));
     } finally {
       setSubmitting(false);
     }
@@ -189,13 +198,13 @@ type LoginProps = {
 };
 
 /** Turn a workspace slug into a presentable title (never shown as a raw slug). */
-function prettyName(slug: string) {
+function prettyName(slug: string, fallback = "Your studio") {
   return (
     slug
       .replace(/[-_]+/g, " ")
       .replace(/\s+/g, " ")
       .trim()
-      .replace(/\b\w/g, (c) => c.toUpperCase()) || "Your studio"
+      .replace(/\b\w/g, (c) => c.toUpperCase()) || fallback
   );
 }
 
@@ -207,10 +216,11 @@ function prettyName(slug: string) {
  * so the design never needs per-company edits.
  */
 function StudioLogin({ slug, branding, room, pw, setPw, submitting, onSubmit }: LoginProps) {
+  const L = useL();
   const [show, setShow] = useState(false);
   const accent = branding?.accent_color || "#FF5A36";
   const logo = branding?.logo_url || branding?.profile_pic_url || null;
-  const brandName = branding?.name || prettyName(slug);
+  const brandName = branding?.name || prettyName(slug, L("Your studio", "Votre agence"));
   const initials = (branding?.name || slug).slice(0, 2).toUpperCase();
   const scene = artUrl("cta-scene");
 
@@ -230,7 +240,10 @@ function StudioLogin({ slug, branding, room, pw, setPw, submitting, onSubmit }: 
         {scene && (
           <img
             src={scene}
-            alt="Friends laughing over a post on a phone at a coral table"
+            alt={L(
+              "Friends laughing over a post on a phone at a coral table",
+              "Des amis rient devant une publication sur un téléphone, autour d’une table corail",
+            )}
             className="absolute inset-0 h-full w-full object-cover object-[62%_40%]"
           />
         )}
@@ -243,8 +256,11 @@ function StudioLogin({ slug, branding, room, pw, setPw, submitting, onSubmit }: 
             </span>
             <div className="leading-tight text-white">
               <p className="text-[16px] font-semibold drop-shadow">{brandName}</p>
-              <p className="text-[12px] text-white/85">Approval room</p>
+              <p className="text-[12px] text-white/85">
+                {L("Approval room", "Espace de validation")}
+              </p>
             </div>
+            <LangSwitch className="ml-auto border-white/60 bg-white/90 backdrop-blur-sm" />
           </div>
 
           {/* floating review cards */}
@@ -254,8 +270,12 @@ function StudioLogin({ slug, branding, room, pw, setPw, submitting, onSubmit }: 
                 <Check className="h-4 w-4" strokeWidth={3} />
               </span>
               <span className="leading-tight">
-                <span className="block text-[13px] font-semibold text-ink">Approved</span>
-                <span className="block text-[11px] text-slate">Reel · just now</span>
+                <span className="block text-[13px] font-semibold text-ink">
+                  {L("Approved", "Validé")}
+                </span>
+                <span className="block text-[11px] text-slate">
+                  {L("Reel · just now", "Reel · à l’instant")}
+                </span>
               </span>
             </div>
             <div
@@ -267,21 +287,26 @@ function StudioLogin({ slug, branding, room, pw, setPw, submitting, onSubmit }: 
               </span>
               <span className="leading-tight">
                 <span className="block text-[13px] font-semibold text-ink">
-                  &ldquo;Can we brighten the logo?&rdquo;
+                  {L("“Can we brighten the logo?”", "« On peut éclaircir le logo ? »")}
                 </span>
-                <span className="block text-[11px] text-slate">Your comment, on the post</span>
+                <span className="block text-[11px] text-slate">
+                  {L("Your comment, on the post", "Votre commentaire, sur la publication")}
+                </span>
               </span>
             </div>
           </div>
 
           <div className="hidden text-white lg:block">
             <p className="font-display text-[2.6rem] leading-[1.02] tracking-[-0.03em] drop-shadow-sm xl:text-[3.2rem]">
-              Your content,
+              {L("Your content,", "Votre contenu,")}
               <br />
-              ready for your yes.
+              {L("ready for your yes.", "n’attend que votre accord.")}
             </p>
             <p className="mt-3 max-w-md text-[15px] leading-relaxed text-white/90">
-              See every post exactly as it will appear, then approve or ask for changes in one tap.
+              {L(
+                "See every post exactly as it will appear, then approve or ask for changes in one tap.",
+                "Voyez chaque publication telle qu’elle apparaîtra, puis validez ou demandez des modifications d’un geste.",
+              )}
             </p>
           </div>
         </div>
@@ -292,15 +317,18 @@ function StudioLogin({ slug, branding, room, pw, setPw, submitting, onSubmit }: 
         <div className="mx-auto -mt-10 w-full max-w-[400px] rounded-[28px] bg-white p-6 shadow-[var(--shadow-floating)] sm:p-8 lg:mt-0 lg:bg-transparent lg:p-0 lg:shadow-none">
           <Avatar size="h-16 w-16 text-lg" />
           <h1 className="mt-5 font-display text-[2rem] leading-[1.08] tracking-[-0.03em] text-ink">
-            Log in to {brandName}
+            {L("Log in to", "Accéder à")} {brandName}
           </h1>
           <p className="mt-2 text-[15px] leading-relaxed text-ink-2">
-            Enter the password your studio shared to open your approval room.
+            {L(
+              "Enter the password your studio shared to open your approval room.",
+              "Saisissez le mot de passe transmis par votre agence pour ouvrir votre espace de validation.",
+            )}
           </p>
 
           <form onSubmit={onSubmit} className="mt-7">
             <label htmlFor="room-pw" className="mb-1.5 block text-[13px] font-medium text-ink-2">
-              Room password
+              {L("Room password", "Mot de passe")}
             </label>
             <div className="flex h-14 items-center gap-3 rounded-[16px] border border-mist bg-[#FAFAF8] pl-4 pr-1.5 transition-[border-color,box-shadow,background-color] focus-within:border-ink focus-within:bg-white focus-within:shadow-[0_0_0_4px_rgba(34,34,34,0.06)]">
               <Lock className="h-5 w-5 shrink-0 text-slate" />
@@ -311,7 +339,7 @@ function StudioLogin({ slug, branding, room, pw, setPw, submitting, onSubmit }: 
                 autoComplete="current-password"
                 value={pw}
                 onChange={(e) => setPw(e.target.value)}
-                placeholder="Your password"
+                placeholder={L("Your password", "Votre mot de passe")}
                 style={{ outline: "none" }}
                 className="tw-bare h-full min-w-0 flex-1 bg-transparent text-[16px] text-ink placeholder:text-slate"
               />
@@ -319,7 +347,11 @@ function StudioLogin({ slug, branding, room, pw, setPw, submitting, onSubmit }: 
                 type="button"
                 onClick={() => setShow((s) => !s)}
                 className="grid h-11 w-11 shrink-0 place-items-center rounded-[12px] text-slate transition-colors hover:bg-canvas hover:text-ink"
-                aria-label={show ? "Hide password" : "Show password"}
+                aria-label={
+                  show
+                    ? L("Hide password", "Masquer le mot de passe")
+                    : L("Show password", "Afficher le mot de passe")
+                }
               >
                 {show ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
               </button>
@@ -330,7 +362,9 @@ function StudioLogin({ slug, branding, room, pw, setPw, submitting, onSubmit }: 
               className={pillClass("coral", "lg", "mt-5 w-full")}
             >
               <span className="tw-pill-label relative whitespace-nowrap">
-                {submitting ? "Opening…" : "Enter approval room"}
+                {submitting
+                  ? L("Opening…", "Ouverture…")
+                  : L("Enter approval room", "Ouvrir mon espace")}
               </span>
               <PillKnob tone="coral" size="lg" busy={submitting} />
             </button>
@@ -338,22 +372,26 @@ function StudioLogin({ slug, branding, room, pw, setPw, submitting, onSubmit }: 
 
           <div className="mt-6 flex flex-wrap gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-canvas px-3 py-1.5 text-[12px] font-medium text-ink-2">
-              <Lock className="h-3.5 w-3.5" /> Private link
+              <Lock className="h-3.5 w-3.5" /> {L("Private link", "Lien privé")}
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-canvas px-3 py-1.5 text-[12px] font-medium text-ink-2">
-              <Check className="h-3.5 w-3.5" strokeWidth={2.5} /> No account needed
+              <Check className="h-3.5 w-3.5" strokeWidth={2.5} />{" "}
+              {L("No account needed", "Aucun compte requis")}
             </span>
           </div>
 
           <p className="mt-7 text-[14px] text-slate">
-            No password? <span className="font-semibold text-ink">Ask your studio for it.</span>
+            {L("No password?", "Pas de mot de passe ?")}{" "}
+            <span className="font-semibold text-ink">
+              {L("Ask your studio for it.", "Demandez-le à votre agence.")}
+            </span>
           </p>
         </div>
 
         <p className="mx-auto mt-10 flex items-center gap-2 text-[12px] text-slate lg:absolute lg:bottom-8 lg:left-1/2 lg:-translate-x-1/2">
           {room?.agency ? (
             <>
-              Shared by
+              {L("Shared by", "Partagé par")}
               {room.agency.logo_url ? (
                 <img
                   src={room.agency.logo_url}
@@ -366,7 +404,7 @@ function StudioLogin({ slug, branding, room, pw, setPw, submitting, onSubmit }: 
             </>
           ) : (
             <>
-              {room?.badge ? "Reviewed with" : "Powered by"}
+              {room?.badge ? L("Reviewed with", "Validé avec") : L("Powered by", "Propulsé par")}
               <a href="/?ref=room" target="_blank" rel="noopener" className="text-[16px] text-ink">
                 <TwinoLogo />
               </a>
@@ -380,7 +418,8 @@ function StudioLogin({ slug, branding, room, pw, setPw, submitting, onSubmit }: 
 
 /** Shown when the agency's workspace is locked or this room is over the plan. */
 function RoomPaused({ slug, branding }: { slug: string; branding: CompanyBranding | null }) {
-  const name = branding?.name || prettyName(slug);
+  const L = useL();
+  const name = branding?.name || prettyName(slug, L("Your studio", "Votre agence"));
   const logo = branding?.logo_url || branding?.profile_pic_url || null;
   return (
     <main className="twino grid min-h-screen place-items-center bg-[#FBFAF8] px-5 py-10 text-ink">
@@ -393,11 +432,13 @@ function RoomPaused({ slug, branding }: { slug: string; branding: CompanyBrandin
           )}
         </span>
         <h1 className="mt-5 font-display text-[1.8rem] leading-tight tracking-[-0.03em]">
-          {name}&rsquo;s approval room is paused
+          {L(`${name}’s approval room is paused`, `L’espace de validation de ${name} est en pause`)}
         </h1>
         <p className="mt-3 text-[15px] leading-relaxed text-ink-2">
-          Nothing is lost. Your studio can reopen it at any time. Reach out to them if you were
-          expecting posts to review.
+          {L(
+            "Nothing is lost. Your studio can reopen it at any time. Reach out to them if you were expecting posts to review.",
+            "Rien n’est perdu. Votre agence peut le rouvrir à tout moment. Contactez-la si vous attendiez des publications à valider.",
+          )}
         </p>
       </div>
     </main>

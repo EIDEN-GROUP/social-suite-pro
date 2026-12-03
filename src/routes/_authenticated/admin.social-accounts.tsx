@@ -26,7 +26,19 @@ import {
 } from "@/components/social/PlatformBadge";
 import { DestinationPicker } from "@/components/social/DestinationPicker";
 import { destinationPickerRequired } from "@/lib/publishing/platforms";
-import { postedAgo } from "@/lib/posted";
+import { formatDistanceToNow } from "date-fns";
+import { fr as frDateLocale } from "date-fns/locale";
+import { useL, useLocale, type Locale } from "@/lib/i18n";
+
+/** "2 hours ago" / "il y a 2 heures" */
+function postedAgo(iso: string, locale: Locale): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return formatDistanceToNow(d, {
+    addSuffix: true,
+    locale: locale === "fr" ? frDateLocale : undefined,
+  });
+}
 
 export const Route = createFileRoute("/_authenticated/admin/social-accounts")({
   component: SocialAccountsPage,
@@ -49,15 +61,17 @@ type AccountRow = {
 };
 
 const STATUS_OPTIONS = [
-  { id: "", label: "All statuses" },
-  { id: "connected", label: "Connected" },
-  { id: "attention_required", label: "Attention Required" },
-  { id: "expired", label: "Expired" },
-  { id: "disconnected", label: "Disconnected" },
-  { id: "error", label: "Error" },
+  { id: "", label: "All statuses", fr: "Tous les statuts" },
+  { id: "connected", label: "Connected", fr: "Connecté" },
+  { id: "attention_required", label: "Attention Required", fr: "Action requise" },
+  { id: "expired", label: "Expired", fr: "Expiré" },
+  { id: "disconnected", label: "Disconnected", fr: "Déconnecté" },
+  { id: "error", label: "Error", fr: "Erreur" },
 ];
 
 function SocialAccountsPage() {
+  const L = useL();
+  const locale = useLocale();
   const navigate = useNavigate();
   const load = useServerFn(listSocialAccounts);
   const sync = useServerFn(syncSocialAccounts);
@@ -118,7 +132,11 @@ function SocialAccountsPage() {
     setSyncing(true);
     try {
       const res = await sync({ data: { companyId } });
-      toast.success(`Synced ${res.upserted} account(s)`);
+      toast.success(
+        res.upserted === 1
+          ? L("Synced 1 account", "1 compte synchronisé")
+          : L(`Synced ${res.upserted} accounts`, `${res.upserted} comptes synchronisés`),
+      );
       await reload();
     } catch (err) {
       toastError(err);
@@ -131,7 +149,7 @@ function SocialAccountsPage() {
     setBusyId(id);
     try {
       await refresh({ data: { accountId: id } });
-      toast.success("Account refreshed");
+      toast.success(L("Account refreshed", "Compte actualisé"));
       await reload();
     } catch (err) {
       toastError(err);
@@ -141,11 +159,19 @@ function SocialAccountsPage() {
   }
 
   async function onDisconnect(id: string) {
-    if (!confirm("Disconnect this account? Publishing to it will stop until reconnected.")) return;
+    if (
+      !confirm(
+        L(
+          "Disconnect this account? Publishing to it will stop until reconnected.",
+          "Déconnecter ce compte ? Les publications vers ce compte s’arrêteront jusqu’à sa reconnexion.",
+        ),
+      )
+    )
+      return;
     setBusyId(id);
     try {
       await disconnect({ data: { accountId: id } });
-      toast.success("Account disconnected");
+      toast.success(L("Account disconnected", "Compte déconnecté"));
       await reload();
     } catch (err) {
       toastError(err);
@@ -163,16 +189,21 @@ function SocialAccountsPage() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="font-display text-[2rem] leading-tight tracking-[-0.03em] text-ink">
-              Social accounts
+              {L("Social accounts", "Comptes sociaux")}
             </h1>
             <p className="mt-1 text-[14px] text-slate">
               {loading
-                ? "Loading accounts…"
-                : `${accounts.length} account${accounts.length === 1 ? "" : "s"} across ${clientCount} client${clientCount === 1 ? "" : "s"}`}
+                ? L("Loading accounts…", "Chargement des comptes…")
+                : L(
+                    `${accounts.length} account${accounts.length === 1 ? "" : "s"} across ${clientCount} client${clientCount === 1 ? "" : "s"}`,
+                    `${accounts.length} compte${accounts.length > 1 ? "s" : ""} pour ${clientCount} client${clientCount > 1 ? "s" : ""}`,
+                  )}
             </p>
           </div>
           <Link to="/admin/connect" className={pillClass("coral", "md", "shrink-0")}>
-            <span className="tw-pill-label relative whitespace-nowrap">Connect account</span>
+            <span className="tw-pill-label relative whitespace-nowrap">
+              {L("Connect account", "Connecter un compte")}
+            </span>
             <PillKnob tone="coral" size="md" icon={Plus} />
           </Link>
         </div>
@@ -181,8 +212,17 @@ function SocialAccountsPage() {
           <div className="flex items-start gap-3 rounded-[20px] bg-pending-soft px-5 py-4">
             <IconBox icon={TriangleAlert} tone="warning" size="sm" className="bg-white" />
             <p className="text-[14px] leading-snug text-pending-ink">
-              <strong>Connections aren&rsquo;t set up yet.</strong> Add the integration API key to
-              the server environment to connect accounts and publish.
+              {L(
+                <>
+                  <strong>Connections aren&rsquo;t set up yet.</strong> Add the integration API key
+                  to the server environment to connect accounts and publish.
+                </>,
+                <>
+                  <strong>Les connexions ne sont pas encore configurées.</strong> Ajoutez la clé API
+                  de l’intégration dans l’environnement du serveur pour connecter des comptes et
+                  publier.
+                </>,
+              )}
             </p>
           </div>
         )}
@@ -190,7 +230,7 @@ function SocialAccountsPage() {
         {/* Platform filter chips */}
         <div
           role="group"
-          aria-label="Filter by platform"
+          aria-label={L("Filter by platform", "Filtrer par plateforme")}
           className="-mx-2 flex gap-2 overflow-x-auto px-2 pb-2 pt-1 [scrollbar-width:none]"
         >
           <button
@@ -201,7 +241,7 @@ function SocialAccountsPage() {
             <span className="grid h-8 w-8 place-items-center rounded-full bg-white text-ink">
               <AtSign className="h-4 w-4" />
             </span>
-            All
+            {L("All", "Toutes")}
             <Count n={accounts.length} on={platformFilter === ""} />
           </button>
           {PLATFORMS.map((p) => (
@@ -223,21 +263,21 @@ function SocialAccountsPage() {
         {/* Toolbar */}
         <div className="flex flex-wrap items-center gap-2">
           <label className="relative min-w-0 basis-full sm:basis-auto sm:flex-1 sm:max-w-xs">
-            <span className="sr-only">Search accounts</span>
+            <span className="sr-only">{L("Search accounts", "Rechercher un compte")}</span>
             <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search accounts"
+              placeholder={L("Search accounts", "Rechercher un compte")}
               className="h-11 w-full rounded-full border border-mist bg-white pl-10 pr-4 text-[14px] outline-none transition-[border-color,box-shadow] placeholder:text-slate focus:border-ink focus:shadow-[0_0_0_4px_rgba(34,34,34,0.06)]"
             />
           </label>
           <Dropdown
-            label="Client"
+            label={L("Client", "Client")}
             value={clientFilter}
             onChange={setClientFilter}
             options={[
-              { value: "", label: "All clients" },
+              { value: "", label: L("All clients", "Tous les clients") },
               ...companies.map((c) => ({
                 value: c.id,
                 label: c.name,
@@ -251,13 +291,16 @@ function SocialAccountsPage() {
             ]}
           />
           <Dropdown
-            label="Status"
+            label={L("Status", "Statut")}
             value={statusFilter}
             onChange={setStatusFilter}
-            options={STATUS_OPTIONS.map((s) => ({ value: s.id, label: s.label }))}
+            options={STATUS_OPTIONS.map((s) => ({ value: s.id, label: L(s.label, s.fr) }))}
           />
           <span className="ml-auto text-[13px] tabular-nums text-slate">
-            {visible.length} of {accounts.length}
+            {L(
+              `${visible.length} of ${accounts.length}`,
+              `${visible.length} sur ${accounts.length}`,
+            )}
           </span>
         </div>
 
@@ -270,20 +313,26 @@ function SocialAccountsPage() {
         ) : accounts.length === 0 ? (
           <EmptyState
             icon={AtSign}
-            title="No accounts connected yet."
+            title={L("No accounts connected yet.", "Aucun compte connecté pour l’instant.")}
             action={
               <Link to="/admin/connect" className={pillClass("ink", "md", "")}>
-                <span className="tw-pill-label relative whitespace-nowrap">Connect an account</span>
+                <span className="tw-pill-label relative whitespace-nowrap">
+                  {L("Connect an account", "Connecter un compte")}
+                </span>
                 <PillKnob tone="ink" size="md" icon={Plug} />
               </Link>
             }
           >
-            Connect a client&rsquo;s Instagram, TikTok, Facebook, X or LinkedIn account to get
-            started.
+            {L(
+              "Connect a client’s Instagram, TikTok, Facebook, X or LinkedIn account to get started.",
+              "Pour commencer, connectez le compte Instagram, TikTok, Facebook, X ou LinkedIn d’un client.",
+            )}
           </EmptyState>
         ) : visible.length === 0 ? (
           <div className="rounded-[24px] bg-white px-6 py-12 text-center shadow-[var(--shadow-card)]">
-            <p className="font-display text-xl text-ink">No accounts match these filters</p>
+            <p className="font-display text-xl text-ink">
+              {L("No accounts match these filters", "Aucun compte ne correspond à ces filtres")}
+            </p>
             <button
               onClick={() => {
                 setQuery("");
@@ -293,7 +342,7 @@ function SocialAccountsPage() {
               }}
               className={cn(SOFT, "mt-4")}
             >
-              Clear filters
+              {L("Clear filters", "Effacer les filtres")}
             </button>
           </div>
         ) : (
@@ -328,9 +377,13 @@ function SocialAccountsPage() {
                       params={{ slug: a.company?.slug ?? "" }}
                       className="rounded-full bg-canvas px-2 py-0.5 font-medium text-ink-2 transition-colors hover:bg-coral-soft hover:text-coral-text"
                     >
-                      {a.company?.name ?? "Unknown client"}
+                      {a.company?.name ?? L("Unknown client", "Client inconnu")}
                     </Link>
-                    {a.last_synced_at && <span>Synced {postedAgo(a.last_synced_at)}</span>}
+                    {a.last_synced_at && (
+                      <span>
+                        {L("Synced", "Synchronisé")} {postedAgo(a.last_synced_at, locale)}
+                      </span>
+                    )}
                   </p>
                   {a.last_error && (
                     <p className="mt-1.5 text-[12px] text-danger-ink">{a.last_error}</p>
@@ -359,20 +412,20 @@ function SocialAccountsPage() {
                     disabled={!configured}
                     className={SOFT}
                   >
-                    <Link2 className="h-4 w-4" /> Reconnect
+                    <Link2 className="h-4 w-4" /> {L("Reconnect", "Reconnecter")}
                   </button>
                   <Link
                     to="/admin/publishing"
                     search={{ company: a.company?.slug }}
                     className={SOFT}
                   >
-                    <History className="h-4 w-4" /> History
+                    <History className="h-4 w-4" /> {L("History", "Historique")}
                   </Link>
                   <button
                     onClick={() => onRefresh(a.id)}
                     disabled={busyId === a.id || !configured}
-                    aria-label="Refresh account"
-                    title="Refresh"
+                    aria-label={L("Refresh account", "Actualiser le compte")}
+                    title={L("Refresh", "Actualiser")}
                     className={ICON}
                   >
                     <RefreshCw className={cn("h-4 w-4", busyId === a.id && "animate-spin")} />
@@ -380,8 +433,8 @@ function SocialAccountsPage() {
                   <button
                     onClick={() => onDisconnect(a.id)}
                     disabled={busyId === a.id}
-                    aria-label="Disconnect account"
-                    title="Disconnect"
+                    aria-label={L("Disconnect account", "Déconnecter le compte")}
+                    title={L("Disconnect", "Déconnecter")}
                     className={cn(ICON, "hover:bg-danger-soft hover:text-danger-ink")}
                   >
                     <Unplug className="h-4 w-4" />
@@ -397,9 +450,14 @@ function SocialAccountsPage() {
             <div className="flex items-center gap-3">
               <IconBox icon={RefreshCw} size="sm" />
               <div className="leading-tight">
-                <p className="text-[15px] font-semibold text-ink">Sync a client</p>
+                <p className="text-[15px] font-semibold text-ink">
+                  {L("Sync a client", "Synchroniser un client")}
+                </p>
                 <p className="text-[12px] text-slate">
-                  Pull the latest accounts, statuses and permissions.
+                  {L(
+                    "Pull the latest accounts, statuses and permissions.",
+                    "Récupérez les derniers comptes, statuts et autorisations.",
+                  )}
                 </p>
               </div>
             </div>

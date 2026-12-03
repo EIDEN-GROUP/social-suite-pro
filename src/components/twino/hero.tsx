@@ -11,6 +11,7 @@ import {
   type Shot,
 } from "./shared";
 import { GhostCta, SplitCta } from "./split-cta";
+import { useL } from "@/lib/i18n";
 
 /* 8s loop. 0 draft · 1-5 each profile gets ticked · 6 comment · 7 approved */
 const STEPS = 8;
@@ -34,6 +35,7 @@ const ORBIT: { p: Platform | "x"; angle: number }[] = [
 ];
 
 export function Hero() {
+  const L = useL();
   const reduced = useReducedMotion();
   const [step, setStep] = useState(0);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -74,7 +76,10 @@ export function Hero() {
                 </span>
               ))}
             </span>
-            Reviews for Instagram, TikTok, Facebook, LinkedIn and X
+            {L(
+              "Reviews for Instagram, TikTok, Facebook, LinkedIn and X",
+              "Validation pour Instagram, TikTok, Facebook, LinkedIn et X",
+            )}
           </p>
           <h1
             id="hero-title"
@@ -82,13 +87,13 @@ export function Hero() {
             className="mt-6 text-[2.9rem] font-bold leading-[1] tracking-[-0.045em] text-ink sm:text-[3.75rem] lg:text-[3.6rem] xl:text-[4.3rem]"
           >
             <span className="ln">
-              <span>The work is ready.</span>
+              <span>{L("The work is ready.", "Le contenu est prêt.")}</span>
             </span>
             <span className="ln">
               <span>
-                Get it{" "}
+                {L("Get it", "Faites-le")}{" "}
                 <span className="relative inline-block text-coral-text">
-                  approved.
+                  {L("approved.", "valider.")}
                   <svg
                     aria-hidden
                     viewBox="0 0 300 22"
@@ -111,18 +116,23 @@ export function Hero() {
             </span>
           </h1>
           <p className="mt-7 max-w-[480px] text-lg leading-relaxed text-ink-2">
-            Your social campaigns, finally out of WhatsApp hell. Present content exactly as it will
-            appear. Let clients review, comment and approve, without an account.
+            {L(
+              "Your social campaigns, finally out of WhatsApp hell. Present content exactly as it will appear. Let clients review, comment and approve, without an account.",
+              "Fini les validations perdues dans WhatsApp. Montrez chaque publication telle qu’elle sera en ligne ; vos clients commentent et valident, sans créer de compte.",
+            )}
           </p>
           <div className="mt-8 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
             <SplitCta href="/auth?mode=signup" tone="coral">
-              Start free
+              {L("Start free", "Commencer gratuitement")}
             </SplitCta>
-            <GhostCta href="#how">See how it works</GhostCta>
+            <GhostCta href="#how">{L("See how it works", "Voir comment ça marche")}</GhostCta>
           </div>
           <p className="mt-6 flex items-center gap-2.5 text-[15px] text-ink-2">
             <Check className="h-5 w-5 text-coral-text" strokeWidth={2.5} aria-hidden />
-            No client accounts. No endless threads.
+            {L(
+              "No client accounts. No endless threads.",
+              "Pas de compte client. Pas de fils sans fin.",
+            )}
           </p>
         </div>
 
@@ -139,14 +149,17 @@ export function Hero() {
             <ArtSlot
               name="hero-person"
               eager
-              alt="Agency lead holding a phone"
+              alt={L("Agency lead holding a phone", "Responsable d’agence, téléphone en main")}
               className="object-cover object-[50%_20%]"
               fallback={
                 <Photo
                   shot="atelier-rail"
                   ratio="45"
                   eager
-                  alt="Client reviewing on her phone"
+                  alt={L(
+                    "Client reviewing on her phone",
+                    "Cliente qui valide depuis son téléphone",
+                  )}
                   className="object-[50%_18%]"
                 />
               }
@@ -178,11 +191,14 @@ export function Hero() {
           {/* Creating card */}
           <div className="absolute left-[-8%] top-[44%] z-10 hidden w-[min(300px,62%)] rounded-[18px] bg-white p-4 shadow-[var(--shadow-floating)] sm:block">
             <div className="flex flex-wrap items-center gap-2 text-[13px]">
-              <span className="font-semibold text-ink">Creating</span>
+              <span className="font-semibold text-ink">{L("Creating", "Création")}</span>
               <span className="inline-flex items-center gap-1 rounded-[8px] bg-canvas px-2 py-1 text-[12px] text-ink-2">
-                Winter campaign <ChevronDown className="h-3 w-3" aria-hidden />
+                {L("Winter campaign", "Campagne d’hiver")}{" "}
+                <ChevronDown className="h-3 w-3" aria-hidden />
               </span>
-              <span className="text-[12px] text-slate">for 5 profiles</span>
+              <span className="text-[12px] text-slate">
+                {L("for 5 profiles", "pour 5 profils")}
+              </span>
             </div>
             <div className="mt-3 flex gap-1.5">
               {PROFILES.map((pr, i) => (
@@ -207,7 +223,8 @@ export function Hero() {
               ))}
             </div>
             <p className="mt-3 inline-flex items-center gap-1.5 rounded-[8px] bg-coral-soft px-2 py-1 text-[12px] font-medium text-coral-text">
-              <Recycle className="h-3.5 w-3.5" aria-hidden /> {ticked}/5 ready for review
+              <Recycle className="h-3.5 w-3.5" aria-hidden /> {ticked}/5{" "}
+              {L("ready for review", "prêts à valider")}
             </p>
           </div>
 
@@ -218,8 +235,10 @@ export function Hero() {
                 <Photo shot="atelier-portrait" sizes="32px" alt="" />
               </span>
               <div className="min-w-0 leading-tight">
-                <p className="text-[12px] font-semibold">Sarah, client</p>
-                <p className="text-[11px] text-slate">on Winter campaign</p>
+                <p className="text-[12px] font-semibold">{L("Sarah, client", "Sarah, cliente")}</p>
+                <p className="text-[11px] text-slate">
+                  {L("on Winter campaign", "sur Campagne d’hiver")}
+                </p>
               </div>
             </div>
             <p
@@ -228,7 +247,10 @@ export function Hero() {
                 step >= 6 ? "opacity-100" : "opacity-40",
               )}
             >
-              Love all five. Shipping today?
+              {L(
+                "Love all five. Shipping today?",
+                "Les cinq sont parfaites. On publie aujourd’hui ?",
+              )}
             </p>
             <div
               className={cn(
@@ -237,7 +259,7 @@ export function Hero() {
               )}
             >
               <Check className="h-4 w-4" strokeWidth={2.5} aria-hidden />
-              {approved ? "Approved" : "Approve"}
+              {approved ? L("Approved", "Validé") : L("Approve", "Valider")}
             </div>
           </div>
         </div>
@@ -250,16 +272,38 @@ const TICKS: {
   p: Platform | "x";
   status: "Approved" | "Waiting" | "Changes asked" | "Posted";
   what: string;
+  fr: string;
 }[] = [
-  { p: "instagram", status: "Approved", what: "Winter campaign · post 3" },
-  { p: "tiktok", status: "Waiting", what: "Reel · studio tour" },
-  { p: "linkedin", status: "Posted", what: "Team announcement" },
-  { p: "facebook", status: "Changes asked", what: "Carousel · brighter logo" },
-  { p: "instagram", status: "Approved", what: "Story · new frames" },
-  { p: "x", status: "Waiting", what: "Launch thread" },
-  { p: "instagram", status: "Posted", what: "Holiday gift guide" },
-  { p: "tiktok", status: "Approved", what: "Behind the scenes" },
+  {
+    p: "instagram",
+    status: "Approved",
+    what: "Winter campaign · post 3",
+    fr: "Campagne d’hiver · publication 3",
+  },
+  { p: "tiktok", status: "Waiting", what: "Reel · studio tour", fr: "Reel · visite du studio" },
+  { p: "linkedin", status: "Posted", what: "Team announcement", fr: "Annonce équipe" },
+  {
+    p: "facebook",
+    status: "Changes asked",
+    what: "Carousel · brighter logo",
+    fr: "Carrousel · logo plus lumineux",
+  },
+  {
+    p: "instagram",
+    status: "Approved",
+    what: "Story · new frames",
+    fr: "Story · nouvelles montures",
+  },
+  { p: "x", status: "Waiting", what: "Launch thread", fr: "Thread de lancement" },
+  { p: "instagram", status: "Posted", what: "Holiday gift guide", fr: "Guide cadeaux des fêtes" },
+  { p: "tiktok", status: "Approved", what: "Behind the scenes", fr: "Coulisses" },
 ];
+const STATUS_FR = {
+  Approved: "Validé",
+  Waiting: "En attente",
+  "Changes asked": "Modifs demandées",
+  Posted: "Publié",
+} as const;
 const TICK_TONE = {
   Approved: "bg-success-soft text-success-ink",
   Waiting: "bg-pending-soft text-pending-ink",
@@ -269,6 +313,7 @@ const TICK_TONE = {
 
 /** One slow row of status chips at the bottom of the hero; light, never behind the text. */
 function ReviewTicker({ paused }: { paused: boolean }) {
+  const L = useL();
   const row = [...TICKS, ...TICKS];
   return (
     <div
@@ -287,14 +332,14 @@ function ReviewTicker({ paused }: { paused: boolean }) {
             <span className="grid h-6 w-6 place-items-center rounded-full bg-canvas">
               <PlatformIcon platform={t.p} className="h-3.5 w-3.5" />
             </span>
-            {t.what}
+            {L(t.what, t.fr)}
             <span
               className={cn(
                 "rounded-full px-2 py-0.5 text-[11px] font-semibold",
                 TICK_TONE[t.status],
               )}
             >
-              {t.status}
+              {L(t.status, STATUS_FR[t.status])}
             </span>
           </span>
         ))}

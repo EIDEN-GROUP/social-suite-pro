@@ -3,6 +3,7 @@ import { Check, CornerDownRight, Crosshair, Loader2, MessageCircle, Send, X } fr
 import { formatDistanceToNow } from "date-fns";
 import type { PostComment } from "@/lib/client.functions";
 import { cn } from "@/lib/utils";
+import { useL, useLocale, type Locale } from "@/lib/i18n";
 
 export type { PostComment };
 
@@ -71,6 +72,7 @@ export function PinLayer({
   draft: { x: number; y: number } | null;
   onPlace: (x: number, y: number) => void;
 }) {
+  const L = useL();
   return (
     <div
       className={cn("absolute inset-0", placing ? "cursor-crosshair" : "pointer-events-none")}
@@ -85,7 +87,7 @@ export function PinLayer({
     >
       {placing && !draft && (
         <span className="pointer-events-none absolute inset-x-0 top-3 mx-auto w-fit rounded-full bg-ink/85 px-3 py-1.5 text-[12px] font-semibold text-white backdrop-blur-sm">
-          Click the spot you want to comment on
+          {L("Click the spot you want to comment on", "Cliquez sur l’endroit à commenter")}
         </span>
       )}
       {pins.map(({ c, n }) => (
@@ -96,7 +98,11 @@ export function PinLayer({
             e.stopPropagation();
             onSelect(c.id);
           }}
-          aria-label={`Comment ${n}${c.resolved ? ", resolved" : ""}`}
+          aria-label={
+            c.resolved
+              ? L(`Comment ${n}, resolved`, `Commentaire ${n}, résolu`)
+              : L(`Comment ${n}`, `Commentaire ${n}`)
+          }
           title={c.body}
           style={{ left: `${(c.x ?? 0) * 100}%`, top: `${(c.y ?? 0) * 100}%` }}
           className={cn(
@@ -120,13 +126,61 @@ export function PinLayer({
   );
 }
 
-const ago = (iso: string) => {
-  try {
-    return formatDistanceToNow(new Date(iso), { addSuffix: true });
-  } catch {
-    return "";
-  }
+/** French for the client-room server errors (they arrive in English); unknown ones pass through. */
+const ERRORS_FR: Record<string, string> = {
+  "Wrong password, or that workspace doesn't exist.":
+    "Mot de passe incorrect, ou cet espace n’existe pas.",
+  "This review room is paused. Ask your studio to reopen it.":
+    "Cet espace de validation est en pause. Demandez à votre agence de le rouvrir.",
+  "Session expired. Please sign in again.": "Votre session a expiré. Reconnectez-vous.",
+  "A comment is required when rejecting a post.":
+    "Ajoutez un commentaire pour demander des modifications.",
+  "That post is not part of this workspace.": "Cette publication ne fait pas partie de cet espace.",
+  "This post is already published.": "Cette publication est déjà en ligne.",
+  "Comments are not switched on yet for this studio.":
+    "Les commentaires ne sont pas encore activés pour cette agence.",
 };
+
+export function errorText(message: string, locale: Locale): string {
+  return locale === "fr" ? (ERRORS_FR[message] ?? message) : message;
+}
+
+/**
+ * "2 hours ago" in English (unchanged), « il y a 2 h » / « à l’instant » in French.
+ * Shared by the client room views.
+ */
+export function timeAgo(iso: string, locale: Locale): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  if (locale !== "fr") {
+    try {
+      return formatDistanceToNow(d, { addSuffix: true });
+    } catch {
+      return "";
+    }
+  }
+  const sec = Math.round((d.getTime() - Date.now()) / 1000);
+  const abs = Math.abs(sec);
+  if (abs < 60) return "à l’instant";
+  const rtf = new Intl.RelativeTimeFormat("fr-FR", { style: "short", numeric: "always" });
+  const steps: [number, Intl.RelativeTimeFormatUnit][] = [
+    [3600, "minute"],
+    [86400, "hour"],
+    [604800, "day"],
+    [2629800, "week"],
+    [31557600, "month"],
+  ];
+  const sizes: Record<string, number> = {
+    minute: 60,
+    hour: 3600,
+    day: 86400,
+    week: 604800,
+    month: 2629800,
+    year: 31557600,
+  };
+  const unit = steps.find(([max]) => abs < max)?.[1] ?? "year";
+  return rtf.format(Math.round(sec / sizes[unit]), unit);
+}
 
 /** Comment threads with replies, a composer, and (studio) resolve toggles. */
 export function CommentThreads({
@@ -158,6 +212,9 @@ export function CommentThreads({
   draft: { x: number; y: number } | null;
   clearDraft: () => void;
 }) {
+  const L = useL();
+  const locale = useLocale();
+  const ago = (iso: string) => timeAgo(iso, locale);
   const [text, setText] = useState("");
   const [reply, setReply] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
@@ -196,7 +253,7 @@ export function CommentThreads({
       setPlacing(false);
       await onChanged();
     } catch (x) {
-      setErr((x as Error).message);
+      setErr(errorText((x as Error).message, locale));
     } finally {
       setBusy(null);
     }
@@ -212,7 +269,7 @@ export function CommentThreads({
       setReply((r) => ({ ...r, [id]: "" }));
       await onChanged();
     } catch (x) {
-      setErr((x as Error).message);
+      setErr(errorText((x as Error).message, locale));
     } finally {
       setBusy(null);
     }
@@ -225,7 +282,7 @@ export function CommentThreads({
       await api.resolve(c.id, !c.resolved);
       await onChanged();
     } catch (x) {
-      setErr((x as Error).message);
+      setErr(errorText((x as Error).message, locale));
     } finally {
       setBusy(null);
     }
@@ -234,7 +291,10 @@ export function CommentThreads({
   if (!available)
     return (
       <p className="rounded-[14px] bg-canvas px-3.5 py-3 text-[13px] text-slate">
-        Pinned comments are not switched on yet.
+        {L(
+          "Pinned comments are not switched on yet.",
+          "Les commentaires avec repère ne sont pas encore activés.",
+        )}
       </p>
     );
 
@@ -242,10 +302,10 @@ export function CommentThreads({
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <p className="flex items-center gap-2 text-[14px] font-semibold text-ink">
-          <MessageCircle className="h-4 w-4 text-coral-text" /> Comments
+          <MessageCircle className="h-4 w-4 text-coral-text" /> {L("Comments", "Commentaires")}
           {roots.length > 0 && (
             <span className="rounded-full bg-canvas px-2 py-0.5 text-[11px] font-semibold tabular-nums text-ink-2">
-              {open} open
+              {L(`${open} open`, open > 1 ? `${open} ouverts` : `${open} ouvert`)}
             </span>
           )}
         </p>
@@ -265,7 +325,7 @@ export function CommentThreads({
           )}
         >
           {placing ? <X className="h-3.5 w-3.5" /> : <Crosshair className="h-3.5 w-3.5" />}
-          {placing ? "Cancel pin" : "Pin a comment"}
+          {placing ? L("Cancel pin", "Annuler le repère") : L("Pin a comment", "Placer un repère")}
         </button>
       </div>
 
@@ -277,7 +337,10 @@ export function CommentThreads({
         </div>
       ) : roots.length === 0 && !draft ? (
         <p className="rounded-[14px] bg-canvas px-3.5 py-3 text-[13px] text-slate">
-          No comments yet. Pin one on the exact spot of the post.
+          {L(
+            "No comments yet. Pin one on the exact spot of the post.",
+            "Aucun commentaire pour l’instant. Placez un repère à l’endroit précis de la publication.",
+          )}
         </p>
       ) : (
         <ol className="space-y-2">
@@ -316,10 +379,12 @@ export function CommentThreads({
                   <div className="min-w-0 flex-1">
                     <p className="text-[12px] text-slate">
                       <span className="font-semibold text-ink">
-                        {c.author_name || (c.author === "client" ? "Client" : "Studio")}
+                        {c.author_name ||
+                          (c.author === "client" ? L("Client", "Client") : L("Studio", "Agence"))}
                       </span>
                       {" · "}
-                      {c.author === "client" ? "client" : "studio"} · {ago(c.created_at)}
+                      {c.author === "client" ? L("client", "client") : L("studio", "agence")} ·{" "}
+                      {ago(c.created_at)}
                     </p>
                     <p
                       className={cn(
@@ -338,8 +403,16 @@ export function CommentThreads({
                         void toggle(c);
                       }}
                       disabled={busy === `r${c.id}`}
-                      title={c.resolved ? "Reopen" : "Mark resolved"}
-                      aria-label={c.resolved ? "Reopen comment" : "Mark comment resolved"}
+                      title={
+                        c.resolved
+                          ? L("Reopen", "Rouvrir")
+                          : L("Mark resolved", "Marquer comme résolu")
+                      }
+                      aria-label={
+                        c.resolved
+                          ? L("Reopen comment", "Rouvrir le commentaire")
+                          : L("Mark comment resolved", "Marquer le commentaire comme résolu")
+                      }
                       className={cn(
                         "grid h-8 w-8 shrink-0 place-items-center rounded-full border transition-colors",
                         c.resolved
@@ -356,7 +429,7 @@ export function CommentThreads({
                   ) : (
                     c.resolved && (
                       <span className="shrink-0 rounded-full bg-success-soft px-2 py-0.5 text-[11px] font-semibold text-success-ink">
-                        Resolved
+                        {L("Resolved", "Résolu")}
                       </span>
                     )
                   )}
@@ -367,7 +440,8 @@ export function CommentThreads({
                     {reps.map((r) => (
                       <li key={r.id} className="text-[13px] leading-snug">
                         <span className="font-semibold text-ink">
-                          {r.author_name || (r.author === "client" ? "Client" : "Studio")}
+                          {r.author_name ||
+                            (r.author === "client" ? L("Client", "Client") : L("Studio", "Agence"))}
                         </span>
                         <span className="text-slate"> · {ago(r.created_at)}</span>
                         <p className="whitespace-pre-line text-ink-2">{r.body}</p>
@@ -386,15 +460,15 @@ export function CommentThreads({
                       value={reply[c.id] ?? ""}
                       onChange={(e) => setReply((m) => ({ ...m, [c.id]: e.target.value }))}
                       onKeyDown={(e) => e.key === "Enter" && void sendReply(c.id)}
-                      placeholder="Reply…"
-                      aria-label="Reply"
+                      placeholder={L("Reply…", "Répondre…")}
+                      aria-label={L("Reply", "Répondre")}
                       className="tw-bare h-9 min-w-0 flex-1 rounded-full border border-mist bg-white px-3 text-[13px] text-ink outline-none focus:border-ink"
                     />
                     <button
                       type="button"
                       onClick={() => void sendReply(c.id)}
                       disabled={busy === c.id || !reply[c.id]?.trim()}
-                      aria-label="Send reply"
+                      aria-label={L("Send reply", "Envoyer la réponse")}
                       className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink text-white disabled:opacity-40"
                     >
                       {busy === c.id ? (
@@ -418,8 +492,14 @@ export function CommentThreads({
         >
           <p className="mb-1.5 px-1 text-[12px] font-medium text-coral-text">
             {draft
-              ? `Pin ${roots.length + 1} placed. What should change here?`
-              : "Click on the post to place your pin, or just write."}
+              ? L(
+                  `Pin ${roots.length + 1} placed. What should change here?`,
+                  `Repère ${roots.length + 1} placé. Que faut-il changer ici\u202f?`,
+                )
+              : L(
+                  "Click on the post to place your pin, or just write.",
+                  "Cliquez sur la publication pour placer votre repère, ou écrivez directement.",
+                )}
           </p>
           <textarea
             ref={box}
@@ -429,8 +509,8 @@ export function CommentThreads({
               if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void send();
             }}
             rows={2}
-            placeholder="Write your comment"
-            aria-label="Comment"
+            placeholder={L("Write your comment", "Écrivez votre commentaire")}
+            aria-label={L("Comment", "Commentaire")}
             className="tw-bare w-full resize-none rounded-[12px] border border-mist bg-white px-3 py-2 text-[14px] text-ink outline-none focus:border-ink"
           />
           <div className="mt-2 flex justify-end gap-1.5">
@@ -443,7 +523,7 @@ export function CommentThreads({
               }}
               className="h-9 rounded-full px-3 text-[13px] font-semibold text-ink-2 hover:bg-white"
             >
-              Cancel
+              {L("Cancel", "Annuler")}
             </button>
             <button
               type="submit"
@@ -455,7 +535,7 @@ export function CommentThreads({
               ) : (
                 <Send className="h-3.5 w-3.5" />
               )}
-              Post comment
+              {L("Post comment", "Envoyer")}
             </button>
           </div>
         </form>

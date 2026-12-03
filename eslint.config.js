@@ -20,6 +20,11 @@ export default tseslint.config(
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
+      // French typography needs no-break spaces inside text (before : ; ! ? and inside « »).
+      "no-irregular-whitespace": [
+        "error",
+        { skipStrings: true, skipTemplates: true, skipJSXText: true, skipComments: true },
+      ],
       "no-restricted-imports": [
         "error",
         {

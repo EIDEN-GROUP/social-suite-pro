@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { toastError } from "@/components/admin/PlanGate";
-import { ArrowRight, Loader2 } from "lucide-react";
+import { ArrowRight, Languages, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { safeStorageName, splitBySize, MAX_UPLOAD_MB } from "@/lib/utils";
 import { IcCamera, IcEye, IcKey, IcMail, IcMember, IcTrash } from "@/components/admin/StudioIcons";
@@ -10,6 +10,7 @@ import artAgency from "@/assets/twino/art/ws-agency.webp";
 import artApproval from "@/assets/twino/art/ws-approval.webp";
 import artBilling from "@/assets/twino/art/ws-billing.webp";
 import { cn } from "@/lib/utils";
+import { saveLocale, useL, useLocale, type Locale } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_authenticated/admin/settings")({
   component: SettingsPage,
@@ -25,6 +26,7 @@ const FIELD =
 const LABEL = "mb-1.5 block text-[13px] font-medium text-ink-2";
 
 function SettingsPage() {
+  const L = useL();
   const [loading, setLoading] = useState(true);
   const [uid, setUid] = useState("");
   const [email, setEmail] = useState("");
@@ -60,12 +62,20 @@ function SettingsPage() {
     setMeta(m);
     setForm((f) => ({ ...f, ...patch }));
     window.dispatchEvent(new Event(PROFILE_EVENT));
-    toast.success(label === "photo" ? "Photo updated" : "Profile saved");
+    toast.success(
+      label === "photo"
+        ? L("Photo updated", "Photo mise à jour")
+        : L("Profile saved", "Profil enregistré"),
+    );
   }
 
   async function upload(f: File) {
-    if (!f.type.startsWith("image/")) return toast.error("Pick an image file");
-    if (splitBySize([f]).tooBig.length) return toast.error(`The photo is over ${MAX_UPLOAD_MB} MB`);
+    if (!f.type.startsWith("image/"))
+      return toast.error(L("Pick an image file", "Choisissez un fichier image"));
+    if (splitBySize([f]).tooBig.length)
+      return toast.error(
+        L(`The photo is over ${MAX_UPLOAD_MB} MB`, `La photo dépasse ${MAX_UPLOAD_MB}\u00a0Mo`),
+      );
     setBusy("photo");
     try {
       const path = `admins/${uid}/${Date.now()}-${safeStorageName(f.name)}`;
@@ -86,21 +96,30 @@ function SettingsPage() {
     const { error } = await supabase.auth.updateUser({ email: newEmail.trim() });
     setBusy(null);
     if (error) return toastError(error);
-    toast.success("Check both inboxes to confirm the new email");
+    toast.success(
+      L(
+        "Check both inboxes to confirm the new email",
+        "Consultez les deux boîtes mail pour confirmer la nouvelle adresse",
+      ),
+    );
     setNewEmail("");
   }
 
   async function changePassword(e: React.FormEvent) {
     e.preventDefault();
-    if (pw.length < 8) return toast.error("Use at least 8 characters");
-    if (pw !== pw2) return toast.error("The two passwords don't match");
+    if (pw.length < 8)
+      return toast.error(L("Use at least 8 characters", "Utilisez au moins 8 caractères"));
+    if (pw !== pw2)
+      return toast.error(
+        L("The two passwords don't match", "Les deux mots de passe ne correspondent pas"),
+      );
     setBusy("pw");
     const { error } = await supabase.auth.updateUser({ password: pw });
     setBusy(null);
     if (error) return toastError(error);
     setPw("");
     setPw2("");
-    toast.success("Password changed");
+    toast.success(L("Password changed", "Mot de passe modifié"));
   }
 
   const name = meta.full_name || email.split("@")[0] || "Admin";
@@ -139,7 +158,7 @@ function SettingsPage() {
             className="pointer-events-none absolute -right-4 -top-3 hidden h-[190px] w-auto opacity-95 md:block"
           />
           <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-white/55">
-            Profile settings
+            {L("Profile settings", "Mon profil")}
           </p>
           <div className="mt-5 flex flex-col gap-5 sm:flex-row sm:items-center">
             <div className="relative w-fit">
@@ -154,7 +173,7 @@ function SettingsPage() {
                 type="button"
                 onClick={() => file.current?.click()}
                 disabled={busy === "photo"}
-                aria-label="Change photo"
+                aria-label={L("Change photo", "Changer la photo")}
                 className="absolute -bottom-1 -right-1 grid h-11 w-11 place-items-center rounded-full bg-white text-ink ring-4 ring-ink transition-transform hover:scale-105 disabled:opacity-60"
               >
                 {busy === "photo" ? (
@@ -190,7 +209,9 @@ function SettingsPage() {
                   className="inline-flex h-10 items-center gap-2 rounded-full bg-white/10 px-4 text-[13px] font-semibold text-white transition-colors hover:bg-white/20 disabled:opacity-50"
                 >
                   <IcCamera className="h-[18px] w-[18px]" />
-                  {busy === "photo" ? "Uploading…" : "Upload photo"}
+                  {busy === "photo"
+                    ? L("Uploading…", "Envoi…")
+                    : L("Upload photo", "Ajouter une photo")}
                 </button>
                 {meta.avatar_url && (
                   <button
@@ -198,7 +219,7 @@ function SettingsPage() {
                     onClick={() => saveMeta({ avatar_url: null }, "photo")}
                     className="inline-flex h-10 items-center gap-2 rounded-full px-4 text-[13px] font-semibold text-white/80 transition-colors hover:bg-white/10 hover:text-white"
                   >
-                    <IcTrash className="h-[18px] w-[18px]" /> Remove
+                    <IcTrash className="h-[18px] w-[18px]" /> {L("Remove", "Retirer")}
                   </button>
                 )}
               </div>
@@ -223,32 +244,35 @@ function SettingsPage() {
           <Card
             tone="#E4EEFB"
             icon={IcMember}
-            title="Personal details"
+            title={L("Personal details", "Informations personnelles")}
             art={artApproval}
-            sub="Your teammates and clients see this name and role on comments."
+            sub={L(
+              "Your teammates and clients see this name and role on comments.",
+              "Votre équipe et vos clients voient ce nom et ce rôle sur les commentaires.",
+            )}
           >
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <label className="block sm:col-span-2">
-                <span className={LABEL}>Full name</span>
+                <span className={LABEL}>{L("Full name", "Nom complet")}</span>
                 <input
                   value={form.full_name ?? ""}
                   onChange={(e) => setForm({ ...form, full_name: e.target.value })}
-                  placeholder="Your name"
+                  placeholder={L("Your name", "Votre nom")}
                   autoComplete="name"
                   className={FIELD}
                 />
               </label>
               <label className="block">
-                <span className={LABEL}>Role</span>
+                <span className={LABEL}>{L("Role", "Rôle")}</span>
                 <input
                   value={form.job_title ?? ""}
                   onChange={(e) => setForm({ ...form, job_title: e.target.value })}
-                  placeholder="Social media manager"
+                  placeholder={L("Social media manager", "Social media manager")}
                   className={FIELD}
                 />
               </label>
               <label className="block">
-                <span className={LABEL}>Phone</span>
+                <span className={LABEL}>{L("Phone", "Téléphone")}</span>
                 <input
                   value={form.phone ?? ""}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
@@ -266,13 +290,13 @@ function SettingsPage() {
                   onClick={() => setForm(meta)}
                   className="h-12 rounded-full bg-white/70 px-5 text-[14px] font-semibold text-ink hover:bg-white"
                 >
-                  Cancel
+                  {L("Cancel", "Annuler")}
                 </button>
               )}
               <SolidButton
                 disabled={!dirty || saving}
                 busy={saving}
-                label={saving ? "Saving…" : "Save changes"}
+                label={saving ? L("Saving…", "Enregistrement…") : L("Save changes", "Enregistrer")}
               />
             </div>
           </Card>
@@ -284,20 +308,24 @@ function SettingsPage() {
             <Card
               tone="#FFF0C4"
               icon={IcMail}
-              title="Sign-in email"
+              title={L("Sign-in email", "E-mail de connexion")}
               art={artBilling}
-              sub="We send a confirmation link to both addresses."
+              sub={L(
+                "We send a confirmation link to both addresses.",
+                "Nous envoyons un lien de confirmation aux deux adresses.",
+              )}
             >
               <p className="mt-4 inline-flex max-w-full items-center gap-2 truncate rounded-full bg-white/80 px-3 py-1.5 text-[13px] text-ink-2">
-                Now <span className="truncate font-semibold text-ink">{email}</span>
+                {L("Now", "Adresse actuelle")}{" "}
+                <span className="truncate font-semibold text-ink">{email}</span>
               </p>
               <label className="mt-4 block">
-                <span className={LABEL}>New email</span>
+                <span className={LABEL}>{L("New email", "Nouvel e-mail")}</span>
                 <input
                   type="email"
                   value={newEmail}
                   onChange={(e) => setNewEmail(e.target.value)}
-                  placeholder="name@agency.com"
+                  placeholder={L("name@agency.com", "nom@agence.ma")}
                   autoComplete="email"
                   className={FIELD}
                 />
@@ -306,7 +334,11 @@ function SettingsPage() {
                 <SolidButton
                   disabled={!newEmail.trim() || busy === "email"}
                   busy={busy === "email"}
-                  label={busy === "email" ? "Sending…" : "Change email"}
+                  label={
+                    busy === "email"
+                      ? L("Sending…", "Envoi…")
+                      : L("Change email", "Changer d’e-mail")
+                  }
                 />
               </div>
             </Card>
@@ -317,11 +349,14 @@ function SettingsPage() {
             <Card
               tone="#D8F1E2"
               icon={IcKey}
-              title="Password"
-              sub="Use at least 8 characters, mixing letters and numbers."
+              title={L("Password", "Mot de passe")}
+              sub={L(
+                "Use at least 8 characters, mixing letters and numbers.",
+                "8 caractères minimum, avec des lettres et des chiffres.",
+              )}
             >
               <label className="mt-4 block">
-                <span className={LABEL}>New password</span>
+                <span className={LABEL}>{L("New password", "Nouveau mot de passe")}</span>
                 <span className="relative block">
                   <input
                     type={show ? "text" : "password"}
@@ -329,13 +364,17 @@ function SettingsPage() {
                     onChange={(e) => setPw(e.target.value)}
                     minLength={8}
                     autoComplete="new-password"
-                    placeholder="At least 8 characters"
+                    placeholder={L("At least 8 characters", "8 caractères minimum")}
                     className={cn(FIELD, "pr-12")}
                   />
                   <button
                     type="button"
                     onClick={() => setShow((v) => !v)}
-                    aria-label={show ? "Hide password" : "Show password"}
+                    aria-label={
+                      show
+                        ? L("Hide password", "Masquer le mot de passe")
+                        : L("Show password", "Afficher le mot de passe")
+                    }
                     className="absolute right-1.5 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full text-ink hover:bg-canvas"
                   >
                     <IcEye off={show} className="h-5 w-5" />
@@ -343,7 +382,7 @@ function SettingsPage() {
                 </span>
               </label>
               <label className="mt-3 block">
-                <span className={LABEL}>Repeat it</span>
+                <span className={LABEL}>{L("Repeat it", "Confirmez-le")}</span>
                 <input
                   type={show ? "text" : "password"}
                   value={pw2}
@@ -357,14 +396,85 @@ function SettingsPage() {
                 <SolidButton
                   disabled={!pw || busy === "pw"}
                   busy={busy === "pw"}
-                  label={busy === "pw" ? "Saving…" : "Change password"}
+                  label={
+                    busy === "pw"
+                      ? L("Saving…", "Enregistrement…")
+                      : L("Change password", "Changer le mot de passe")
+                  }
                 />
               </div>
             </Card>
           </form>
         </div>
+
+        <LanguageCard />
       </div>
     </main>
+  );
+}
+
+/** Interface language, saved on the account so it follows the user to every device. */
+function LanguageCard() {
+  const L = useL();
+  const locale = useLocale();
+  const [busy, setBusy] = useState<Locale | null>(null);
+  const options: { l: Locale; label: string }[] = [
+    { l: "en", label: "English" },
+    { l: "fr", label: "Français" },
+  ];
+
+  async function choose(l: Locale) {
+    if (l === locale || busy) return;
+    setBusy(l);
+    const { error } = await supabase.auth.updateUser({ data: { locale: l } });
+    if (error)
+      toast.error(
+        L(
+          "Couldn't save the language on your account. It still applies on this device.",
+          "Impossible d’enregistrer la langue sur votre compte. Elle s’applique quand même sur cet appareil.",
+        ),
+      );
+    saveLocale(l, { reload: true });
+  }
+
+  return (
+    <Card
+      tone="var(--color-coral-soft)"
+      icon={Languages}
+      title={L("Language / Langue", "Langue / Language")}
+      sub={L(
+        "The language of your Twino screens, on every device you sign in on.",
+        "La langue de vos écrans Twino, sur tous les appareils où vous vous connectez.",
+      )}
+    >
+      <div
+        role="radiogroup"
+        aria-label={L("Language", "Langue")}
+        className="mt-5 inline-flex rounded-full bg-white/80 p-1"
+      >
+        {options.map((o) => {
+          const on = o.l === locale;
+          return (
+            <button
+              key={o.l}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              lang={o.l}
+              disabled={busy !== null}
+              onClick={() => void choose(o.l)}
+              className={cn(
+                "inline-flex h-11 min-w-[120px] items-center justify-center gap-2 rounded-full px-5 text-[14px] font-semibold transition-colors disabled:opacity-60",
+                on ? "bg-ink text-white" : "text-ink-2 hover:bg-white hover:text-ink",
+              )}
+            >
+              {busy === o.l ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              {o.label}
+            </button>
+          );
+        })}
+      </div>
+    </Card>
   );
 }
 
@@ -438,14 +548,15 @@ function SolidButton({
 
 /** Rough length/variety hint, no rules beyond the 8-character minimum. */
 function Strength({ pw }: { pw: string }) {
+  const L = useL();
   const kinds = [/[a-z]/, /[A-Z]/, /\d/, /[^\w]/].filter((r) => r.test(pw)).length;
   const score = pw.length < 8 ? 1 : Math.min(4, kinds + (pw.length >= 12 ? 1 : 0));
   const [label, color] =
     score <= 1
-      ? ["Too short", "var(--color-danger-ink)"]
+      ? [L("Too short", "Trop court"), "var(--color-danger-ink)"]
       : score === 2
-        ? ["Fair", "var(--color-pending-ink)"]
-        : ["Strong", "var(--color-success-ink)"];
+        ? [L("Fair", "Correct"), "var(--color-pending-ink)"]
+        : [L("Strong", "Solide"), "var(--color-success-ink)"];
   return (
     <div className="mt-3 flex items-center gap-3">
       <div className="flex flex-1 gap-1">

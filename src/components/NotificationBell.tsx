@@ -8,7 +8,10 @@ import {
   markNotificationRead,
   markAllNotificationsRead,
 } from "@/lib/notifications/notifications.functions";
+import { formatDistanceToNow } from "date-fns";
+import { fr as frLocale } from "date-fns/locale";
 import { postedAgo } from "@/lib/posted";
+import { useL, useLocale } from "@/lib/i18n";
 
 type Notification = {
   id: string;
@@ -22,6 +25,8 @@ type Notification = {
 
 /** Internal notification bell for the studio (approvals, publishing, account health). */
 export function NotificationBell() {
+  const L = useL();
+  const locale = useLocale();
   const load = useServerFn(listNotifications);
   const markRead = useServerFn(markNotificationRead);
   const markAll = useServerFn(markAllNotificationsRead);
@@ -87,7 +92,10 @@ export function NotificationBell() {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button
-          aria-label={`Notifications${unread > 0 ? ` (${unread} unread)` : ""}`}
+          aria-label={L(
+            `Notifications${unread > 0 ? ` (${unread} unread)` : ""}`,
+            `Notifications${unread > 0 ? ` (${unread} non ${unread === 1 ? "lue" : "lues"})` : ""}`,
+          )}
           title="Notifications"
           className={`relative rounded-full border p-2 transition ${
             open
@@ -119,13 +127,15 @@ export function NotificationBell() {
               onClick={onMarkAll}
               className="inline-flex items-center gap-1 text-[11px] uppercase tracking-widest text-muted-foreground hover:text-foreground"
             >
-              <CheckCheck className="h-3 w-3" /> Mark all read
+              <CheckCheck className="h-3 w-3" /> {L("Mark all read", "Tout marquer comme lu")}
             </button>
           )}
         </div>
         <div className="max-h-[60vh] overflow-y-auto">
           {items.length === 0 ? (
-            <p className="px-4 py-8 text-center text-sm text-muted-foreground">Nothing yet.</p>
+            <p className="px-4 py-8 text-center text-sm text-muted-foreground">
+              {L("Nothing yet.", "Rien pour l’instant.")}
+            </p>
           ) : (
             <ul className="divide-y divide-foreground/5">
               {items.map((n) => (
@@ -146,7 +156,12 @@ export function NotificationBell() {
                       <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{n.body}</p>
                     )}
                     <p className="mt-1 text-[10px] uppercase tracking-widest text-muted-foreground">
-                      {postedAgo(n.created_at)}
+                      {locale === "fr" && !Number.isNaN(new Date(n.created_at).getTime())
+                        ? formatDistanceToNow(new Date(n.created_at), {
+                            addSuffix: true,
+                            locale: frLocale,
+                          })
+                        : postedAgo(n.created_at)}
                     </p>
                   </button>
                 </li>

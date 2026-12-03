@@ -4,6 +4,7 @@ import { Lock } from "lucide-react";
 import type { Company, Platform as AppPlatform, Post } from "@/lib/types";
 import { ApprovalRoom } from "@/components/client/ApprovalRoom";
 import { Container, imgUrl, type Platform, type Shot } from "./shared";
+import { useL, useLocale, type Locale } from "@/lib/i18n";
 
 /*
  * The homepage demo IS the client approval room: the same ApprovalRoom
@@ -15,21 +16,23 @@ type Tab = Platform | "x";
 
 const toApp = (t: Tab): AppPlatform => (t === "x" ? "twitter" : t);
 
-const COMPANY = {
-  id: "demo",
-  slug: "atelier-nacre",
-  name: "Atelier Nacre",
-  accent_color: "#FF5A36",
-  logo_url: null,
-  bio: "Handmade eyewear from Casablanca.",
-  username: "ateliernacre",
-  profile_pic_url: imgUrl("atelier-portrait-sq") ?? null,
-  followers: "12.4k",
-  following: 210,
-  link: "ateliernacre.ma",
-  category: "Eyewear",
-  cover_url: imgUrl("demo-cover-wide") ?? null,
-} as Company;
+const company = (locale: Locale) =>
+  ({
+    id: "demo",
+    slug: "atelier-nacre",
+    name: "Atelier Nacre",
+    accent_color: "#FF5A36",
+    logo_url: null,
+    bio:
+      locale === "fr" ? "Lunettes faites main à Casablanca." : "Handmade eyewear from Casablanca.",
+    username: "ateliernacre",
+    profile_pic_url: imgUrl("atelier-portrait-sq") ?? null,
+    followers: "12.4k",
+    following: 210,
+    link: "ateliernacre.ma",
+    category: locale === "fr" ? "Lunetterie" : "Eyewear",
+    cover_url: imgUrl("demo-cover-wide") ?? null,
+  }) as Company;
 
 const SHOTS: Shot[] = [
   "atelier-window",
@@ -52,6 +55,17 @@ const CAPTIONS = [
   "Tea, light and the new Atlas line.",
   "Last call for the summer edition.",
   "Customer story: Salma's first pair.",
+];
+const CAPTIONS_FR = [
+  "La collection d’hiver est là. Montures faites main, trois nouveaux coloris. #AtelierNacre",
+  "À l’établi : huit jours pour une seule paire.",
+  "Soleil, air salin et nos nouvelles montures rondes.",
+  "Chaque monture commence par un croquis. Faites défiler pour la voir prendre vie.",
+  "Sur la côte ce week-end. Et vous, où portez-vous les vôtres ?",
+  "Notre atelier, en une minute de calme.",
+  "Thé, lumière et la nouvelle ligne Atlas.",
+  "Dernier appel pour l’édition d’été.",
+  "Histoire de cliente : la première paire de Salma.",
 ];
 const TYPES: Post["post_type"][] = [
   "carousel",
@@ -76,7 +90,8 @@ const START: Post["status"][] = [
   "posted",
 ];
 
-function seedPosts(): Post[] {
+function seedPosts(locale: Locale): Post[] {
+  const captions = locale === "fr" ? CAPTIONS_FR : CAPTIONS;
   const out: Post[] = [];
   (["instagram", "tiktok", "facebook", "linkedin", "twitter"] as AppPlatform[]).forEach((pf, k) => {
     SHOTS.forEach((shot, i) => {
@@ -92,10 +107,15 @@ function seedPosts(): Post[] {
           TYPES[i] === "carousel"
             ? [SHOTS[(i + 1) % 9], SHOTS[(i + 2) % 9]].map((s) => imgUrl(`${s}-sq`) ?? "")
             : [],
-        caption: CAPTIONS[i]!,
+        caption: captions[i]!,
         position: i,
         status,
-        client_comment: status === "rejected" ? "Can we try a shorter caption?" : null,
+        client_comment:
+          status === "rejected"
+            ? locale === "fr"
+              ? "On peut essayer une légende plus courte ?"
+              : "Can we try a shorter caption?"
+            : null,
         decided_at: status === "pending" ? null : new Date().toISOString(),
         posted_at: status === "posted" ? new Date().toISOString() : null,
         post_url: null,
@@ -110,7 +130,9 @@ function seedPosts(): Post[] {
 const PLATFORMS: Tab[] = ["instagram", "tiktok", "facebook", "linkedin", "x"];
 
 export function Workspace() {
-  const [posts, setPosts] = useState<Post[]>(seedPosts);
+  const L = useL();
+  const locale = useLocale();
+  const [posts, setPosts] = useState<Post[]>(() => seedPosts(locale));
   const [hint, setHint] = useState<{ platform: AppPlatform; n: number } | null>(null);
 
   // Platform-section and footer links switch the room's platform.
@@ -133,19 +155,23 @@ export function Workspace() {
             className="text-[2.1rem] font-bold leading-[1.02] tracking-[-0.04em] text-ink sm:text-[3rem] lg:text-[3.6rem]"
           >
             <span className="ln">
-              <span>Everything they need to review.</span>
+              <span>{L("Everything they need to review.", "Tout pour valider.")}</span>
             </span>
             <span className="ln">
-              <span>Nothing they need to learn.</span>
+              <span>{L("Nothing they need to learn.", "Rien à apprendre.")}</span>
             </span>
           </h2>
           <p className="mx-auto mt-5 max-w-[560px] text-[17px] leading-relaxed text-ink-2">
-            A simple, visual space to present your content, get feedback and collect approvals,
-            across all major social platforms.
+            {L(
+              "A simple, visual space to present your content, get feedback and collect approvals, across all major social platforms.",
+              "Un espace simple et visuel pour présenter vos contenus, recueillir les retours et obtenir les validations, sur tous les grands réseaux sociaux.",
+            )}
           </p>
           <p className="mt-3 text-sm text-slate">
-            This is the real approval room your clients open. Switch platforms, tap a post, approve
-            or ask for changes.
+            {L(
+              "This is the real approval room your clients open. Switch platforms, tap a post, approve or ask for changes.",
+              "Voici le vrai espace client que vos clients ouvrent. Changez de réseau, touchez une publication, validez ou demandez des modifications.",
+            )}
           </p>
         </div>
 
@@ -165,7 +191,7 @@ export function Workspace() {
               <ApprovalRoom
                 embedded
                 platformHint={hint}
-                company={COMPANY}
+                company={company(locale)}
                 posts={posts}
                 highlights={[]}
                 snapshot={null}

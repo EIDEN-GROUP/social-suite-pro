@@ -30,9 +30,12 @@ import { CountUp } from "@/components/admin/CountUp";
 import type { Company, Platform } from "@/lib/types";
 import { getClientAnalytics } from "@/lib/analytics/analytics.functions";
 import { AccountStatusBadge, PlatformIcon } from "@/components/social/PlatformBadge";
-import { postedAgo } from "@/lib/posted";
+import { timeAgo } from "@/components/comments/Pins";
+import { useL, useLocale } from "@/lib/i18n";
 
 export function ClientAnalytics({ company }: { company: Company }) {
+  const L = useL();
+  const locale = useLocale();
   const load = useServerFn(getClientAnalytics);
   const [data, setData] = useState<Awaited<ReturnType<typeof load>> | null>(null);
   const [loading, setLoading] = useState(true);
@@ -70,18 +73,30 @@ export function ClientAnalytics({ company }: { company: Company }) {
   if (!data)
     return (
       <div className={cn(CARD, "px-6 py-14 text-center")}>
-        <p className="font-display text-xl text-ink">No data</p>
-        <p className="mt-1 text-[14px] text-slate">The analytics couldn&rsquo;t be loaded.</p>
+        <p className="font-display text-xl text-ink">{L("No data", "Aucune donnée")}</p>
+        <p className="mt-1 text-[14px] text-slate">
+          {L("The analytics couldn’t be loaded.", "Les statistiques n’ont pas pu être chargées.")}
+        </p>
       </div>
     );
 
   const { totals, platforms, recentPublished, timeSeries } = data;
   const hasAny = totals.posts > 0 || totals.publishedFromSite > 0;
   const statusParts = [
-    { key: "Waiting", n: totals.pending, color: COLORS.pending },
-    { key: "Approved", n: totals.approved, color: COLORS.approved },
-    { key: "Changes", n: totals.rejected, color: COLORS.changes },
-    { key: "Posted", n: totals.posted, color: COLORS.posted },
+    { key: "Waiting", label: L("Waiting", "En attente"), n: totals.pending, color: COLORS.pending },
+    {
+      key: "Approved",
+      label: L("Approved", "Validé"),
+      n: totals.approved,
+      color: COLORS.approved,
+    },
+    {
+      key: "Changes",
+      label: L("Changes", "Modifications"),
+      n: totals.rejected,
+      color: COLORS.changes,
+    },
+    { key: "Posted", label: L("Posted", "Publié"), n: totals.posted, color: COLORS.posted },
   ];
   const maxPlatform = Math.max(1, ...platforms.map((p) => p.posts));
 
@@ -91,17 +106,20 @@ export function ClientAnalytics({ company }: { company: Company }) {
         <div>
           <p className="font-display text-[1.6rem] leading-tight text-ink">Performance</p>
           <p className="mt-0.5 text-[14px] text-slate">
-            How {company.name}&rsquo;s content moves from upload to published.
+            {L(
+              `How ${company.name}’s content moves from upload to published.`,
+              `Le parcours des contenus de ${company.name}, de l’envoi à la publication.`,
+            )}
           </p>
         </div>
         <Segmented
-          label="Range"
+          label={L("Range", "Période")}
           value={range}
           onChange={setRange}
           options={[
-            ["7d", "7 days"],
-            ["30d", "30 days"],
-            ["all", "All time"],
+            ["7d", L("7 days", "7 jours")],
+            ["30d", L("30 days", "30 jours")],
+            ["all", L("All time", "Tout")],
           ]}
         />
       </div>
@@ -111,55 +129,76 @@ export function ClientAnalytics({ company }: { company: Company }) {
         <Stat
           icon={UploadCloud}
           tone="mist"
-          label="Content pieces"
+          label={L("Content pieces", "Contenus")}
           value={totals.posts}
-          hint="across all platforms"
+          hint={L("across all platforms", "toutes plateformes")}
         />
         <Stat
           icon={Clock}
           tone="warning"
-          label="Waiting for review"
+          label={L("Waiting for review", "En attente de validation")}
           value={totals.pending}
-          hint="with the client"
+          hint={L("with the client", "chez le client")}
         />
         <Stat
           icon={CheckCircle2}
           tone="success"
-          label="Approval rate"
+          label={L("Approval rate", "Taux de validation")}
           value={totals.approvalRate}
           suffix="%"
-          hint={`${totals.approved + totals.posted} approved · ${totals.rejected} changes`}
+          hint={L(
+            `${totals.approved + totals.posted} approved · ${totals.rejected} changes`,
+            `${totals.approved + totals.posted} validés · ${totals.rejected} modifs`,
+          )}
         />
         <Stat
           icon={CalendarClock}
           tone="info"
-          label="Published from Twino"
+          label={L("Published from Twino", "Publiés depuis Twino")}
           value={totals.publishedFromSite}
-          hint={totals.scheduled > 0 ? `${totals.scheduled} scheduled` : "none scheduled"}
+          hint={
+            totals.scheduled > 0
+              ? L(
+                  `${totals.scheduled} scheduled`,
+                  totals.scheduled > 1
+                    ? `${totals.scheduled} programmés`
+                    : `${totals.scheduled} programmé`,
+                )
+              : L("none scheduled", "aucun programmé")
+          }
         />
         <Stat
           icon={Users}
           tone="coral"
-          label="Audience"
+          label={L("Audience", "Audience")}
           text={formatNum(totals.audience)}
-          hint="followers, where available"
+          hint={L("followers, where available", "abonnés, si disponible")}
         />
         <Stat
           icon={Send}
           tone={totals.failed > 0 ? "danger" : "success"}
-          label="Publish success"
+          label={L("Publish success", "Publications réussies")}
           value={totals.publishSuccessRate}
           suffix="%"
-          hint={totals.failed > 0 ? `${totals.failed} need attention` : "no failures"}
+          hint={
+            totals.failed > 0
+              ? L(`${totals.failed} need attention`, `${totals.failed} à vérifier`)
+              : L("no failures", "aucun échec")
+          }
         />
       </div>
 
       {!hasAny ? (
         <div className={cn(CARD, "flex flex-col items-center px-6 py-14 text-center")}>
           <IconBox icon={BarChart3} tone="coral" size="lg" />
-          <p className="mt-4 font-display text-xl text-ink">No activity yet</p>
+          <p className="mt-4 font-display text-xl text-ink">
+            {L("No activity yet", "Pas encore d’activité")}
+          </p>
           <p className="mt-1 max-w-sm text-[14px] text-slate">
-            Once content is uploaded, approved and published, this page fills in.
+            {L(
+              "Once content is uploaded, approved and published, this page fills in.",
+              "Cette page se remplit dès que des contenus sont envoyés, validés et publiés.",
+            )}
           </p>
         </div>
       ) : (
@@ -167,7 +206,9 @@ export function ClientAnalytics({ company }: { company: Company }) {
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
             {/* Status ring */}
             <div className={cn(CARD, "p-5")}>
-              <p className="text-[16px] font-semibold text-ink">Where the content stands</p>
+              <p className="text-[16px] font-semibold text-ink">
+                {L("Where the content stands", "Où en sont les contenus")}
+              </p>
               <div className="mt-5 flex flex-col items-center gap-6 sm:flex-row">
                 <Donut parts={statusParts} rate={totals.approvalRate} />
                 <ul className="w-full flex-1 space-y-3">
@@ -177,7 +218,7 @@ export function ClientAnalytics({ company }: { company: Company }) {
                         className="h-3 w-3 shrink-0 rounded-full"
                         style={{ background: s.color }}
                       />
-                      <span className="flex-1 text-[14px] text-ink-2">{s.key}</span>
+                      <span className="flex-1 text-[14px] text-ink-2">{s.label}</span>
                       <span className="font-display text-[1.1rem] tabular-nums text-ink">
                         {s.n}
                       </span>
@@ -193,12 +234,14 @@ export function ClientAnalytics({ company }: { company: Company }) {
             {/* Per platform bars */}
             <div className={cn(CARD, "p-5")}>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-[16px] font-semibold text-ink">Content by platform</p>
+                <p className="text-[16px] font-semibold text-ink">
+                  {L("Content by platform", "Contenus par plateforme")}
+                </p>
                 <div className="flex flex-wrap gap-3 text-[12px] text-ink-2">
                   {statusParts.map((s) => (
                     <span key={s.key} className="inline-flex items-center gap-1.5">
                       <span className="h-2 w-2 rounded-full" style={{ background: s.color }} />
-                      {s.key}
+                      {s.label}
                     </span>
                   ))}
                 </div>
@@ -222,7 +265,10 @@ export function ClientAnalytics({ company }: { company: Company }) {
                       <div
                         className="mt-1.5 flex h-2.5 overflow-hidden rounded-full bg-canvas"
                         style={{ width: `${Math.max(6, (p.posts / maxPlatform) * 100)}%` }}
-                        title={`${p.pending} waiting · ${p.approved} approved · ${p.rejected} changes · ${p.posted} posted`}
+                        title={L(
+                          `${p.pending} waiting · ${p.approved} approved · ${p.rejected} changes · ${p.posted} posted`,
+                          `${p.pending} en attente · ${p.approved} validés · ${p.rejected} modifs · ${p.posted} publiés`,
+                        )}
                       >
                         {[
                           [p.pending, COLORS.pending],
@@ -253,29 +299,33 @@ export function ClientAnalytics({ company }: { company: Company }) {
           <div className={cn(CARD, "p-5")}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="text-[16px] font-semibold text-ink">Created vs published</p>
+                <p className="text-[16px] font-semibold text-ink">
+                  {L("Created vs published", "Créés et publiés")}
+                </p>
                 <div className="mt-1 flex gap-4 text-[12px] text-ink-2">
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2 w-4 rounded-full bg-[#B9B3A8]" /> Created
+                    <span className="h-2 w-4 rounded-full bg-[#B9B3A8]" /> {L("Created", "Créés")}
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2 w-4 rounded-full bg-coral" /> Published
+                    <span className="h-2 w-4 rounded-full bg-coral" /> {L("Published", "Publiés")}
                   </span>
                 </div>
               </div>
               <Segmented
-                label="Group by"
+                label={L("Group by", "Regrouper par")}
                 value={granularity}
                 onChange={setGranularity}
                 options={[
-                  ["week", "Week"],
-                  ["month", "Month"],
-                  ["year", "Year"],
+                  ["week", L("Week", "Semaine")],
+                  ["month", L("Month", "Mois")],
+                  ["year", L("Year", "Année")],
                 ]}
               />
             </div>
             {timeSeries.length === 0 ? (
-              <p className="py-12 text-center text-[14px] text-slate">No activity in this range.</p>
+              <p className="py-12 text-center text-[14px] text-slate">
+                {L("No activity in this range.", "Aucune activité sur cette période.")}
+              </p>
             ) : (
               <div className="mt-4 h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
@@ -317,6 +367,7 @@ export function ClientAnalytics({ company }: { company: Company }) {
                     <Area
                       type="monotone"
                       dataKey="Created"
+                      name={L("Created", "Créés")}
                       stroke="#B9B3A8"
                       fill="url(#gCreated)"
                       strokeWidth={2.2}
@@ -324,6 +375,7 @@ export function ClientAnalytics({ company }: { company: Company }) {
                     <Area
                       type="monotone"
                       dataKey="Published"
+                      name={L("Published", "Publiés")}
                       stroke="#FF5A36"
                       fill="url(#gPublished)"
                       strokeWidth={2.6}
@@ -348,7 +400,10 @@ export function ClientAnalytics({ company }: { company: Company }) {
                       {LABEL[p.platform as Platform]}
                     </p>
                     <p className="text-[12px] text-slate">
-                      {p.posts} piece{p.posts === 1 ? "" : "s"} · {p.publishedFromSite} from Twino
+                      {L(
+                        `${p.posts} piece${p.posts === 1 ? "" : "s"} · ${p.publishedFromSite} from Twino`,
+                        `${p.posts} ${p.posts > 1 ? "contenus" : "contenu"} · ${p.publishedFromSite} via Twino`,
+                      )}
                       {p.failed > 0 && (
                         <span className="ml-1 inline-flex items-center gap-0.5 text-danger-ink">
                           <AlertTriangle className="h-3 w-3" /> {p.failed}
@@ -360,10 +415,10 @@ export function ClientAnalytics({ company }: { company: Company }) {
                 <div className="mt-4 grid grid-cols-4 gap-2 text-center">
                   {(
                     [
-                      ["Waiting", p.pending, "bg-pending-soft text-pending-ink"],
-                      ["Approved", p.approved, "bg-success-soft text-success-ink"],
-                      ["Changes", p.rejected, "bg-danger-soft text-danger-ink"],
-                      ["Posted", p.posted, "bg-[#EAF0FC] text-[#2349A3]"],
+                      [L("Waiting", "Attente"), p.pending, "bg-pending-soft text-pending-ink"],
+                      [L("Approved", "Validé"), p.approved, "bg-success-soft text-success-ink"],
+                      [L("Changes", "Modifs"), p.rejected, "bg-danger-soft text-danger-ink"],
+                      [L("Posted", "Publié"), p.posted, "bg-[#EAF0FC] text-[#2349A3]"],
                     ] as const
                   ).map(([l, n, cls]) => (
                     <div
@@ -377,7 +432,9 @@ export function ClientAnalytics({ company }: { company: Company }) {
                 </div>
                 <div className="mt-4 border-t border-[#F0EFEB] pt-3">
                   {p.accounts.length === 0 ? (
-                    <p className="text-[13px] text-slate">No account connected</p>
+                    <p className="text-[13px] text-slate">
+                      {L("No account connected", "Aucun compte connecté")}
+                    </p>
                   ) : (
                     <ul className="space-y-2">
                       {p.accounts.map((a) => (
@@ -388,7 +445,7 @@ export function ClientAnalytics({ company }: { company: Company }) {
                           </span>
                           {a.followers != null && (
                             <span className="shrink-0 text-[12px] tabular-nums text-slate">
-                              {formatNum(a.followers)} followers
+                              {formatNum(a.followers)} {L("followers", "abonnés")}
                             </span>
                           )}
                           <AccountStatusBadge status={a.status} />
@@ -403,9 +460,13 @@ export function ClientAnalytics({ company }: { company: Company }) {
 
           {/* Recent published */}
           <div className={cn(CARD, "p-5")}>
-            <p className="text-[16px] font-semibold text-ink">Recently published from Twino</p>
+            <p className="text-[16px] font-semibold text-ink">
+              {L("Recently published from Twino", "Publiés récemment depuis Twino")}
+            </p>
             {recentPublished.length === 0 ? (
-              <p className="py-8 text-center text-[14px] text-slate">Nothing published yet.</p>
+              <p className="py-8 text-center text-[14px] text-slate">
+                {L("Nothing published yet.", "Rien n’a encore été publié.")}
+              </p>
             ) : (
               <ul className="mt-3">
                 {recentPublished.map((r) => (
@@ -421,10 +482,10 @@ export function ClientAnalytics({ company }: { company: Company }) {
                     </span>
                     <div className="min-w-0 flex-1 leading-tight">
                       <p className="truncate text-[14px] font-medium text-ink">
-                        {r.caption?.slice(0, 90) || "Post"}
+                        {r.caption?.slice(0, 90) || L("Post", "Publication")}
                       </p>
                       <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] text-slate">
-                        {r.publishedAt && <span>{postedAgo(r.publishedAt)}</span>}
+                        {r.publishedAt && <span>{timeAgo(r.publishedAt, locale)}</span>}
                         {r.engagement?.likes != null && (
                           <span className="inline-flex items-center gap-1">
                             <Heart className="h-3 w-3" aria-hidden />{" "}
@@ -438,10 +499,14 @@ export function ClientAnalytics({ company }: { company: Company }) {
                           </span>
                         )}
                         {r.engagement?.reach != null && (
-                          <span>Reach {formatNum(r.engagement.reach)}</span>
+                          <span>
+                            {L("Reach", "Portée")} {formatNum(r.engagement.reach)}
+                          </span>
                         )}
                         {r.engagement?.impressions != null && (
-                          <span>Impressions {formatNum(r.engagement.impressions)}</span>
+                          <span>
+                            {L("Impressions", "Impressions")} {formatNum(r.engagement.impressions)}
+                          </span>
                         )}
                       </p>
                     </div>
@@ -450,7 +515,7 @@ export function ClientAnalytics({ company }: { company: Company }) {
                         href={r.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        aria-label="View the published post"
+                        aria-label={L("View the published post", "Voir la publication en ligne")}
                         className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[#ECEBE7] text-ink-2 transition-colors hover:bg-ink hover:text-white"
                       >
                         <ArrowUpRight className="h-4 w-4" />
@@ -517,6 +582,7 @@ function Donut({
   parts: { key: string; n: number; color: string }[];
   rate: number;
 }) {
+  const L = useL();
   const total = parts.reduce((a, p) => a + p.n, 0) || 1;
   const R = 54;
   const C = 2 * Math.PI * R;
@@ -550,7 +616,7 @@ function Donut({
           <p className="font-display text-[2rem] leading-none text-ink">
             <CountUp value={rate} suffix="%" />
           </p>
-          <p className="mt-1 text-[11px] text-slate">approved</p>
+          <p className="mt-1 text-[11px] text-slate">{L("approved", "validé")}</p>
         </div>
       </div>
     </div>

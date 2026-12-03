@@ -20,6 +20,7 @@ import artPlans from "@/assets/twino/art/billing-plans.webp";
 import artInvoices from "@/assets/twino/art/billing-invoices.webp";
 import artInvoice from "@/assets/twino/art/ws-billing.webp";
 import { friendlyError, mad } from "@/lib/workspace";
+import { intlTag, useL, useLocale } from "@/lib/i18n";
 import { STATUS_TONE } from "@/lib/plans";
 import {
   platformHandleRequest,
@@ -35,7 +36,25 @@ export const Route = createFileRoute("/_authenticated/admin/platform/")({
 
 type Overview = Awaited<ReturnType<typeof platformOverview>>;
 
+type LFn = ReturnType<typeof useL>;
+
+/** Status shown to people; the database value stays as it is. */
+function statusLabel(s: string, L: LFn) {
+  const map: Record<string, string> = {
+    all: L("all", "tous"),
+    trialing: L("trialing", "en essai"),
+    active: L("active", "actif"),
+    past_due: L("past due", "impayé"),
+    overdue: L("overdue", "en retard"),
+    locked: L("locked", "verrouillé"),
+    canceled: L("canceled", "résilié"),
+  };
+  return map[s] ?? s.replace("_", " ");
+}
+
 function PlatformPage() {
+  const L = useL();
+  const locale = useLocale();
   const overview = useServerFn(platformOverview);
   const handle = useServerFn(platformHandleRequest);
   const [data, setData] = useState<Overview | null>(null);
@@ -47,9 +66,9 @@ function PlatformPage() {
     try {
       setData(await overview({ data: {} }));
     } catch (e) {
-      toast.error(friendlyError(e));
+      toast.error(friendlyError(e, locale));
     }
-  }, [overview]);
+  }, [overview, locale]);
   useEffect(() => {
     void load();
   }, [load]);
@@ -72,7 +91,8 @@ function PlatformPage() {
   ).length;
   const paying = all.filter((o) => o.mrr > 0).length;
   const due = all.reduce((s, o) => s + o.balance, 0);
-  const orgName = (id: string) => data?.orgs.find((o) => o.id === id)?.name ?? "Workspace";
+  const orgName = (id: string) =>
+    data?.orgs.find((o) => o.id === id)?.name ?? L("Workspace", "Espace de travail");
 
   return (
     <main className="studio-page min-h-screen pb-16">
@@ -88,22 +108,23 @@ function PlatformPage() {
           <div className="relative flex flex-wrap items-end justify-between gap-5 lg:pr-[260px]">
             <div>
               <p className="inline-flex items-center gap-2 text-[13px] text-white/60">
-                <span className="h-2 w-2 rounded-full bg-coral" /> Twino platform · EIDEN only
+                <span className="h-2 w-2 rounded-full bg-coral" />{" "}
+                {L("Twino platform · EIDEN only", "Plateforme Twino · EIDEN uniquement")}
               </p>
               <h1 className="mt-2 font-display text-[2.6rem] leading-none tracking-[-0.045em] sm:text-[3.2rem]">
-                Every agency on Twino
+                {L("Every agency on Twino", "Toutes les agences sur Twino")}
               </h1>
             </div>
             <div className="inline-flex flex-wrap gap-1 rounded-full bg-white/10 p-1.5">
               {(
                 [
-                  ["workspaces", "Workspaces", IcWorkspace],
+                  ["workspaces", L("Workspaces", "Espaces de travail"), IcWorkspace],
                   [
                     "requests",
-                    `Requests${data?.requests.length ? ` · ${data.requests.length}` : ""}`,
+                    `${L("Requests", "Demandes")}${data?.requests.length ? ` · ${data.requests.length}` : ""}`,
                     IcInbox,
                   ],
-                  ["settings", "Billing settings", IcGear],
+                  ["settings", L("Billing settings", "Réglages de facturation"), IcGear],
                 ] as const
               ).map(([id, label, Icon]) => (
                 <button
@@ -124,11 +145,21 @@ function PlatformPage() {
 
           <div className="relative mt-7 grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:pr-[260px]">
             {[
-              { l: "Monthly recurring", v: mad(mrr), tone: "#D8F1E2", i: IcTrend },
-              { l: "Paying workspaces", v: String(paying), tone: "#E4EEFB", i: IcWorkspace },
-              { l: "On trial", v: String(trials), tone: "#FFF0C4", i: IcTeam },
               {
-                l: "Unpaid invoices",
+                l: L("Monthly recurring", "Revenu mensuel"),
+                v: mad(mrr),
+                tone: "#D8F1E2",
+                i: IcTrend,
+              },
+              {
+                l: L("Paying workspaces", "Espaces payants"),
+                v: String(paying),
+                tone: "#E4EEFB",
+                i: IcWorkspace,
+              },
+              { l: L("On trial", "En essai"), v: String(trials), tone: "#FFF0C4", i: IcTeam },
+              {
+                l: L("Unpaid invoices", "Factures impayées"),
                 v: mad(due),
                 tone: due > 0 ? "#FFDCD1" : "#F1F0EC",
                 i: IcAlert,
@@ -153,7 +184,7 @@ function PlatformPage() {
                 <input
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
-                  placeholder="Search workspaces"
+                  placeholder={L("Search workspaces", "Rechercher un espace")}
                   className="tw-bare h-10 w-full rounded-full border border-mist bg-canvas pl-10 pr-4 text-[14px] outline-none focus:border-ink"
                 />
               </label>
@@ -167,12 +198,12 @@ function PlatformPage() {
                     filter === f ? "bg-ink text-white" : "bg-canvas text-ink-2 hover:text-ink",
                   )}
                 >
-                  {f.replace("_", " ")}
+                  {statusLabel(f, L)}
                 </button>
               ))}
             </div>
             {!data ? (
-              <p className="py-10 text-center text-sm text-slate">Loading…</p>
+              <p className="py-10 text-center text-sm text-slate">{L("Loading…", "Chargement…")}</p>
             ) : orgs.length === 0 ? (
               <div className="mt-4 flex flex-col items-center gap-3 rounded-[20px] bg-canvas py-10 text-center">
                 <img
@@ -182,21 +213,31 @@ function PlatformPage() {
                   className="h-20 w-auto"
                   onError={(e) => (e.currentTarget.style.display = "none")}
                 />
-                <p className="text-[14px] text-ink-2">No workspaces match.</p>
+                <p className="text-[14px] text-ink-2">
+                  {L("No workspaces match.", "Aucun espace ne correspond.")}
+                </p>
               </div>
             ) : (
               <div className="mt-4 overflow-x-auto">
                 <table className="w-full min-w-[760px] text-left text-[13px]">
                   <thead className="text-[12px] uppercase tracking-[0.06em] text-slate">
                     <tr>
-                      <th className="px-3 py-2 font-semibold">Workspace</th>
-                      <th className="px-3 py-2 font-semibold">Plan</th>
-                      <th className="px-3 py-2 font-semibold">Status</th>
-                      <th className="px-3 py-2 text-right font-semibold">Rooms</th>
-                      <th className="px-3 py-2 text-right font-semibold">Team</th>
-                      <th className="px-3 py-2 text-right font-semibold">Posts / mo</th>
-                      <th className="px-3 py-2 text-right font-semibold">MRR</th>
-                      <th className="px-3 py-2 text-right font-semibold">Balance</th>
+                      <th className="px-3 py-2 font-semibold">{L("Workspace", "Espace")}</th>
+                      <th className="px-3 py-2 font-semibold">{L("Plan", "Abonnement")}</th>
+                      <th className="px-3 py-2 font-semibold">{L("Status", "Statut")}</th>
+                      <th className="px-3 py-2 text-right font-semibold">
+                        {L("Rooms", "Espaces clients")}
+                      </th>
+                      <th className="px-3 py-2 text-right font-semibold">{L("Team", "Équipe")}</th>
+                      <th className="px-3 py-2 text-right font-semibold">
+                        {L("Posts / mo", "Publ. / mois")}
+                      </th>
+                      <th className="px-3 py-2 text-right font-semibold">
+                        {L("MRR", "Revenu mensuel")}
+                      </th>
+                      <th className="px-3 py-2 text-right font-semibold">
+                        {L("Balance", "Solde")}
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-mist">
@@ -222,7 +263,10 @@ function PlatformPage() {
                   onError={(e) => (e.currentTarget.style.display = "none")}
                 />
                 <p className="text-[14px] text-ink-2">
-                  No open requests. Plan changes agencies ask for land here.
+                  {L(
+                    "No open requests. Plan changes agencies ask for land here.",
+                    "Aucune demande en cours. Les changements d’abonnement demandés par les agences arrivent ici.",
+                  )}
                 </p>
               </div>
             ) : (
@@ -246,17 +290,34 @@ function PlatformPage() {
                       <p className="text-[13px] text-ink-2">
                         {[
                           r.plan_code &&
-                            `${data.plans.find((p) => p.code === r.plan_code)?.name} plan`,
+                            L(
+                              `${data.plans.find((p) => p.code === r.plan_code)?.name} plan`,
+                              `Abonnement ${data.plans.find((p) => p.code === r.plan_code)?.name}`,
+                            ),
                           r.extra_rooms &&
-                            `${r.extra_rooms} extra room${r.extra_rooms === 1 ? "" : "s"}`,
-                          r.billing_cycle,
+                            (r.extra_rooms === 1
+                              ? L("1 extra room", "1 espace client en plus")
+                              : L(
+                                  `${r.extra_rooms} extra rooms`,
+                                  `${r.extra_rooms} espaces clients en plus`,
+                                )),
+                          r.billing_cycle &&
+                            (r.billing_cycle === "yearly"
+                              ? L("yearly", "annuel")
+                              : r.billing_cycle === "monthly"
+                                ? L("monthly", "mensuel")
+                                : r.billing_cycle),
                         ]
                           .filter(Boolean)
                           .join(" · ")}{" "}
-                        · {new Date(r.created_at).toLocaleDateString()}
+                        · {new Date(r.created_at).toLocaleDateString(intlTag(locale))}
                       </p>
                       {r.note && (
-                        <p className="mt-1 text-[13px] italic text-slate">&ldquo;{r.note}&rdquo;</p>
+                        <p className="mt-1 text-[13px] italic text-slate">
+                          {L("“", "« ")}
+                          {r.note}
+                          {L("”", " »")}
+                        </p>
                       )}
                     </div>
                     <div className="flex justify-end gap-2">
@@ -267,7 +328,7 @@ function PlatformPage() {
                         }}
                         className="h-10 rounded-full bg-white/70 px-4 text-[13px] font-semibold text-ink-2 hover:bg-white"
                       >
-                        Decline
+                        {L("Decline", "Refuser")}
                       </button>
                       <button
                         onClick={async () => {
@@ -276,7 +337,7 @@ function PlatformPage() {
                         }}
                         className="h-10 rounded-full bg-ink px-4 text-[13px] font-semibold text-white transition-colors hover:bg-coral-strong"
                       >
-                        Mark handled
+                        {L("Mark handled", "Marquer traitée")}
                       </button>
                     </div>
                   </li>
@@ -284,8 +345,10 @@ function PlatformPage() {
               </ul>
             )}
             <p className="mt-4 text-[12px] text-slate">
-              Handle a request by opening the workspace: set the plan, issue the invoice, record the
-              payment.
+              {L(
+                "Handle a request by opening the workspace: set the plan, issue the invoice, record the payment.",
+                "Pour traiter une demande, ouvrez l’espace : changez l’abonnement, émettez la facture, enregistrez le paiement.",
+              )}
             </p>
           </section>
         )}
@@ -297,6 +360,9 @@ function PlatformPage() {
 }
 
 function Row({ o }: { o: PlatformOrg }) {
+  const L = useL();
+  const locale = useLocale();
+  const date = (iso: string) => new Date(iso).toLocaleDateString(intlTag(locale));
   return (
     <tr className="transition-colors hover:bg-canvas/70">
       <td className="px-3 py-3.5">
@@ -319,10 +385,10 @@ function Row({ o }: { o: PlatformOrg }) {
               {o.name}
             </Link>
             <p className="font-mono text-[11px] text-slate">
-              since {new Date(o.created_at).toLocaleDateString()}
+              {L("since", "depuis le")} {date(o.created_at)}
               {o.open_requests > 0 && (
                 <span className="ml-2 rounded-full bg-coral px-1.5 py-0.5 font-sans font-semibold text-white">
-                  request
+                  {L("request", "demande")}
                 </span>
               )}
             </p>
@@ -340,7 +406,10 @@ function Row({ o }: { o: PlatformOrg }) {
           {o.effective_plan}
         </span>
         {o.effective_plan !== o.plan_code && (
-          <span className="text-slate"> (was {o.plan_code})</span>
+          <span className="text-slate">
+            {" "}
+            ({L("was", "avant")} {o.plan_code})
+          </span>
         )}
         {o.founding && <span className="ml-1 text-coral-text">★</span>}
       </td>
@@ -351,16 +420,16 @@ function Row({ o }: { o: PlatformOrg }) {
             STATUS_TONE[o.status],
           )}
         >
-          {o.status.replace("_", " ")}
+          {statusLabel(o.status, L)}
         </span>
         {o.status === "trialing" && o.trial_ends_at && (
           <p className="mt-1 text-[11px] text-slate">
-            ends {new Date(o.trial_ends_at).toLocaleDateString()}
+            {L("ends", "fin le")} {date(o.trial_ends_at)}
           </p>
         )}
         {o.renewal_due && o.current_period_end && (
           <p className="mt-1 text-[11px] font-semibold text-danger-ink">
-            period ended {new Date(o.current_period_end).toLocaleDateString()}
+            {L("period ended", "période terminée le")} {date(o.current_period_end)}
           </p>
         )}
       </td>
@@ -375,7 +444,7 @@ function Row({ o }: { o: PlatformOrg }) {
         )}
       >
         {o.balance ? mad(o.balance) : "—"}
-        {o.overdue && <p className="font-sans text-[11px]">overdue</p>}
+        {o.overdue && <p className="font-sans text-[11px]">{L("overdue", "en retard")}</p>}
       </td>
     </tr>
   );
@@ -388,6 +457,8 @@ function SettingsForm({
   initial: Overview["settings"];
   onSaved: () => Promise<void>;
 }) {
+  const L = useL();
+  const locale = useLocale();
   const save = useServerFn(platformSaveSettings);
   const [f, setF] = useState({
     extra_room_mad: initial?.extra_room_mad ?? 79,
@@ -427,10 +498,10 @@ function SettingsForm({
           seller_email: nul(f.seller_email),
         },
       });
-      toast.success("Billing settings saved.");
+      toast.success(L("Billing settings saved.", "Réglages de facturation enregistrés."));
       await onSaved();
     } catch (err) {
-      toast.error(friendlyError(err));
+      toast.error(friendlyError(err, locale));
     } finally {
       setBusy(false);
     }
@@ -448,14 +519,21 @@ function SettingsForm({
           onError={(e) => (e.currentTarget.style.display = "none")}
         />
         <div className="relative min-h-[60px] pr-[150px]">
-          <h2 className="text-[20px] font-medium tracking-[-0.02em] text-ink">Prices and rules</h2>
+          <h2 className="text-[20px] font-medium tracking-[-0.02em] text-ink">
+            {L("Prices and rules", "Tarifs et règles")}
+          </h2>
           <p className="mt-0.5 text-[13.5px] text-ink-2">
-            What every agency pays on top of its plan.
+            {L(
+              "What every agency pays on top of its plan.",
+              "Ce que chaque agence paie en plus de son abonnement.",
+            )}
           </p>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <label>
-            <span className={M_LABEL}>Extra room (MAD / month)</span>
+            <span className={M_LABEL}>
+              {L("Extra room (MAD / month)", "Espace client en plus (MAD / mois)")}
+            </span>
             <input
               type="number"
               className={input}
@@ -464,7 +542,7 @@ function SettingsForm({
             />
           </label>
           <label>
-            <span className={M_LABEL}>X account (MAD / month)</span>
+            <span className={M_LABEL}>{L("X account (MAD / month)", "Compte X (MAD / mois)")}</span>
             <input
               type="number"
               className={input}
@@ -473,7 +551,7 @@ function SettingsForm({
             />
           </label>
           <label>
-            <span className={M_LABEL}>VAT %</span>
+            <span className={M_LABEL}>{L("VAT %", "TVA %")}</span>
             <input
               type="number"
               step="0.01"
@@ -483,7 +561,7 @@ function SettingsForm({
             />
           </label>
           <label>
-            <span className={M_LABEL}>Trial days</span>
+            <span className={M_LABEL}>{L("Trial days", "Jours d’essai")}</span>
             <input
               type="number"
               className={input}
@@ -492,7 +570,7 @@ function SettingsForm({
             />
           </label>
           <label>
-            <span className={M_LABEL}>Founding discount %</span>
+            <span className={M_LABEL}>{L("Founding discount %", "Remise fondateur %")}</span>
             <input
               type="number"
               className={input}
@@ -502,17 +580,25 @@ function SettingsForm({
           </label>
         </div>
         <label className="block">
-          <span className={M_LABEL}>How to pay (shown to customers)</span>
+          <span className={M_LABEL}>
+            {L("How to pay (shown to customers)", "Comment payer (visible par les clients)")}
+          </span>
           <textarea
             rows={5}
             className={cn(M_FIELD, "border-transparent bg-white/85 py-3")}
             value={f.payment_instructions}
             onChange={txt("payment_instructions")}
-            placeholder="Bank, RIB, beneficiary, reference to use…"
+            placeholder={L(
+              "Bank, RIB, beneficiary, reference to use…",
+              "Banque, RIB, bénéficiaire, référence à indiquer…",
+            )}
           />
         </label>
         <p className="text-[12px] text-slate">
-          Plan prices live in the plans table; change them there so every page stays in sync.
+          {L(
+            "Plan prices live in the plans table; change them there so every page stays in sync.",
+            "Les prix des abonnements sont dans la table plans ; modifiez-les là-bas pour que toutes les pages restent à jour.",
+          )}
         </p>
       </section>
       <section className="relative space-y-4 overflow-hidden rounded-[26px] bg-[#FFF0C4] p-6 sm:p-7">
@@ -525,18 +611,21 @@ function SettingsForm({
         />
         <div className="relative min-h-[60px] pr-[110px]">
           <h2 className="text-[20px] font-medium tracking-[-0.02em] text-ink">
-            Seller on invoices
+            {L("Seller on invoices", "Vendeur sur les factures")}
           </h2>
           <p className="mt-0.5 text-[13.5px] text-ink-2">
-            Your company details, printed on every invoice.
+            {L(
+              "Your company details, printed on every invoice.",
+              "Les coordonnées de votre société, imprimées sur chaque facture.",
+            )}
           </p>
         </div>
         <label className="block">
-          <span className={M_LABEL}>Legal name</span>
+          <span className={M_LABEL}>{L("Legal name", "Raison sociale")}</span>
           <input className={input} value={f.seller_name} onChange={txt("seller_name")} />
         </label>
         <label className="block">
-          <span className={M_LABEL}>Address</span>
+          <span className={M_LABEL}>{L("Address", "Adresse")}</span>
           <input className={input} value={f.seller_address} onChange={txt("seller_address")} />
         </label>
         <div className="grid grid-cols-3 gap-3">
@@ -554,7 +643,7 @@ function SettingsForm({
           </label>
         </div>
         <label className="block">
-          <span className={M_LABEL}>Billing email</span>
+          <span className={M_LABEL}>{L("Billing email", "E-mail de facturation")}</span>
           <input
             type="email"
             className={input}
@@ -568,7 +657,7 @@ function SettingsForm({
           className="tw-plan-cta tw-cta-solid"
           style={{ ["--accent" as string]: "var(--color-coral-strong)" }}
         >
-          <span>{busy ? "Saving…" : "Save settings"}</span>
+          <span>{busy ? L("Saving…", "Enregistrement…") : L("Save settings", "Enregistrer")}</span>
           <span className="tw-plan-knob" aria-hidden>
             {busy ? (
               <Loader2 className="h-4 w-4 animate-spin" />

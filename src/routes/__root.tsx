@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
@@ -14,6 +15,7 @@ import faviconUrl from "@/assets/twino/app-icon.svg?url";
 import touchIconUrl from "@/assets/twino/apple-touch-icon.png";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
+import { LocaleProvider, localeFor, sitePath } from "@/lib/i18n";
 
 /* Art is optional: drop lost.webp / broken.webp into src/assets/twino/art and it shows up. */
 const ART = import.meta.glob<string>("../assets/twino/art/{lost,broken}.webp", {
@@ -21,6 +23,17 @@ const ART = import.meta.glob<string>("../assets/twino/art/{lost,broken}.webp", {
   import: "default",
 });
 const art = (name: string) => ART[`../assets/twino/art/${name}.webp`];
+
+/**
+ * The 404 and error screens can render outside RootComponent's LocaleProvider,
+ * so they read the language from the address (and the saved choice) themselves.
+ */
+function useStatusLocale() {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const locale = localeFor(pathname);
+  const L = <T,>(en: T, fr: T): T => (locale === "fr" ? fr : en);
+  return { locale, L };
+}
 
 function StatusPage({
   code,
@@ -37,6 +50,7 @@ function StatusPage({
   image?: string;
   actions: ReactNode;
 }) {
+  const { locale } = useStatusLocale();
   return (
     <main className="twino grid min-h-screen place-items-center bg-white px-4 py-10 text-ink">
       <div
@@ -44,7 +58,10 @@ function StatusPage({
         style={{ background: tone }}
       >
         <div className="relative z-10 flex flex-col justify-center p-7 sm:p-12">
-          <a href="/" className="font-heading text-[22px] font-bold tracking-[-0.03em] text-ink">
+          <a
+            href={sitePath(locale, "/")}
+            className="font-heading text-[22px] font-bold tracking-[-0.03em] text-ink"
+          >
             twino
           </a>
           <p className="mt-10 font-display text-[5.5rem] leading-none tracking-[-0.05em] text-ink/90 sm:text-[7.5rem]">
@@ -100,21 +117,25 @@ function Knob() {
 }
 
 function NotFoundComponent() {
+  const { locale, L } = useStatusLocale();
   return (
     <StatusPage
       code="404"
       tone="#FFF0EB"
-      title="This page took another route."
-      body="The link may be old, or the page was moved. Your clients, posts and review links are safe."
+      title={L("This page took another route.", "Cette page a pris un autre chemin.")}
+      body={L(
+        "The link may be old, or the page was moved. Your clients, posts and review links are safe.",
+        "Le lien est peut-être ancien, ou la page a été déplacée. Vos clients, publications et liens de validation sont en sécurité.",
+      )}
       image={art("lost")}
       actions={
         <>
-          <Link to="/" className={CTA} style={CTA_STYLE}>
-            <span>Back to Twino</span>
+          <Link to={sitePath(locale, "/") as "/"} className={CTA} style={CTA_STYLE}>
+            <span>{L("Back to Twino", "Retour à Twino")}</span>
             <Knob />
           </Link>
           <a href="/admin" className={GHOST}>
-            Open my studio
+            {L("Open my studio", "Ouvrir mon studio")}
           </a>
         </>
       }
@@ -125,6 +146,7 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
   console.error(error);
   const router = useRouter();
+  const { locale, L } = useStatusLocale();
   useEffect(() => {
     reportLovableError(error instanceof Error ? error : new Error(String(error)), {
       boundary: "tanstack_root_error_component",
@@ -133,10 +155,13 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
 
   return (
     <StatusPage
-      code="Oops"
+      code={L("Oops", "Oups")}
       tone="#FFF0C4"
-      title="This page didn't load."
-      body="Something went wrong on our side. Try again in a moment, or head back home."
+      title={L("This page didn't load.", "Cette page ne s’est pas chargée.")}
+      body={L(
+        "Something went wrong on our side. Try again in a moment, or head back home.",
+        "Un problème est survenu de notre côté. Réessayez dans un instant ou revenez à l’accueil.",
+      )}
       image={art("broken")}
       actions={
         <>
@@ -149,11 +174,11 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
             className={CTA}
             style={CTA_STYLE}
           >
-            <span>Try again</span>
+            <span>{L("Try again", "Réessayer")}</span>
             <Knob />
           </button>
-          <a href="/" className={GHOST}>
-            Go home
+          <a href={sitePath(locale, "/")} className={GHOST}>
+            {L("Go home", "Retour à l’accueil")}
           </a>
         </>
       }
@@ -162,40 +187,42 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
-    meta: [
-      { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Twino - Social media approval studio" },
-      {
-        name: "description",
-        content:
-          "Present social campaigns exactly as they will appear and get them approved from one link.",
-      },
-      { property: "og:title", content: "Twino - Social media approval studio" },
-      {
-        property: "og:description",
-        content:
-          "Present social campaigns exactly as they will appear and get them approved from one link.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-    links: [
-      {
-        rel: "stylesheet",
-        href: appCss,
-      },
-      { rel: "icon", type: "image/svg+xml", href: faviconUrl },
-      { rel: "apple-touch-icon", href: touchIconUrl },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Bebas+Neue&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=Inter:wght@300;400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap",
-      },
-    ],
-  }),
+  beforeLoad: ({ location }) => ({ locale: localeFor(location.pathname) }),
+  head: ({ match }) => {
+    const fr = match.context.locale === "fr";
+    const title = fr
+      ? "Twino - Le studio de validation pour les réseaux sociaux"
+      : "Twino - Social media approval studio";
+    const desc = fr
+      ? "Montrez vos campagnes telles qu’elles seront publiées et faites-les valider depuis un seul lien."
+      : "Present social campaigns exactly as they will appear and get them approved from one link.";
+    return {
+      meta: [
+        { charSet: "utf-8" },
+        { name: "viewport", content: "width=device-width, initial-scale=1" },
+        { title },
+        { name: "description", content: desc },
+        { property: "og:title", content: title },
+        { property: "og:description", content: desc },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary" },
+      ],
+      links: [
+        {
+          rel: "stylesheet",
+          href: appCss,
+        },
+        { rel: "icon", type: "image/svg+xml", href: faviconUrl },
+        { rel: "apple-touch-icon", href: touchIconUrl },
+        { rel: "preconnect", href: "https://fonts.googleapis.com" },
+        { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+        {
+          rel: "stylesheet",
+          href: "https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Bebas+Neue&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=Inter:wght@300;400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap",
+        },
+      ],
+    };
+  },
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
@@ -208,8 +235,9 @@ const GTM_SNIPPET = `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':n
 window.gtag=window.gtag||function(){window.dataLayer.push(arguments);};`;
 
 function RootShell({ children }: { children: ReactNode }) {
+  const { locale } = Route.useRouteContext();
   return (
-    <html lang="en">
+    <html lang={locale}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: GTM_SNIPPET }} />
         <HeadContent />
@@ -232,13 +260,15 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
-  const { queryClient } = Route.useRouteContext();
+  const { queryClient, locale } = Route.useRouteContext();
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
-      <Toaster />
+      <LocaleProvider locale={locale}>
+        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+        <Outlet />
+        <Toaster />
+      </LocaleProvider>
     </QueryClientProvider>
   );
 }

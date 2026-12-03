@@ -11,14 +11,21 @@ import { cn } from "@/lib/utils";
 import type { CommentsApi } from "@/components/comments/Pins";
 import { PlatformIcon } from "@/components/social/PlatformBadge";
 import { artUrl } from "@/components/twino/art";
-import { postedAgo } from "@/lib/posted";
+import { errorText, timeAgo } from "@/components/comments/Pins";
+import { postTypeLabel } from "@/components/Media";
+import { saveLocale, useL, useLocale, type Locale } from "@/lib/i18n";
 
 type Filter = "all" | "pending" | "approved" | "rejected" | "posted";
 type Group = "posts" | "reels" | "stories";
-const GROUPS: { id: Group; label: string }[] = [
-  { id: "posts", label: "Posts" },
-  { id: "reels", label: "Reels" },
-  { id: "stories", label: "Stories" },
+const GROUPS: { id: Group; label: string; fr: string; empty: string }[] = [
+  {
+    id: "posts",
+    label: "Posts",
+    fr: "Publications",
+    empty: "Aucune publication ici pour l’instant.",
+  },
+  { id: "reels", label: "Reels", fr: "Reels", empty: "Aucun reel ici pour l’instant." },
+  { id: "stories", label: "Stories", fr: "Stories", empty: "Aucune story ici pour l’instant." },
 ];
 const inGroup = (p: Post, g: Group) =>
   g === "posts"
@@ -27,15 +34,52 @@ const inGroup = (p: Post, g: Group) =>
       ? p.post_type === "reel"
       : p.post_type === "story";
 
-const FILTERS: { id: Filter; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "pending", label: "Pending" },
-  { id: "approved", label: "Approved" },
-  { id: "rejected", label: "Changes" },
-  { id: "posted", label: "Posted" },
+const FILTERS: { id: Filter; label: string; fr: string }[] = [
+  { id: "all", label: "All", fr: "Tout" },
+  { id: "pending", label: "Pending", fr: "En attente" },
+  { id: "approved", label: "Approved", fr: "Validé" },
+  { id: "rejected", label: "Changes", fr: "Modifications" },
+  { id: "posted", label: "Posted", fr: "Publié" },
 ];
 
-const QUICK_CHIPS = ["Adjust crop", "Update copy", "Ready to publish", "Loved it"];
+const QUICK_CHIPS: { en: string; fr: string }[] = [
+  { en: "Adjust crop", fr: "Ajuster le cadrage" },
+  { en: "Update copy", fr: "Revoir le texte" },
+  { en: "Ready to publish", fr: "Prêt à publier" },
+  { en: "Loved it", fr: "J’adore" },
+];
+
+/**
+ * EN/FR switch for the client room (no account, no settings). Shows both
+ * languages, the current one in ink; a tap saves the other and reloads.
+ */
+export function LangSwitch({ className }: { className?: string }) {
+  const locale = useLocale();
+  const other: Locale = locale === "fr" ? "en" : "fr";
+  return (
+    <button
+      type="button"
+      lang={other}
+      onClick={() => saveLocale(other, { reload: true })}
+      aria-label={other === "fr" ? "Afficher en français" : "View in English"}
+      title={other === "fr" ? "Afficher en français" : "View in English"}
+      className={cn(
+        "inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-full border border-[#E4E2DD] bg-white px-3 text-[12px] font-semibold text-slate transition-colors hover:text-ink",
+        className,
+      )}
+    >
+      <span lang="en" className={cn(locale === "en" && "text-ink")}>
+        EN
+      </span>
+      <span aria-hidden className="text-mist">
+        /
+      </span>
+      <span lang="fr" className={cn(locale === "fr" && "text-ink")}>
+        FR
+      </span>
+    </button>
+  );
+}
 
 import type { RoomInfo } from "@/lib/client.functions";
 interface Props {
@@ -72,6 +116,8 @@ export function ApprovalRoom({
   embedded = false,
   platformHint = null,
 }: Props) {
+  const L = useL();
+  const locale = useLocale();
   const [platform, setPlatform] = useState<Platform>(platformHint?.platform ?? "instagram");
   const [filter, setFilter] = useState<Filter>("all");
   const [group, setGroup] = useState<Group>("posts");
@@ -186,7 +232,7 @@ export function ApprovalRoom({
       /* storage unavailable - badge returns next visit */
     }
     setBellOpen(false);
-    toast.success("All activity marked as read");
+    toast.success(L("All activity marked as read", "Toute l’activité est marquée comme lue"));
   }
 
   function step(dir: -1 | 1) {
@@ -212,20 +258,31 @@ export function ApprovalRoom({
   async function decide(status: "approved" | "rejected") {
     if (!selected) return;
     if (status === "rejected" && !note.trim()) {
-      toast.error("Add a note to request changes");
+      toast.error(
+        L("Add a note to request changes", "Ajoutez une note pour demander des modifications"),
+      );
       return;
     }
     setBusy(true);
-    const tid = toast.loading(status === "approved" ? "Approving…" : "Sending changes…");
+    const tid = toast.loading(
+      status === "approved"
+        ? L("Approving…", "Validation…")
+        : L("Sending changes…", "Envoi de vos retours…"),
+    );
     try {
       await onDecide(selected, status, note);
-      toast.success(status === "approved" ? "Approved" : "Changes requested", {
-        id: tid,
-        duration: 3500,
-      });
+      toast.success(
+        status === "approved"
+          ? L("Approved", "Validé")
+          : L("Changes requested", "Modifications demandées"),
+        {
+          id: tid,
+          duration: 3500,
+        },
+      );
       setDetailOpen(false);
     } catch (err) {
-      toast.error((err as Error).message, { id: tid });
+      toast.error(errorText((err as Error).message, locale), { id: tid });
     } finally {
       setBusy(false);
     }
@@ -242,7 +299,7 @@ export function ApprovalRoom({
     <div className="flex h-full w-full flex-col items-center justify-center gap-3">
       <div
         role="group"
-        aria-label="Platform"
+        aria-label={L("Platform", "Plateforme")}
         className="flex max-w-full gap-1.5 overflow-x-auto rounded-full bg-white/85 p-1 shadow-[0_8px_24px_-14px_rgba(34,34,34,0.4)] backdrop-blur-sm [scrollbar-width:none]"
       >
         {PLATFORMS.map((p) => {
@@ -253,7 +310,10 @@ export function ApprovalRoom({
               key={p.id}
               type="button"
               aria-pressed={active}
-              aria-label={`${p.label}, ${n} posts`}
+              aria-label={L(
+                `${p.label}, ${n} posts`,
+                n > 1 ? `${p.label}, ${n} publications` : `${p.label}, ${n} publication`,
+              )}
               title={p.label}
               onClick={() => {
                 setPlatform(p.id);
@@ -299,7 +359,7 @@ export function ApprovalRoom({
         />
       </div>
       <p className="rounded-full bg-white/80 px-3 py-1 text-[12px] font-medium text-ink-2 backdrop-blur-sm">
-        Tap any post to review it
+        {L("Tap any post to review it", "Touchez une publication pour la relire")}
       </p>
     </div>
   );
@@ -333,8 +393,13 @@ export function ApprovalRoom({
             <div className="min-w-0 leading-tight">
               <p className="truncate text-[15px] font-semibold text-ink">{company.name}</p>
               <p className="truncate text-[12px] text-slate">
-                Approval room
-                {room?.agency && <> · by {room.agency.name}</>}
+                {L("Approval room", "Espace de validation")}
+                {room?.agency && (
+                  <>
+                    {" "}
+                    · {L("by", "par")} {room.agency.name}
+                  </>
+                )}
                 {room?.badge && (
                   <>
                     {" · "}
@@ -344,7 +409,7 @@ export function ApprovalRoom({
                       rel="noopener"
                       className="font-medium text-ink-2 underline decoration-mist underline-offset-2 hover:text-ink"
                     >
-                      Reviewed with Twino
+                      {L("Reviewed with Twino", "Validé avec Twino")}
                     </a>
                   </>
                 )}
@@ -357,10 +422,18 @@ export function ApprovalRoom({
             <div className="w-full max-w-[420px]">
               <div className="flex items-baseline justify-between text-[12px]">
                 <span className="font-semibold text-ink">
-                  {reviewed} of {posts.length} reviewed
+                  {L(
+                    `${reviewed} of ${posts.length} reviewed`,
+                    `${reviewed} sur ${posts.length} ${reviewed > 1 ? "relues" : "relue"}`,
+                  )}
                 </span>
                 <span className="text-slate">
-                  {counts.pending > 0 ? `${counts.pending} waiting for you` : "All caught up"}
+                  {counts.pending > 0
+                    ? L(
+                        `${counts.pending} waiting for you`,
+                        `${counts.pending} en attente de votre avis`,
+                      )
+                    : L("All caught up", "Tout est à jour")}
                 </span>
               </div>
               <div className="mt-1.5 flex h-2 overflow-hidden rounded-full bg-canvas">
@@ -374,7 +447,7 @@ export function ApprovalRoom({
                   n > 0 ? (
                     <span
                       key={k}
-                      title={`${n} ${ROOM_STATUS[k].label.toLowerCase()}`}
+                      title={`${n} ${L(ROOM_STATUS[k].label, ROOM_STATUS[k].fr).toLowerCase()}`}
                       className={cn("h-full transition-[width] duration-700", ROOM_STATUS[k].bar)}
                       style={{ width: `${(n / total) * 100}%` }}
                     />
@@ -391,13 +464,14 @@ export function ApprovalRoom({
                 <strong className="font-semibold text-ink">
                   {formatCount(snapshot.followers)}
                 </strong>{" "}
-                followers
+                {L("followers", "abonnés")}
               </span>
             )}
+            {!embedded && <LangSwitch />}
             <div className="relative" ref={bellRef}>
               <button
                 type="button"
-                aria-label="Activity"
+                aria-label={L("Activity", "Activité")}
                 aria-expanded={bellOpen}
                 onClick={() => setBellOpen((v) => !v)}
                 className="relative grid h-10 w-10 place-items-center rounded-full border border-[#E4E2DD] bg-white text-ink-2 transition-colors hover:text-ink"
@@ -412,20 +486,22 @@ export function ApprovalRoom({
               {bellOpen && (
                 <div className="tw-menu absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-24px)] overflow-hidden rounded-[20px] border border-[#E4E2DC] bg-white shadow-[0_24px_48px_-20px_rgba(34,34,34,0.35)]">
                   <div className="flex items-center justify-between gap-2 border-b border-[#F0EFEB] px-4 py-3">
-                    <span className="text-[14px] font-semibold text-ink">What went live</span>
+                    <span className="text-[14px] font-semibold text-ink">
+                      {L("What went live", "Ce qui a été publié")}
+                    </span>
                     <button
                       type="button"
                       onClick={markAllRead}
                       disabled={unseenPosted.length === 0}
                       className="text-[12px] font-semibold text-coral-text hover:underline disabled:opacity-40"
                     >
-                      Mark all read
+                      {L("Mark all read", "Tout marquer comme lu")}
                     </button>
                   </div>
                   <div className="max-h-72 overflow-y-auto overscroll-contain p-1.5">
                     {postedItems.length === 0 ? (
                       <p className="px-4 py-8 text-center text-[13px] text-slate">
-                        Nothing published yet.
+                        {L("Nothing published yet.", "Rien n’a encore été publié.")}
                       </p>
                     ) : (
                       postedItems.map((p) => (
@@ -444,10 +520,12 @@ export function ApprovalRoom({
                           </span>
                           <span className="min-w-0 leading-tight">
                             <span className="block truncate text-[13px] font-medium text-ink">
-                              {p.caption ? p.caption.slice(0, 48) : `A ${p.post_type} went live`}
+                              {p.caption
+                                ? p.caption.slice(0, 48)
+                                : L(`A ${p.post_type} went live`, "Nouvelle publication en ligne")}
                             </span>
                             <span className="mt-0.5 block text-[11px] text-slate">
-                              {p.posted_at ? postedAgo(p.posted_at) : ""} ·{" "}
+                              {p.posted_at ? timeAgo(p.posted_at, locale) : ""} ·{" "}
                               {PLATFORMS.find((x) => x.id === p.platform)?.label}
                             </span>
                           </span>
@@ -464,7 +542,7 @@ export function ApprovalRoom({
               className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#F0EEEA] px-4 text-[13px] font-semibold text-ink transition-colors hover:bg-mist"
             >
               <LogOut className="h-4 w-4" />
-              <span className="hidden sm:inline">Sign out</span>
+              <span className="hidden sm:inline">{L("Sign out", "Se déconnecter")}</span>
             </button>
           </div>
         </div>
@@ -487,8 +565,8 @@ export function ApprovalRoom({
               )}
             >
               {id === "phone"
-                ? "Feed preview"
-                : `Review${platformPending ? ` · ${platformPending}` : ""}`}
+                ? L("Feed preview", "Aperçu du feed")
+                : `${L("Review", "Relire")}${platformPending ? ` · ${platformPending}` : ""}`}
             </button>
           ))}
         </div>
@@ -527,17 +605,22 @@ export function ApprovalRoom({
             <div>
               <h1 className="flex items-center gap-2.5 font-display text-[1.8rem] leading-tight tracking-[-0.03em] text-ink">
                 <PlatformIcon platform={platform} className="h-6 w-6" />
-                Review {platformLabel}
+                {L("Review", "Relire")} {platformLabel}
               </h1>
               <p className="mt-0.5 text-[14px] text-slate">
                 {platformPending > 0
-                  ? `${platformPending} post${platformPending > 1 ? "s" : ""} waiting for your yes`
-                  : "Nothing waiting here. Nice work."}
+                  ? L(
+                      `${platformPending} post${platformPending > 1 ? "s" : ""} waiting for your yes`,
+                      platformPending > 1
+                        ? `${platformPending} publications attendent votre accord`
+                        : "1 publication attend votre accord",
+                    )
+                  : L("Nothing waiting here. Nice work.", "Rien en attente ici. Merci !")}
               </p>
             </div>
             <div
               role="group"
-              aria-label="Show"
+              aria-label={L("Show", "Afficher")}
               className="flex max-w-full gap-1 overflow-x-auto rounded-full bg-[#EDEBE6] p-1 [scrollbar-width:none]"
             >
               {FILTERS.map((f) => {
@@ -562,7 +645,7 @@ export function ApprovalRoom({
                     {f.id !== "all" && (
                       <span className={cn("h-2 w-2 rounded-full", ROOM_STATUS[f.id]?.bar)} />
                     )}
-                    {f.id === "pending" ? "Waiting" : f.label}
+                    {f.id === "pending" ? L("Waiting", "En attente") : L(f.label, f.fr)}
                     <span
                       className={cn(
                         "rounded-full px-1.5 text-[11px] tabular-nums",
@@ -582,7 +665,10 @@ export function ApprovalRoom({
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-success-ink text-white">
                 <Check className="h-4 w-4" strokeWidth={3} />
               </span>
-              You&rsquo;ve reviewed every {platformLabel} post. Your studio has been notified.
+              {L(
+                `You’ve reviewed every ${platformLabel} post. Your studio has been notified.`,
+                `Vous avez relu toutes les publications ${platformLabel}. Votre agence a été prévenue.`,
+              )}
             </div>
           )}
 
@@ -594,7 +680,7 @@ export function ApprovalRoom({
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <div
                 role="group"
-                aria-label="Format"
+                aria-label={L("Format", "Format")}
                 className="inline-flex gap-1 rounded-full bg-[#EDEBE6] p-1"
               >
                 {GROUPS.map((g) => {
@@ -613,7 +699,7 @@ export function ApprovalRoom({
                           : "text-ink-2 hover:text-ink",
                       )}
                     >
-                      {g.label}
+                      {L(g.label, g.fr)}
                       <span
                         className={cn(
                           "rounded-full px-1.5 text-[12px] tabular-nums",
@@ -626,10 +712,17 @@ export function ApprovalRoom({
                   );
                 })}
               </div>
-              <p className="text-[13px] text-slate">Tap a post to review it</p>
+              <p className="text-[13px] text-slate">
+                {L("Tap a post to review it", "Touchez une publication pour la relire")}
+              </p>
             </div>
             {filtered.length === 0 ? (
-              <p className="py-12 text-center text-[14px] text-slate">No {group} here yet.</p>
+              <p className="py-12 text-center text-[14px] text-slate">
+                {L(
+                  `No ${group} here yet.`,
+                  GROUPS.find((g) => g.id === group)?.empty ?? "Rien ici pour l’instant.",
+                )}
+              </p>
             ) : (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
                 {filtered.map((p, i) => {
@@ -642,7 +735,7 @@ export function ApprovalRoom({
                         setSelectedId(p.id);
                         setDetailOpen(true);
                       }}
-                      aria-label={`Post ${i + 1}, ${ps.label}`}
+                      aria-label={L(`Post ${i + 1}, ${ps.label}`, `Publication ${i + 1}, ${ps.fr}`)}
                       className={cn(
                         "group relative aspect-square overflow-hidden rounded-[18px] ring-2 ring-offset-2 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_34px_-18px_rgba(34,34,34,0.55)]",
                         ps.ring,
@@ -653,7 +746,7 @@ export function ApprovalRoom({
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                       />
                       <span className="absolute left-2.5 top-2.5 rounded-full bg-white/95 px-2.5 py-0.5 text-[12px] font-semibold capitalize text-ink">
-                        {p.post_type}
+                        {postTypeLabel(p.post_type, locale)}
                       </span>
                       <span
                         className={cn(
@@ -661,11 +754,11 @@ export function ApprovalRoom({
                           ps.chip,
                         )}
                       >
-                        {ps.label}
+                        {L(ps.label, ps.fr)}
                       </span>
                       {p.status === "pending" && (
                         <span className="absolute inset-x-2.5 bottom-2.5 hidden h-9 items-center justify-center rounded-full bg-ink text-[13px] font-semibold text-white group-hover:flex">
-                          Review
+                          {L("Review", "Relire")}
                         </span>
                       )}
                     </button>
@@ -709,7 +802,7 @@ export function ApprovalRoom({
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-[13px]">
                   <span className="font-semibold text-ink">
-                    Post {Math.max(1, selectedIndex + 1)}
+                    {L("Post", "Publication")} {Math.max(1, selectedIndex + 1)}
                   </span>
                   <span
                     className={cn(
@@ -718,14 +811,14 @@ export function ApprovalRoom({
                     )}
                   >
                     <span className={cn("h-1.5 w-1.5 rounded-full", st.bar)} />
-                    {st.label}
+                    {L(st.label, st.fr)}
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setDetailOpen(false)}
                   className="grid h-9 w-9 place-items-center rounded-full bg-canvas text-ink-2"
-                  aria-label="Close"
+                  aria-label={L("Close", "Fermer")}
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -744,17 +837,19 @@ export function ApprovalRoom({
               <div>
                 <p className="flex items-center gap-1.5 text-[12px] capitalize text-slate">
                   <PlatformIcon platform={selected.platform} className="h-3.5 w-3.5" />
-                  {selected.post_type}
+                  {postTypeLabel(selected.post_type, locale)}
                 </p>
                 <p className="mt-1 max-h-28 overflow-y-auto whitespace-pre-line text-[14px] leading-relaxed text-ink">
-                  {selected.caption || <span className="text-slate">No caption</span>}
+                  {selected.caption || (
+                    <span className="text-slate">{L("No caption", "Sans légende")}</span>
+                  )}
                 </p>
               </div>
 
               {selected.status !== "posted" && (
                 <>
                   <div className="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none]">
-                    {QUICK_CHIPS.map((c) => (
+                    {QUICK_CHIPS.map(({ en, fr }) => L(en, fr)).map((c) => (
                       <button
                         key={c}
                         type="button"
@@ -769,8 +864,11 @@ export function ApprovalRoom({
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
                     rows={3}
-                    aria-label="Note for your studio"
-                    placeholder="Optional for approval, needed to ask for changes"
+                    aria-label={L("Note for your studio", "Note pour votre agence")}
+                    placeholder={L(
+                      "Optional for approval, needed to ask for changes",
+                      "Facultatif pour valider, obligatoire pour demander des modifications",
+                    )}
                     className="w-full resize-none rounded-[16px] border border-mist bg-[#FAFAF8] px-3.5 py-3 text-[15px] text-ink outline-none placeholder:text-slate focus:border-ink focus:bg-white"
                   />
                 </>
@@ -785,7 +883,7 @@ export function ApprovalRoom({
                   onClick={() => decide("rejected")}
                   className="inline-flex h-12 flex-1 items-center justify-center gap-1.5 rounded-full bg-[#F0EEEA] text-[14px] font-semibold text-ink disabled:opacity-50"
                 >
-                  <Send className="h-4 w-4" /> Changes
+                  <Send className="h-4 w-4" /> {L("Changes", "Modifications")}
                 </button>
                 <button
                   type="button"
@@ -793,7 +891,7 @@ export function ApprovalRoom({
                   onClick={() => decide("approved")}
                   className="inline-flex h-12 flex-[1.4] items-center justify-center gap-1.5 rounded-full bg-success-ink text-[15px] font-semibold text-white disabled:opacity-50"
                 >
-                  <Check className="h-4 w-4" strokeWidth={3} /> Approve
+                  <Check className="h-4 w-4" strokeWidth={3} /> {L("Approve", "Valider")}
                 </button>
               </div>
             ) : (
@@ -805,11 +903,13 @@ export function ApprovalRoom({
                     rel="noopener noreferrer"
                     className="flex h-12 w-full items-center justify-center gap-1.5 rounded-full bg-[#2349A3] text-[14px] font-semibold text-white"
                   >
-                    <ExternalLink className="h-4 w-4" /> Open the live post
+                    <ExternalLink className="h-4 w-4" />{" "}
+                    {L("Open the live post", "Voir la publication en ligne")}
                   </a>
                 ) : (
                   <p className="text-center text-[13px] text-slate">
-                    This post is live on {selected.platform}.
+                    {L("This post is live on", "Cette publication est en ligne sur")}{" "}
+                    {selected.platform}.
                   </p>
                 )}
               </div>
@@ -821,27 +921,34 @@ export function ApprovalRoom({
   );
 }
 
-const ROOM_STATUS: Record<string, { label: string; chip: string; bar: string; ring: string }> = {
+const ROOM_STATUS: Record<
+  string,
+  { label: string; fr: string; chip: string; bar: string; ring: string }
+> = {
   pending: {
     label: "Waiting",
+    fr: "En attente",
     chip: "bg-pending-soft text-pending-ink",
     bar: "bg-pending",
     ring: "ring-pending/60",
   },
   approved: {
     label: "Approved",
+    fr: "Validé",
     chip: "bg-success-soft text-success-ink",
     bar: "bg-success",
     ring: "ring-success/70",
   },
   rejected: {
     label: "Changes",
+    fr: "Modifications",
     chip: "bg-danger-soft text-danger-ink",
     bar: "bg-[#D9435F]",
     ring: "ring-[#D9435F]/60",
   },
   posted: {
     label: "Posted",
+    fr: "Publié",
     chip: "bg-[#EAF0FC] text-[#2349A3]",
     bar: "bg-[#3567D6]",
     ring: "ring-[#3567D6]/60",

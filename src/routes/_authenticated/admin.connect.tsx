@@ -27,6 +27,7 @@ import {
   PublishCapabilityBadge,
 } from "@/components/social/PlatformBadge";
 import { DestinationPicker } from "@/components/social/DestinationPicker";
+import { useL } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_authenticated/admin/connect")({
   validateSearch: (
@@ -74,6 +75,7 @@ type Account = {
 };
 
 function ConnectPage() {
+  const L = useL();
   const search = Route.useSearch();
   const navigate = useNavigate();
   const availability = useServerFn(platformAvailability);
@@ -124,7 +126,10 @@ function ConnectPage() {
         setAccounts((res.accounts as unknown as Account[]) ?? []);
         setAccountsError(null);
       } catch (err) {
-        setAccountsError((err as Error).message || "Couldn't load accounts.");
+        setAccountsError(
+          (err as Error).message ||
+            L("Couldn't load accounts.", "Impossible de charger les comptes."),
+        );
       } finally {
         setAccountsLoading(false);
       }
@@ -147,7 +152,13 @@ function ConnectPage() {
           setPlatforms((aRes.value.platforms as Availability[]) ?? []);
           setConfigured(aRes.value.configured);
         } else {
-          toast.error((aRes.reason as Error)?.message || "Couldn't check the connection settings.");
+          toast.error(
+            (aRes.reason as Error)?.message ||
+              L(
+                "Couldn't check the connection settings.",
+                "Impossible de vérifier les réglages de connexion.",
+              ),
+          );
         }
       } finally {
         setLoading(false);
@@ -212,7 +223,10 @@ function ConnectPage() {
     if (search.connected !== "1") {
       setReturnNotice({
         kind: "info",
-        text: "Authorization was cancelled or didn't finish — nothing was connected. Try again.",
+        text: L(
+          "Authorization was cancelled or didn't finish — nothing was connected. Try again.",
+          "L’autorisation a été annulée ou n’a pas abouti. Aucun compte n’a été connecté. Réessayez.",
+        ),
       });
       void navigate({ to: "/admin/connect", search: {}, replace: true });
       return;
@@ -220,7 +234,10 @@ function ConnectPage() {
     if (!cid) {
       setReturnNotice({
         kind: "error",
-        text: "We couldn't tell which client that connection was for. Pick the client and press Sync accounts to finish.",
+        text: L(
+          "We couldn't tell which client that connection was for. Pick the client and press Sync accounts to finish.",
+          "Impossible de savoir à quel client correspond cette connexion. Choisissez le client, puis cliquez sur Synchroniser les comptes pour terminer.",
+        ),
       });
       void navigate({ to: "/admin/connect", search: {}, replace: true });
       return;
@@ -228,7 +245,7 @@ function ConnectPage() {
     setCompanyId(cid);
 
     void (async () => {
-      const tid = toast.loading("Confirming the connection...");
+      const tid = toast.loading(L("Confirming the connection...", "Confirmation de la connexion…"));
       try {
         // Ownership: anything that appears here came from list(cid), which is
         // scoped to this client's provider user id — so its presence in this
@@ -251,21 +268,39 @@ function ConnectPage() {
         if (gained.length === 0) {
           toast.info(
             res.upserted > 0
-              ? "Connection finished — existing accounts were refreshed. Nothing new was added."
-              : "No new account was activated. If you expected one, press Sync accounts.",
+              ? L(
+                  "Connection finished — existing accounts were refreshed. Nothing new was added.",
+                  "Connexion terminée. Les comptes existants ont été actualisés, aucun nouveau compte ajouté.",
+                )
+              : L(
+                  "No new account was activated. If you expected one, press Sync accounts.",
+                  "Aucun nouveau compte activé. Si vous en attendiez un, cliquez sur Synchroniser les comptes.",
+                ),
             { id: tid },
           );
         } else if (gained.length === 1) {
           const g = gained[0];
           const label = PLATFORMS.find((p) => p.id === g.platform)?.label ?? g.platform;
           const who = g.username ? ` — @${g.username}` : ` — ${g.display_name}`;
-          if (g.status === "connected") toast.success(`${label} connected${who}`, { id: tid });
+          if (g.status === "connected")
+            toast.success(L(`${label} connected${who}`, `${label} connecté${who}`), { id: tid });
           else
-            toast.info(`${label} connected${who}, but it needs attention before it can publish.`, {
-              id: tid,
-            });
+            toast.info(
+              L(
+                `${label} connected${who}, but it needs attention before it can publish.`,
+                `${label} connecté${who}, mais une action est requise avant de pouvoir publier.`,
+              ),
+              {
+                id: tid,
+              },
+            );
         } else {
-          toast.success(`Connected ${gained.length} accounts`, { id: tid });
+          toast.success(
+            L(`Connected ${gained.length} accounts`, `${gained.length} comptes connectés`),
+            {
+              id: tid,
+            },
+          );
         }
       } catch (err) {
         toast.error((err as Error).message, { id: tid });
@@ -284,7 +319,8 @@ function ConnectPage() {
   }
 
   async function connect(platform: Platform) {
-    if (!companyId) return toast.error("Select a client first.");
+    if (!companyId)
+      return toast.error(L("Select a client first.", "Choisissez d’abord un client."));
     cancelledRef.current = false;
     redirectUrlRef.current = null;
     lastFocusRef.current = (document.activeElement as HTMLElement | null) ?? null;
@@ -310,7 +346,11 @@ function ConnectPage() {
     setBusyPlatform(platform);
     try {
       const res = await sync({ data: { companyId, platform } });
-      toast.success(`Synced ${res.upserted} account(s)`);
+      toast.success(
+        res.upserted === 1
+          ? L("Synced 1 account", "1 compte synchronisé")
+          : L(`Synced ${res.upserted} accounts`, `${res.upserted} comptes synchronisés`),
+      );
       await refreshAccounts(companyId);
     } catch (err) {
       toastError(err);
@@ -323,7 +363,7 @@ function ConnectPage() {
     setBusyAccount(accountId);
     try {
       await refresh({ data: { accountId } });
-      toast.success("Account refreshed");
+      toast.success(L("Account refreshed", "Compte actualisé"));
       await refreshAccounts(companyId);
     } catch (err) {
       toastError(err);
@@ -335,14 +375,17 @@ function ConnectPage() {
   async function disconnectAccount(a: Account) {
     if (
       !window.confirm(
-        `Disconnect ${a.display_name} for ${selectedCompany?.name ?? "this client"}? Scheduled and approved posts to it will fail until you reconnect.`,
+        L(
+          `Disconnect ${a.display_name} for ${selectedCompany?.name ?? "this client"}? Scheduled and approved posts to it will fail until you reconnect.`,
+          `Déconnecter ${a.display_name} pour ${selectedCompany?.name ?? "ce client"} ? Les publications programmées et validées vers ce compte échoueront jusqu’à la reconnexion.`,
+        ),
       )
     )
       return;
     setBusyAccount(a.id);
     try {
       await disconnect({ data: { accountId: a.id } });
-      toast.success("Account disconnected");
+      toast.success(L("Account disconnected", "Compte déconnecté"));
       await refreshAccounts(companyId);
     } catch (err) {
       toastError(err);
@@ -377,11 +420,13 @@ function ConnectPage() {
       <div className="studio-body mx-auto space-y-6 pt-7">
         <div>
           <h1 className="font-display text-[2rem] leading-tight tracking-[-0.03em] text-ink">
-            Connect social accounts
+            {L("Connect social accounts", "Connecter les comptes sociaux")}
           </h1>
           <p className="mt-1 max-w-2xl text-[14px] text-slate">
-            Link each client&rsquo;s platforms so Twino can publish for them. Authorization and
-            tokens stay on the server; nothing sensitive reaches the browser.
+            {L(
+              "Link each client’s platforms so Twino can publish for them. Authorization and tokens stay on the server; nothing sensitive reaches the browser.",
+              "Reliez les plateformes de chaque client pour que Twino publie en leur nom. Autorisations et jetons restent sur le serveur : rien de sensible n’arrive dans le navigateur.",
+            )}
           </p>
         </div>
 
@@ -389,8 +434,17 @@ function ConnectPage() {
           <div className="flex items-start gap-3 rounded-[20px] bg-pending-soft px-5 py-4 text-[14px] text-pending-ink">
             <Lock className="mt-0.5 h-4 w-4 shrink-0" />
             <span>
-              <strong>Connections aren&rsquo;t set up yet.</strong> Add the integration API key to
-              the server environment to connect accounts and publish.
+              {L(
+                <>
+                  <strong>Connections aren&rsquo;t set up yet.</strong> Add the integration API key
+                  to the server environment to connect accounts and publish.
+                </>,
+                <>
+                  <strong>Les connexions ne sont pas encore configurées.</strong> Ajoutez la clé API
+                  de l’intégration dans l’environnement du serveur pour connecter des comptes et
+                  publier.
+                </>,
+              )}
             </span>
           </div>
         )}
@@ -407,7 +461,7 @@ function ConnectPage() {
             <button
               type="button"
               onClick={() => setReturnNotice(null)}
-              aria-label="Dismiss"
+              aria-label={L("Dismiss", "Fermer")}
               className="grid h-8 w-8 shrink-0 place-items-center rounded-full hover:bg-white/70"
             >
               <X className="h-4 w-4" />
@@ -418,15 +472,20 @@ function ConnectPage() {
         {!loading && companies.length === 0 ? (
           <EmptyState
             icon={Users}
-            title="No clients yet."
+            title={L("No clients yet.", "Aucun client pour l’instant.")}
             action={
               <Link to="/admin/clients" className={pillClass("ink", "md", "")}>
-                <span className="tw-pill-label relative whitespace-nowrap">Go to Clients</span>
+                <span className="tw-pill-label relative whitespace-nowrap">
+                  {L("Go to Clients", "Voir les clients")}
+                </span>
                 <PillKnob tone="ink" size="md" icon={Plus} />
               </Link>
             }
           >
-            Create a client workspace before connecting social accounts.
+            {L(
+              "Create a client workspace before connecting social accounts.",
+              "Créez l’espace de travail d’un client avant de connecter des comptes sociaux.",
+            )}
           </EmptyState>
         ) : (
           <div>
@@ -434,15 +493,18 @@ function ConnectPage() {
               {/* Below xl the sidebar is a rail, so pick the client here */}
               <div className="mb-5 max-w-md xl:hidden">
                 <Dropdown
-                  label="Client"
+                  label={L("Client", "Client")}
                   variant="field"
                   value={companyId}
                   onChange={setCompanyId}
-                  placeholder="Select a client"
+                  placeholder={L("Select a client", "Choisir un client")}
                   options={companies.map((c) => ({
                     value: c.id,
                     label: c.name,
-                    hint: `${connectedBy.get(c.id) ?? 0} of ${PLATFORMS.length} connected`,
+                    hint: L(
+                      `${connectedBy.get(c.id) ?? 0} of ${PLATFORMS.length} connected`,
+                      `${connectedBy.get(c.id) ?? 0} sur ${PLATFORMS.length} connectées`,
+                    ),
                     icon: <ClientDot name={c.name} pic={c.profile_pic_url} />,
                   }))}
                 />
@@ -466,8 +528,10 @@ function ConnectPage() {
                       {selectedCompany.name}
                     </p>
                     <p className="mt-1 text-[13px] text-slate">
-                      {connectedBy.get(selectedCompany.id) ?? 0} of {PLATFORMS.length} platforms
-                      connected · accounts are scoped to this client only
+                      {L(
+                        `${connectedBy.get(selectedCompany.id) ?? 0} of ${PLATFORMS.length} platforms connected · accounts are scoped to this client only`,
+                        `${connectedBy.get(selectedCompany.id) ?? 0} plateformes connectées sur ${PLATFORMS.length} · comptes réservés à ce client`,
+                      )}
                     </p>
                   </div>
                   <Link
@@ -475,7 +539,7 @@ function ConnectPage() {
                     params={{ slug: selectedCompany.slug }}
                     className="inline-flex h-10 w-full items-center justify-center rounded-full bg-[#F0EEEA] px-4 text-[14px] font-semibold text-ink transition-colors hover:bg-mist sm:w-auto"
                   >
-                    Open workspace
+                    {L("Open workspace", "Ouvrir l’espace")}
                   </Link>
                 </div>
               )}
@@ -506,8 +570,11 @@ function ConnectPage() {
                           </span>
                           <span className="block text-xs text-slate">
                             {platformAccounts.length > 0
-                              ? `${platformAccounts.length} connected`
-                              : "Not connected"}
+                              ? L(
+                                  `${platformAccounts.length} connected`,
+                                  `${platformAccounts.length} connecté${platformAccounts.length > 1 ? "s" : ""}`,
+                                )
+                              : L("Not connected", "Non connecté")}
                           </span>
                         </span>
                         <button
@@ -515,11 +582,13 @@ function ConnectPage() {
                           onClick={() => connect(p.id)}
                           disabled={disabled || connecting !== null}
                           aria-busy={connecting === p.id}
-                          aria-label={`Connect ${p.label}`}
+                          aria-label={L(`Connect ${p.label}`, `Connecter ${p.label}`)}
                           className={pillClass("ink", "sm", "ml-auto")}
                         >
                           <span className="tw-pill-label relative whitespace-nowrap">
-                            {platformAccounts.length > 0 ? "Connect another" : "Connect"}
+                            {platformAccounts.length > 0
+                              ? L("Connect another", "Ajouter un compte")
+                              : L("Connect", "Connecter")}
                           </span>
                           <PillKnob tone="ink" size="sm" icon={Plug} busy={connecting === p.id} />
                         </button>
@@ -527,29 +596,37 @@ function ConnectPage() {
 
                       <div className="flex flex-1 flex-col gap-3 px-5 py-4">
                         {loading || accountsLoading ? (
-                          <p className="text-xs text-muted-foreground">Loading...</p>
+                          <p className="text-xs text-muted-foreground">
+                            {L("Loading...", "Chargement…")}
+                          </p>
                         ) : disabled ? (
                           <p className="text-xs text-muted-foreground">
                             {!companyId
-                              ? "Select a client first."
+                              ? L("Select a client first.", "Choisissez d’abord un client.")
                               : notConfigured
-                                ? "Not available yet — an administrator needs to finish setup."
-                                : "Turned off for this client."}
+                                ? L(
+                                    "Not available yet — an administrator needs to finish setup.",
+                                    "Pas encore disponible : un administrateur doit terminer la configuration.",
+                                  )
+                                : L("Turned off for this client.", "Désactivé pour ce client.")}
                           </p>
                         ) : accountsError ? (
                           <p className="text-xs text-rose-600">
-                            Couldn't load accounts.{" "}
+                            {L("Couldn't load accounts.", "Impossible de charger les comptes.")}{" "}
                             <button
                               type="button"
                               className="underline hover:text-foreground"
                               onClick={() => refreshAccounts(companyId)}
                             >
-                              Retry
+                              {L("Retry", "Réessayer")}
                             </button>
                           </p>
                         ) : platformAccounts.length === 0 ? (
                           <p className="text-xs text-muted-foreground">
-                            No {p.label} account connected yet.
+                            {L(
+                              `No ${p.label} account connected yet.`,
+                              `Aucun compte ${p.label} connecté pour l’instant.`,
+                            )}
                           </p>
                         ) : (
                           platformAccounts.map((a) => (
@@ -573,11 +650,16 @@ function ConnectPage() {
                                   {a.display_name}
                                 </span>
                                 <span className="block truncate text-[11px] text-muted-foreground">
-                                  {a.username ? `@${a.username}` : "Connected account"}
+                                  {a.username
+                                    ? `@${a.username}`
+                                    : L("Connected account", "Compte connecté")}
                                   {destinationPickerRequired(a.platform)
                                     ? a.external_account_id
-                                      ? " · Destination selected"
-                                      : " · Needs a destination selected"
+                                      ? L(" · Destination selected", " · Destination choisie")
+                                      : L(
+                                          " · Needs a destination selected",
+                                          " · Destination à choisir",
+                                        )
                                     : ""}
                                 </span>
                               </span>
@@ -588,7 +670,10 @@ function ConnectPage() {
                                   type="button"
                                   onClick={() => refreshAccount(a.id)}
                                   disabled={busyAccount === a.id}
-                                  aria-label={`Refresh ${a.display_name}`}
+                                  aria-label={L(
+                                    `Refresh ${a.display_name}`,
+                                    `Actualiser ${a.display_name}`,
+                                  )}
                                   className="inline-flex items-center gap-1 rounded-sm border editorial-rule px-2.5 py-1.5 text-xs hover:bg-foreground/5 disabled:opacity-40"
                                 >
                                   {busyAccount === a.id ? (
@@ -596,27 +681,34 @@ function ConnectPage() {
                                   ) : (
                                     <RefreshCw className="h-3.5 w-3.5" />
                                   )}
-                                  Refresh
+                                  {L("Refresh", "Actualiser")}
                                 </button>
                                 {a.status === "disconnected" && (
                                   <button
                                     type="button"
                                     onClick={() => connect(a.platform)}
                                     disabled={busyAccount === a.id}
-                                    aria-label={`Reconnect ${a.display_name}`}
+                                    aria-label={L(
+                                      `Reconnect ${a.display_name}`,
+                                      `Reconnecter ${a.display_name}`,
+                                    )}
                                     className="inline-flex items-center gap-1 rounded-sm border editorial-rule px-2.5 py-1.5 text-xs hover:bg-foreground/5 disabled:opacity-40"
                                   >
-                                    <Plug className="h-3.5 w-3.5" /> Reconnect
+                                    <Plug className="h-3.5 w-3.5" /> {L("Reconnect", "Reconnecter")}
                                   </button>
                                 )}
                                 <button
                                   type="button"
                                   onClick={() => disconnectAccount(a)}
                                   disabled={busyAccount === a.id || a.status === "disconnected"}
-                                  aria-label={`Disconnect ${a.display_name}`}
+                                  aria-label={L(
+                                    `Disconnect ${a.display_name}`,
+                                    `Déconnecter ${a.display_name}`,
+                                  )}
                                   className="inline-flex items-center gap-1 rounded-sm border border-rose-300 px-2.5 py-1.5 text-xs text-rose-600 hover:bg-rose-50 disabled:opacity-40"
                                 >
-                                  <Unplug className="h-3.5 w-3.5" /> Disconnect
+                                  <Unplug className="h-3.5 w-3.5" />{" "}
+                                  {L("Disconnect", "Déconnecter")}
                                 </button>
                               </span>
                               {a.last_error && (
@@ -641,7 +733,10 @@ function ConnectPage() {
                           type="button"
                           onClick={() => syncPlatform(p.id)}
                           disabled={busyPlatform === p.id || !companyId || accountsLoading}
-                          aria-label={`Sync ${p.label} accounts`}
+                          aria-label={L(
+                            `Sync ${p.label} accounts`,
+                            `Synchroniser les comptes ${p.label}`,
+                          )}
                           className="inline-flex items-center gap-1.5 self-start rounded-sm border editorial-rule px-2.5 py-1.5 text-xs hover:bg-foreground/5 disabled:opacity-40"
                         >
                           {busyPlatform === p.id ? (
@@ -649,7 +744,7 @@ function ConnectPage() {
                           ) : (
                             <RefreshCw className="h-3.5 w-3.5" />
                           )}
-                          Sync accounts
+                          {L("Sync accounts", "Synchroniser les comptes")}
                         </button>
                       </div>
                     </section>
@@ -675,13 +770,13 @@ function ConnectPage() {
           <div className="tw-modal w-full rounded-t-[28px] bg-white p-6 shadow-[0_30px_80px_-20px_rgba(34,34,34,0.45)] sm:max-w-sm sm:rounded-[28px]">
             <div className="flex items-start justify-between">
               <span id={connectingTitleId} className="text-[13px] font-medium text-slate">
-                Connecting
+                {L("Connecting", "Connexion")}
               </span>
               <button
                 type="button"
                 ref={cancelRef}
                 onClick={cancelConnect}
-                aria-label="Cancel"
+                aria-label={L("Cancel", "Annuler")}
                 className="grid h-10 w-10 place-items-center rounded-full bg-canvas text-ink-2 transition-colors hover:bg-mist hover:text-ink"
               >
                 <X className="h-4 w-4" />
@@ -690,10 +785,14 @@ function ConnectPage() {
             <div aria-live="polite" aria-busy={!connectingStalled}>
               {connectingStalled ? (
                 <div className="mt-4">
-                  <p className="text-sm">Taking longer than expected.</p>
+                  <p className="text-sm">
+                    {L("Taking longer than expected.", "Cela prend plus de temps que prévu.")}
+                  </p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Your browser may be blocking the sign-in page. Open it again, or allow the
-                    navigation.
+                    {L(
+                      "Your browser may be blocking the sign-in page. Open it again, or allow the navigation.",
+                      "Votre navigateur bloque peut-être la page de connexion. Ouvrez-la à nouveau ou autorisez la redirection.",
+                    )}
                   </p>
                   <div className="mt-4 flex items-center gap-3">
                     <button
@@ -701,7 +800,9 @@ function ConnectPage() {
                       onClick={() => connect(connecting!)}
                       className={pillClass("ink", "sm", "")}
                     >
-                      <span className="tw-pill-label relative whitespace-nowrap">Try again</span>
+                      <span className="tw-pill-label relative whitespace-nowrap">
+                        {L("Try again", "Réessayer")}
+                      </span>
                       <PillKnob tone="ink" size="sm" icon={RotateCw} />
                     </button>
                     {redirectUrlRef.current && (
@@ -709,7 +810,7 @@ function ConnectPage() {
                         href={redirectUrlRef.current}
                         className="text-xs underline text-muted-foreground hover:text-foreground"
                       >
-                        Open sign-in page
+                        {L("Open sign-in page", "Ouvrir la page de connexion")}
                       </a>
                     )}
                   </div>
@@ -724,15 +825,21 @@ function ConnectPage() {
                       {PLATFORMS.find((p) => p.id === connecting)?.label}
                     </p>
                     <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                      Taking you to a secure sign-in to authorize, then straight back here.
+                      {L(
+                        "Taking you to a secure sign-in to authorize, then straight back here.",
+                        "Redirection vers une connexion sécurisée pour autoriser l’accès, puis retour direct ici.",
+                      )}
                     </p>
                   </div>
                 </div>
               )}
             </div>
             <p className="mt-5 flex items-center gap-1.5 rounded-[14px] bg-canvas px-3.5 py-2.5 text-[12px] text-ink-2">
-              <Lock className="h-3 w-3" /> Tokens are stored securely on the server, never in the
-              browser.
+              <Lock className="h-3 w-3" />{" "}
+              {L(
+                "Tokens are stored securely on the server, never in the browser.",
+                "Les jetons sont stockés en sécurité sur le serveur, jamais dans le navigateur.",
+              )}
             </p>
           </div>
         </div>

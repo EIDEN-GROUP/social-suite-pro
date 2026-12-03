@@ -18,6 +18,8 @@ import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
 import { Route as CSlugRouteImport } from './routes/c.$slug'
 import { Route as DemoStudioRouteImport } from './routes/demo.studio'
+import { Route as FrIndexRouteImport } from './routes/fr.index'
+import { Route as FrPricingRouteImport } from './routes/fr.pricing'
 import { Route as JoinTokenRouteImport } from './routes/join.$token'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
 import { Route as AuthenticatedAdminBillingRouteImport } from './routes/_authenticated/admin.billing'
@@ -81,6 +83,16 @@ const CSlugRoute = CSlugRouteImport.update({
 const DemoStudioRoute = DemoStudioRouteImport.update({
   id: '/demo/studio',
   path: '/demo/studio',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FrIndexRoute = FrIndexRouteImport.update({
+  id: '/fr/',
+  path: '/fr/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FrPricingRoute = FrPricingRouteImport.update({
+  id: '/fr/pricing',
+  path: '/fr/pricing',
   getParentRoute: () => rootRouteImport,
 } as any)
 const JoinTokenRoute = JoinTokenRouteImport.update({
@@ -206,7 +218,9 @@ export interface FileRoutesByFullPath {
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/c/$slug': typeof CSlugRoute
   '/demo/studio': typeof DemoStudioRoute
+  '/fr/pricing': typeof FrPricingRoute
   '/join/$token': typeof JoinTokenRoute
+  '/fr/': typeof FrIndexRoute
   '/admin/billing': typeof AuthenticatedAdminBillingRoute
   '/admin/calendar': typeof AuthenticatedAdminCalendarRoute
   '/admin/clients': typeof AuthenticatedAdminClientsRoute
@@ -235,7 +249,9 @@ export interface FileRoutesByTo {
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/c/$slug': typeof CSlugRoute
   '/demo/studio': typeof DemoStudioRoute
+  '/fr/pricing': typeof FrPricingRoute
   '/join/$token': typeof JoinTokenRoute
+  '/fr': typeof FrIndexRoute
   '/admin/billing': typeof AuthenticatedAdminBillingRoute
   '/admin/calendar': typeof AuthenticatedAdminCalendarRoute
   '/admin/clients': typeof AuthenticatedAdminClientsRoute
@@ -267,7 +283,9 @@ export interface FileRoutesById {
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
   '/c/$slug': typeof CSlugRoute
   '/demo/studio': typeof DemoStudioRoute
+  '/fr/pricing': typeof FrPricingRoute
   '/join/$token': typeof JoinTokenRoute
+  '/fr/': typeof FrIndexRoute
   '/_authenticated/admin/billing': typeof AuthenticatedAdminBillingRoute
   '/_authenticated/admin/calendar': typeof AuthenticatedAdminCalendarRoute
   '/_authenticated/admin/clients': typeof AuthenticatedAdminClientsRoute
@@ -299,7 +317,9 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/c/$slug'
     | '/demo/studio'
+    | '/fr/pricing'
     | '/join/$token'
+    | '/fr/'
     | '/admin/billing'
     | '/admin/calendar'
     | '/admin/clients'
@@ -328,7 +348,9 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/c/$slug'
     | '/demo/studio'
+    | '/fr/pricing'
     | '/join/$token'
+    | '/fr'
     | '/admin/billing'
     | '/admin/calendar'
     | '/admin/clients'
@@ -359,7 +381,9 @@ export interface FileRouteTypes {
     | '/_authenticated/onboarding'
     | '/c/$slug'
     | '/demo/studio'
+    | '/fr/pricing'
     | '/join/$token'
+    | '/fr/'
     | '/_authenticated/admin/billing'
     | '/_authenticated/admin/calendar'
     | '/_authenticated/admin/clients'
@@ -389,7 +413,9 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   CSlugRoute: typeof CSlugRoute
   DemoStudioRoute: typeof DemoStudioRoute
+  FrPricingRoute: typeof FrPricingRoute
   JoinTokenRoute: typeof JoinTokenRoute
+  FrIndexRoute: typeof FrIndexRoute
   ApiComposioWebhookRoute: typeof ApiComposioWebhookRoute
   ApiCronPublishRoute: typeof ApiCronPublishRoute
 }
@@ -457,6 +483,20 @@ declare module '@tanstack/react-router' {
       path: '/demo/studio'
       fullPath: '/demo/studio'
       preLoaderRoute: typeof DemoStudioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/fr/': {
+      id: '/fr/'
+      path: '/fr'
+      fullPath: '/fr/'
+      preLoaderRoute: typeof FrIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/fr/pricing': {
+      id: '/fr/pricing'
+      path: '/fr/pricing'
+      fullPath: '/fr/pricing'
+      preLoaderRoute: typeof FrPricingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/join/$token': {
@@ -667,7 +707,9 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   CSlugRoute: CSlugRoute,
   DemoStudioRoute: DemoStudioRoute,
+  FrPricingRoute: FrPricingRoute,
   JoinTokenRoute: JoinTokenRoute,
+  FrIndexRoute: FrIndexRoute,
   ApiComposioWebhookRoute: ApiComposioWebhookRoute,
   ApiCronPublishRoute: ApiCronPublishRoute,
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Undo2, X } from "lucide-react";
+import { useL } from "@/lib/i18n";
 
 export type ToastData = { id: number; text: string; undo?: () => void };
 
@@ -14,6 +15,7 @@ export function Toast({
   /** Sit inside the nearest positioned parent instead of the window. */
   inline?: boolean;
 }) {
+  const L = useL();
   const [hold, setHold] = useState(false);
   const left = useRef(5000);
   const [pct, setPct] = useState(100);
@@ -64,13 +66,13 @@ export function Toast({
             }}
             className="inline-flex h-10 items-center gap-1.5 rounded-[10px] px-3 text-sm font-semibold text-white hover:bg-white/10"
           >
-            <Undo2 className="h-4 w-4" aria-hidden /> Undo
+            <Undo2 className="h-4 w-4" aria-hidden /> {L("Undo", "Annuler")}
           </button>
         )}
         <button
           type="button"
           onClick={onClose}
-          aria-label="Dismiss"
+          aria-label={L("Dismiss", "Fermer")}
           className="grid h-10 w-10 place-items-center rounded-[10px] text-white/70 hover:bg-white/10 hover:text-white"
         >
           <X className="h-4 w-4" />

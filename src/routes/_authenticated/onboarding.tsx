@@ -14,6 +14,7 @@ import {
   refreshWorkspace,
 } from "@/lib/workspace";
 import { toast } from "sonner";
+import { sitePath, useL, useLocale } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_authenticated/onboarding")({
   head: () => ({ meta: [{ title: "Set up your workspace - Twino" }] }),
@@ -27,6 +28,8 @@ export const Route = createFileRoute("/_authenticated/onboarding")({
  */
 function Onboarding() {
   const navigate = useNavigate();
+  const L = useL();
+  const locale = useLocale();
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -70,10 +73,10 @@ function Onboarding() {
       } catch {
         /* ignore */
       }
-      toast.error(friendlyError(error));
+      toast.error(friendlyError(error, locale));
       return;
     }
-    toast.success("You joined the workspace.");
+    toast.success(L("You joined the workspace.", "Vous avez rejoint l’espace de travail."));
     await finish();
   }
 
@@ -85,8 +88,13 @@ function Onboarding() {
       _phone: phone || undefined,
     });
     setBusy(false);
-    if (error) return toast.error(friendlyError(error));
-    toast.success("Workspace ready. Your 14-day Studio trial has started.");
+    if (error) return toast.error(friendlyError(error, locale));
+    toast.success(
+      L(
+        "Workspace ready. Your 14-day Studio trial has started.",
+        "Votre espace de travail est prêt. Votre essai gratuit Studio de 14 jours commence.",
+      ),
+    );
     await finish();
   }
 
@@ -100,38 +108,50 @@ function Onboarding() {
     <main className="twino grid min-h-screen place-items-center bg-canvas px-4 py-10">
       <div className="w-full max-w-[520px]">
         <div className="flex items-center justify-between">
-          <Link to="/" aria-label="Twino home" className="text-[24px]">
+          <Link
+            to={sitePath(locale, "/")}
+            aria-label={L("Twino home", "Accueil Twino")}
+            className="text-[24px]"
+          >
             <TwinoLogo />
           </Link>
           <button
             onClick={signOut}
             className="inline-flex h-10 items-center gap-2 rounded-full px-3 text-[13px] font-medium text-ink-2 hover:bg-white hover:text-ink"
           >
-            <LogOut className="h-4 w-4" /> Sign out
+            <LogOut className="h-4 w-4" /> {L("Sign out", "Se déconnecter")}
           </button>
         </div>
 
         <section className="mt-8 rounded-[28px] bg-white p-6 shadow-[0_1px_2px_rgba(34,34,34,0.04),0_30px_60px_-34px_rgba(34,34,34,0.3)] sm:p-9">
           <p className="inline-flex items-center gap-2 text-sm font-medium text-ink-2">
             <span className="h-2 w-2 rounded-full bg-coral" aria-hidden />
-            {joining ? "Joining your team…" : "One last step"}
+            {joining
+              ? L("Joining your team…", "Vous rejoignez votre équipe…")
+              : L("One last step", "Dernière étape")}
           </p>
           <h1 className="mt-3 font-heading text-[2.2rem] font-bold leading-[1.02] tracking-[-0.045em] text-ink sm:text-[2.6rem]">
-            Name your workspace.
+            {L("Name your workspace.", "Nommez votre espace de travail.")}
           </h1>
           <p className="mt-3 text-[15px] leading-relaxed text-ink-2">
-            Your agency&rsquo;s home on Twino. Clients, posts and your team live here.
+            {L(
+              "Your agency’s home on Twino. Clients, posts and your team live here.",
+              "La maison de votre agence sur Twino : vos clients, vos publications et votre équipe.",
+            )}
             {email && (
               <>
                 {" "}
-                Signed in as <span className="font-medium text-ink">{email}</span>.
+                {L("Signed in as", "Connecté avec")}{" "}
+                <span className="font-medium text-ink">{email}</span>.
               </>
             )}
           </p>
 
           <form onSubmit={create} className="mt-8 space-y-4">
             <label className="block">
-              <span className={M_LABEL}>Agency or studio name</span>
+              <span className={M_LABEL}>
+                {L("Agency or studio name", "Nom de l’agence ou du studio")}
+              </span>
               <input
                 required
                 minLength={2}
@@ -144,7 +164,9 @@ function Onboarding() {
               />
             </label>
             <label className="block">
-              <span className={M_LABEL}>WhatsApp number (optional)</span>
+              <span className={M_LABEL}>
+                {L("WhatsApp number (optional)", "Numéro WhatsApp (facultatif)")}
+              </span>
               <input
                 type="tel"
                 value={phone}
@@ -153,7 +175,10 @@ function Onboarding() {
                 className={cn(M_FIELD, "h-12")}
               />
               <span className="mt-1.5 block text-[12px] text-slate">
-                Only used by Twino support for your account.
+                {L(
+                  "Only used by Twino support for your account.",
+                  "Utilisé uniquement par le support Twino pour votre compte.",
+                )}
               </span>
             </label>
             <button
@@ -162,7 +187,7 @@ function Onboarding() {
               className={pillClass("coral", "lg", "w-full")}
             >
               <span className="tw-pill-label relative">
-                {busy ? "Creating…" : "Create workspace"}
+                {busy ? L("Creating…", "Création…") : L("Create workspace", "Créer mon espace")}
               </span>
               <PillKnob tone="coral" size="lg" busy={busy} />
             </button>
@@ -170,9 +195,18 @@ function Onboarding() {
 
           <ul className="mt-8 space-y-2.5 border-t border-mist pt-6 text-[14px] text-ink-2">
             {[
-              "14 days of Studio: 10 client rooms, unlimited team",
-              "No card needed. Pick a plan when you're ready",
-              "After the trial you keep 1 client room on Free",
+              L(
+                "14 days of Studio: 10 client rooms, unlimited team",
+                "14 jours de Studio : 10 espaces clients, équipe illimitée",
+              ),
+              L(
+                "No card needed. Pick a plan when you're ready",
+                "Sans carte bancaire. Choisissez votre abonnement quand vous voulez",
+              ),
+              L(
+                "After the trial you keep 1 client room on Free",
+                "Après l’essai, vous gardez 1 espace client avec Free",
+              ),
             ].map((l) => (
               <li key={l} className="flex items-start gap-2.5">
                 <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-success-soft text-success-ink">
@@ -184,7 +218,10 @@ function Onboarding() {
           </ul>
         </section>
         <p className="mt-5 text-center text-[13px] text-slate">
-          Joining a team? Open the invite link your teammate sent you.
+          {L(
+            "Joining a team? Open the invite link your teammate sent you.",
+            "Vous rejoignez une équipe ? Ouvrez le lien d’invitation reçu de votre collègue.",
+          )}
         </p>
       </div>
     </main>

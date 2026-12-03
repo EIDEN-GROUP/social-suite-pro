@@ -16,6 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { ApprovalStatus, Platform } from "@/lib/types";
 import { PlatformIcon } from "@/components/social/PlatformBadge";
 import { cn } from "@/lib/utils";
+import { useL } from "@/lib/i18n";
 
 type Hit = {
   id: string;
@@ -46,11 +47,18 @@ type PostRow = {
   company_id: string;
 };
 
-const STATUS_WORD: Record<ApprovalStatus, string> = {
-  pending: "Waiting",
-  approved: "Approved",
-  rejected: "Changes asked",
-  posted: "Posted",
+const STATUS_WORD: Record<ApprovalStatus, { en: string; fr: string }> = {
+  pending: { en: "Waiting", fr: "En attente" },
+  approved: { en: "Approved", fr: "Validé" },
+  rejected: { en: "Changes asked", fr: "Modifications demandées" },
+  posted: { en: "Posted", fr: "Publié" },
+};
+
+const GROUP_FR: Record<Hit["group"], string> = {
+  Pages: "Pages",
+  Actions: "Actions",
+  Clients: "Clients",
+  Posts: "Publications",
 };
 
 /** Studio-wide search: pages, actions, clients and posts. ⌘K, Ctrl+K or "/" opens it. */
@@ -78,6 +86,7 @@ export function CommandSearch({ trigger }: { trigger: (open: () => void) => Reac
 }
 
 function Palette({ onClose }: { onClose: () => void }) {
+  const L = useL();
   const navigate = useNavigate();
   const [q, setQ] = useState("");
   const [clients, setClients] = useState<ClientRow[]>([]);
@@ -132,20 +141,20 @@ function Palette({ onClose }: { onClose: () => void }) {
 
     const pages: Hit[] = (
       [
-        ["Dashboard", "/admin", IcDashboard],
-        ["Clients", "/admin/clients", IcClients],
-        ["Publishing", "/admin/publishing", IcPublishing],
-        ["Calendar", "/admin/calendar", IcCalendar],
-        ["Connect", "/admin/connect", IcConnect],
-        ["Social accounts", "/admin/social-accounts", IcSocial],
-        ["Admins", "/admin/superadmins", IcAdmins],
+        ["Dashboard", "Tableau de bord", "/admin", IcDashboard],
+        ["Clients", "Clients", "/admin/clients", IcClients],
+        ["Publishing", "Publication", "/admin/publishing", IcPublishing],
+        ["Calendar", "Calendrier", "/admin/calendar", IcCalendar],
+        ["Connect", "Connecter", "/admin/connect", IcConnect],
+        ["Social accounts", "Comptes sociaux", "/admin/social-accounts", IcSocial],
+        ["Admins", "Admins", "/admin/superadmins", IcAdmins],
       ] as const
     )
-      .filter(([l]) => match(l))
-      .map(([label, to, icon]) => ({
+      .filter(([en, fr]) => match(L(en, fr)))
+      .map(([en, fr, to, icon]) => ({
         id: `page:${to}`,
         group: "Pages",
-        label,
+        label: L(en, fr),
         icon,
         run: go(() => navigate({ to })),
       }));
@@ -154,8 +163,8 @@ function Palette({ onClose }: { onClose: () => void }) {
       {
         id: "act:new",
         group: "Actions" as const,
-        label: "New client",
-        hint: "Create a workspace",
+        label: L("New client", "Nouveau client"),
+        hint: L("Create a workspace", "Créer un espace de travail"),
         icon: IcPlus,
         run: go(() => {
           window.location.href = "/admin/clients?new=1";
@@ -164,7 +173,7 @@ function Palette({ onClose }: { onClose: () => void }) {
       {
         id: "act:connect",
         group: "Actions" as const,
-        label: "Connect a social account",
+        label: L("Connect a social account", "Connecter un compte social"),
         icon: IcConnect,
         run: go(() => navigate({ to: "/admin/connect" })),
       },
@@ -190,7 +199,7 @@ function Palette({ onClose }: { onClose: () => void }) {
               {
                 id: `client-an:${c.id}`,
                 group: "Clients" as const,
-                label: `${c.name} analytics`,
+                label: L(`${c.name} analytics`, `Statistiques de ${c.name}`),
                 icon: IcDashboard,
                 run: go(() =>
                   navigate({
@@ -209,8 +218,8 @@ function Palette({ onClose }: { onClose: () => void }) {
       return {
         id: `post:${p.id}`,
         group: "Posts",
-        label: p.caption?.split("\n")[0] || "Untitled post",
-        hint: `${c?.name ?? "Client"} · ${p.post_type} · ${STATUS_WORD[p.status]}`,
+        label: p.caption?.split("\n")[0] || L("Untitled post", "Publication sans titre"),
+        hint: `${c?.name ?? "Client"} · ${p.post_type} · ${L(STATUS_WORD[p.status].en, STATUS_WORD[p.status].fr)}`,
         platform: p.platform,
         thumb: p.media_type === "video" ? null : p.media_url,
         icon: FileImage,
@@ -219,7 +228,7 @@ function Palette({ onClose }: { onClose: () => void }) {
     });
 
     return [...actions, ...pages, ...cl, ...ps];
-  }, [q, clients, posts, navigate]);
+  }, [q, clients, posts, navigate, L]);
 
   useEffect(() => setActive(0), [q]);
   useEffect(() => {
@@ -253,7 +262,7 @@ function Palette({ onClose }: { onClose: () => void }) {
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Search the studio"
+        aria-label={L("Search the studio", "Rechercher dans le studio")}
         className="tw-modal flex max-h-[70vh] w-full max-w-xl flex-col overflow-hidden rounded-[24px] bg-white shadow-[0_30px_80px_-20px_rgba(34,34,34,0.5)]"
         onKeyDown={onKey}
       >
@@ -265,8 +274,11 @@ function Palette({ onClose }: { onClose: () => void }) {
             ref={input}
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search clients, posts, pages…"
-            aria-label="Search"
+            placeholder={L(
+              "Search clients, posts, pages…",
+              "Rechercher un client, une publication, une page…",
+            )}
+            aria-label={L("Search", "Rechercher")}
             role="combobox"
             aria-expanded="true"
             aria-controls="cmd-results"
@@ -287,7 +299,7 @@ function Palette({ onClose }: { onClose: () => void }) {
         >
           {hits.length === 0 && (
             <li className="px-4 py-10 text-center text-[14px] text-slate">
-              Nothing matches &ldquo;{q}&rdquo;.
+              {L(<>Nothing matches &ldquo;{q}&rdquo;.</>, <>Aucun résultat pour « {q} ».</>)}
             </li>
           )}
           {groups.map((g) => {
@@ -296,7 +308,7 @@ function Palette({ onClose }: { onClose: () => void }) {
             return (
               <li key={g} role="presentation">
                 <p className="px-3 pb-1.5 pt-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate">
-                  {g}
+                  {L(g, GROUP_FR[g])}
                 </p>
                 <ul role="presentation">
                   {items.map((h) => {
@@ -359,13 +371,13 @@ function Palette({ onClose }: { onClose: () => void }) {
 
         <div className="flex items-center gap-4 border-t border-[#F0EFEB] bg-[#FCFCFB] px-5 py-2.5 text-[12px] text-slate">
           <span>
-            <kbd className="font-mono">↑↓</kbd> to move
+            <kbd className="font-mono">↑↓</kbd> {L("to move", "pour naviguer")}
           </span>
           <span>
-            <kbd className="font-mono">Enter</kbd> to open
+            <kbd className="font-mono">Enter</kbd> {L("to open", "pour ouvrir")}
           </span>
           <span className="ml-auto hidden sm:inline">
-            <kbd className="font-mono">⌘K</kbd> anywhere
+            <kbd className="font-mono">⌘K</kbd> {L("anywhere", "partout")}
           </span>
         </div>
       </div>

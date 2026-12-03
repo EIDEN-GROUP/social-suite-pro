@@ -1,4 +1,17 @@
-import type { Post } from "@/lib/types";
+import type { Post, PostType } from "@/lib/types";
+import { useL, type Locale } from "@/lib/i18n";
+
+/** Post format as the client reads it ("post" stays the raw value in English). */
+export function postTypeLabel(type: PostType | string, locale: Locale): string {
+  if (locale !== "fr") return type;
+  const fr: Record<string, string> = {
+    post: "publication",
+    carousel: "carrousel",
+    reel: "reel",
+    story: "story",
+  };
+  return fr[type] ?? type;
+}
 
 /** Detects video either from the stored media_type or the URL extension. */
 export function isVideo(post: Pick<Post, "media_type" | "media_url">): boolean {
@@ -26,12 +39,13 @@ export function Media({
   autoPlay?: boolean;
   loop?: boolean;
 }) {
+  const L = useL();
   if (!post.media_url) {
     return (
       <div
         className={`grid place-items-center bg-foreground/5 text-[10px] text-foreground/30 ${className ?? ""}`}
       >
-        empty
+        {L("empty", "vide")}
       </div>
     );
   }

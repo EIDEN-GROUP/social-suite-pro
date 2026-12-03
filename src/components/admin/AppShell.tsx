@@ -35,21 +35,27 @@ import { clearWorkspace, useWorkspace } from "@/lib/workspace";
 import { WorkspaceBanner } from "./PlanGate";
 import { TwinoLogo, TwinoMark } from "@/components/twino/logo";
 import { cn } from "@/lib/utils";
+import { useL } from "@/lib/i18n";
 
 const NAV = [
-  { to: "/admin", label: "Dashboard", icon: IcDashboard, exact: true },
-  { to: "/admin/clients", label: "Clients", icon: IcClients },
-  { to: "/admin/publishing", label: "Publishing", icon: IcPublishing },
-  { to: "/admin/calendar", label: "Calendar", icon: IcCalendar },
-  { to: "/admin/connect", label: "Connect", icon: IcConnect },
-  { to: "/admin/social-accounts", label: "Social accounts", icon: IcSocial },
+  { to: "/admin", label: "Dashboard", fr: "Tableau de bord", icon: IcDashboard, exact: true },
+  { to: "/admin/clients", label: "Clients", fr: "Clients", icon: IcClients },
+  { to: "/admin/publishing", label: "Publishing", fr: "Publication", icon: IcPublishing },
+  { to: "/admin/calendar", label: "Calendar", fr: "Calendrier", icon: IcCalendar },
+  { to: "/admin/connect", label: "Connect", fr: "Connecter", icon: IcConnect },
+  { to: "/admin/social-accounts", label: "Social accounts", fr: "Comptes sociaux", icon: IcSocial },
 ] as const;
 
 /** Workspace items at the bottom of the sidebar (and in the phone sheet). */
 const ACCOUNT = [
-  { to: "/admin/team", label: "Team", icon: IcTeam },
-  { to: "/admin/billing", label: "Plan and billing", icon: IcBilling },
-  { to: "/admin/workspace", label: "Workspace settings", icon: IcGear },
+  { to: "/admin/team", label: "Team", fr: "Équipe", icon: IcTeam },
+  {
+    to: "/admin/billing",
+    label: "Plan and billing",
+    fr: "Abonnement et facturation",
+    icon: IcBilling,
+  },
+  { to: "/admin/workspace", label: "Workspace settings", fr: "Espace de travail", icon: IcGear },
 ] as const;
 
 /** Menu items that list clients underneath; `by` is what the page's ?company= expects. */
@@ -58,6 +64,12 @@ const SUB = {
   "/admin/calendar": { by: "slug", all: true },
   "/admin/connect": { by: "id", all: false },
 } as const;
+
+const ROLE_FR: Record<string, string> = {
+  owner: "Propriétaire",
+  admin: "Admin",
+  member: "Membre",
+};
 
 function greeting() {
   const h = new Date().getHours();
@@ -79,6 +91,7 @@ function useActive() {
  * icon rail on laptops, and a top bar plus bottom tab bar on phones.
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
+  const L = useL();
   const navigate = useNavigate();
   const isActive = useActive();
   const [more, setMore] = useState(false);
@@ -88,7 +101,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const [who, setWho] = useState("Studio");
   const [avatar, setAvatar] = useState<string | null>(null);
-  const [role, setRole] = useState("Admin account");
+  const [role, setRole] = useState(L("Admin account", "Compte admin"));
   useEffect(() => {
     const load = () =>
       void supabase.auth.getUser().then(({ data }) => {
@@ -130,7 +143,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const account = [
     ...ACCOUNT,
     ...(ws?.isPlatformAdmin
-      ? [{ to: "/admin/platform", label: "Twino platform", icon: IcPlatform } as const]
+      ? [
+          {
+            to: "/admin/platform",
+            label: "Twino platform",
+            fr: "Plateforme Twino",
+            icon: IcPlatform,
+          } as const,
+        ]
       : []),
   ];
   const live = useLive(path);
@@ -143,7 +163,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="twino min-h-screen bg-[#F1F0EC] text-ink">
       {/* Desktop top bar */}
       <header className="fixed inset-x-0 top-0 z-40 hidden h-16 items-center justify-between bg-[#F1F0EC] pl-5 pr-5 lg:flex xl:pl-7">
-        <Link to="/admin" className="text-[24px]" aria-label="Twino studio home">
+        <Link
+          to="/admin"
+          className="text-[24px]"
+          aria-label={L("Twino studio home", "Accueil du studio Twino")}
+        >
           <span className="hidden xl:inline-flex">
             <TwinoLogo />
           </span>
@@ -155,13 +179,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={open}
-                aria-label="Search the studio"
-                title="Search (⌘K)"
+                aria-label={L("Search the studio", "Rechercher dans le studio")}
+                title={L("Search (⌘K)", "Rechercher (⌘K)")}
                 className="group flex h-10 items-center gap-2 rounded-full border border-[#E2E0DA] bg-white pl-3 pr-2 text-ink-2 transition-colors hover:text-ink xl:w-[260px]"
               >
                 <Search className="h-[18px] w-[18px] shrink-0" />
                 <span className="hidden flex-1 text-left text-[14px] text-slate xl:inline">
-                  Search everything
+                  {L("Search everything", "Tout rechercher")}
                 </span>
                 <kbd className="hidden rounded-[6px] bg-canvas px-1.5 py-0.5 font-mono text-[11px] text-slate xl:inline">
                   ⌘K
@@ -176,7 +200,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             who={who}
             role={
               role ||
-              (ws ? `${ws.role.charAt(0).toUpperCase()}${ws.role.slice(1)} · ${ws.org.name}` : "")
+              (ws
+                ? `${L(
+                    `${ws.role.charAt(0).toUpperCase()}${ws.role.slice(1)}`,
+                    ROLE_FR[ws.role] ?? `${ws.role.charAt(0).toUpperCase()}${ws.role.slice(1)}`,
+                  )} · ${ws.org.name}`
+                : "")
             }
             face={face}
             onSignOut={signOut}
@@ -191,7 +220,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Link
             to="/admin/clients"
             search={{ new: "1" } as never}
-            title="New client"
+            title={L("New client", "Nouveau client")}
             className={pillClass(
               "coral",
               "md",
@@ -199,14 +228,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             )}
           >
             <span className="tw-pill-label relative hidden whitespace-nowrap xl:inline">
-              New client
+              {L("New client", "Nouveau client")}
             </span>
             <PillKnob tone="coral" size="md" icon={Plus} />
           </Link>
         )}
 
         <p className="mb-2 mt-6 hidden px-3 text-[12px] font-medium text-slate xl:block">
-          Workspace
+          {L("Workspace", "Espace de travail")}
         </p>
         <nav aria-label="Studio" className="mt-4 space-y-1 xl:mt-0">
           {main.map((n) => {
@@ -241,11 +270,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <div className="relative">
                     <NavItem
                       to={n.to}
-                      label={n.label}
+                      label={L(n.label, n.fr)}
                       icon={n.icon}
                       on={on}
                       badge={badge}
-                      badgeTitle="approved, not posted yet"
+                      badgeTitle={L("approved, not posted yet", "validées, pas encore publiées")}
                     />
                     {live.clients.length > 0 && (
                       <button
@@ -254,7 +283,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         aria-expanded={expanded}
                         aria-controls={listId}
                         aria-label={
-                          expanded ? `Hide ${n.label} clients` : `Show ${n.label} clients`
+                          expanded
+                            ? L(`Hide ${n.label} clients`, `Masquer les clients (${n.fr})`)
+                            : L(`Show ${n.label} clients`, `Afficher les clients (${n.fr})`)
                         }
                         className={cn(
                           "absolute top-1/2 hidden h-7 w-7 -translate-y-1/2 place-items-center rounded-full text-slate transition-colors hover:bg-canvas hover:text-ink xl:grid",
@@ -323,14 +354,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <NavItem
                 key={n.to}
                 to={n.to}
-                label={n.label}
+                label={L(n.label, n.fr)}
                 icon={n.icon}
                 on={on}
                 badge={badge}
                 badgeTitle={
                   n.to === "/admin/clients"
-                    ? "posts waiting for review"
-                    : "approved, not posted yet"
+                    ? L("posts waiting for review", "publications en attente de validation")
+                    : L("approved, not posted yet", "validées, pas encore publiées")
                 }
               />
             );
@@ -340,7 +371,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Waiting on clients: real pending reviews */}
         <div className="mt-6 hidden rounded-[18px] border border-[#E4E2DC] bg-white p-3.5 xl:block">
           <div className="flex items-center justify-between">
-            <p className="text-[13px] font-semibold text-ink">Waiting on clients</p>
+            <p className="text-[13px] font-semibold text-ink">
+              {L("Waiting on clients", "En attente des clients")}
+            </p>
             {live.waiting > 0 && (
               <span className="relative flex h-2 w-2" aria-hidden>
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-coral opacity-60 motion-reduce:hidden" />
@@ -359,7 +392,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span className="grid h-6 w-6 place-items-center rounded-full bg-success-soft text-success-ink">
                 <Check className="h-3.5 w-3.5" strokeWidth={3} />
               </span>
-              All caught up
+              {L("All caught up", "Tout est à jour")}
             </p>
           ) : (
             <ul className="mt-2.5 space-y-1">
@@ -390,25 +423,35 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <div className="mt-auto space-y-1 pt-4">
           {account.map((a) => (
-            <NavItem key={a.to} to={a.to} label={a.label} icon={a.icon} on={isActive(a.to)} />
+            <NavItem
+              key={a.to}
+              to={a.to}
+              label={L(a.label, a.fr)}
+              icon={a.icon}
+              on={isActive(a.to)}
+            />
           ))}
           <button
             type="button"
             onClick={signOut}
-            title="Log out"
+            title={L("Log out", "Se déconnecter")}
             className="si-nav group flex h-11 w-full items-center gap-3 rounded-[14px] border border-transparent px-1.5 text-[15px] font-medium text-ink-2 transition-colors hover:bg-white/70 hover:text-ink"
           >
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px]">
               <IcLogout className="h-5 w-5" />
             </span>
-            <span className="hidden xl:inline">Log out</span>
+            <span className="hidden xl:inline">{L("Log out", "Se déconnecter")}</span>
           </button>
         </div>
       </aside>
 
       {/* Phone/tablet top bar: logo, search, bell, profile */}
       <header className="sticky top-0 z-30 flex h-16 items-center justify-between bg-white/95 px-4 backdrop-blur-sm lg:hidden">
-        <Link to="/admin" className="text-[24px]" aria-label="Twino studio home">
+        <Link
+          to="/admin"
+          className="text-[24px]"
+          aria-label={L("Twino studio home", "Accueil du studio Twino")}
+        >
           <TwinoLogo />
         </Link>
         <div className="flex items-center gap-2">
@@ -417,7 +460,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={open}
-                aria-label="Search the studio"
+                aria-label={L("Search the studio", "Rechercher dans le studio")}
                 className="grid h-11 w-11 place-items-center rounded-full border border-mist bg-white text-ink-2"
               >
                 <Search className="h-5 w-5" />
@@ -430,7 +473,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <button
             type="button"
             onClick={() => setMore(true)}
-            aria-label="Profile and more"
+            aria-label={L("Profile and more", "Profil et plus")}
             className="grid h-11 w-11 place-items-center overflow-hidden rounded-full bg-coral-soft font-display text-[15px] font-bold text-coral-text"
           >
             {face}
@@ -455,10 +498,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       >
         {(
           [
-            { to: "/admin", label: "Home", icon: IcDashboard, exact: true },
-            { to: "/admin/calendar", label: "Calendar", icon: IcCalendar },
+            { to: "/admin", label: L("Home", "Accueil"), icon: IcDashboard, exact: true },
+            { to: "/admin/calendar", label: L("Calendar", "Calendrier"), icon: IcCalendar },
             null,
-            { to: "/admin/clients", label: "Approve", icon: ApproveIcon, badge: live.waiting },
+            {
+              to: "/admin/clients",
+              label: L("Approve", "Valider"),
+              icon: ApproveIcon,
+              badge: live.waiting,
+            },
           ] as const
         ).map((n, i) =>
           n === null ? (
@@ -466,13 +514,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               key="create"
               to="/admin/clients"
               search={{ new: "1" } as never}
-              aria-label="Create a client"
+              aria-label={L("Create a client", "Créer un client")}
               className="flex h-[72px] flex-col items-center justify-end gap-1 pb-2 text-[12px] font-medium text-ink-2"
             >
               <span className="-mt-7 grid h-14 w-14 place-items-center rounded-full bg-ink text-white shadow-[0_12px_24px_-10px_rgba(34,34,34,0.6)] ring-4 ring-white transition-transform active:scale-95">
                 <IcPlus className="h-6 w-6" />
               </span>
-              Create
+              {L("Create", "Créer")}
             </Link>
           ) : (
             <Link
@@ -506,7 +554,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           )}
         >
           <UserRound className="h-6 w-6" strokeWidth={1.8} />
-          Profile
+          {L("Profile", "Profil")}
         </button>
       </nav>
 
@@ -532,7 +580,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => setMore(false)}
-                aria-label="Close"
+                aria-label={L("Close", "Fermer")}
                 className="ml-auto grid h-11 w-11 place-items-center rounded-full bg-canvas text-ink-2"
               >
                 <X className="h-5 w-5" />
@@ -545,7 +593,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 onClick={() => setMore(false)}
                 className="si-nav flex h-12 items-center gap-3 rounded-[14px] px-3 text-[15px] text-ink hover:bg-canvas"
               >
-                <n.icon className="h-5 w-5" /> {n.label}
+                <n.icon className="h-5 w-5" /> {L(n.label, n.fr)}
               </Link>
             ))}
             {account.map((a) => (
@@ -555,7 +603,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 onClick={() => setMore(false)}
                 className="si-nav flex h-12 items-center gap-3 rounded-[14px] px-3 text-[15px] text-ink hover:bg-canvas"
               >
-                <a.icon className="h-5 w-5" /> {a.label}
+                <a.icon className="h-5 w-5" /> {L(a.label, a.fr)}
               </Link>
             ))}
             <Link
@@ -563,14 +611,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onClick={() => setMore(false)}
               className="flex h-12 items-center gap-3 rounded-[14px] px-3 text-[15px] text-ink hover:bg-canvas"
             >
-              <Settings className="h-5 w-5 text-ink-2" /> Profile settings
+              <Settings className="h-5 w-5 text-ink-2" /> {L("Profile settings", "Mon profil")}
             </Link>
             <button
               type="button"
               onClick={signOut}
               className="si-nav flex h-12 w-full items-center gap-3 rounded-[14px] px-3 text-[15px] text-ink hover:bg-canvas"
             >
-              <IcLogout className="h-5 w-5" /> Log out
+              <IcLogout className="h-5 w-5" /> {L("Log out", "Se déconnecter")}
             </button>
           </div>
         </div>
@@ -702,6 +750,7 @@ function UserMenu({
   onSignOut: () => void;
   platform: boolean;
 }) {
+  const L = useL();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -748,14 +797,18 @@ function UserMenu({
             onClick={() => setOpen(false)}
             className="flex h-10 items-center gap-2.5 rounded-[10px] px-3 text-[14px] text-ink hover:bg-canvas"
           >
-            <Settings className="h-4 w-4 text-slate" /> Profile settings
+            <Settings className="h-4 w-4 text-slate" /> {L("Profile settings", "Mon profil")}
           </Link>
           {(
             [
-              ["/admin/team", "Team", Users],
-              ["/admin/billing", "Plan and billing", IcBilling],
-              ["/admin/workspace", "Workspace settings", IcGear],
-              ...(platform ? ([["/admin/platform", "Twino platform", IcPlatform]] as const) : []),
+              ["/admin/team", L("Team", "Équipe"), Users],
+              ["/admin/billing", L("Plan and billing", "Abonnement"), IcBilling],
+              ["/admin/workspace", L("Workspace settings", "Espace de travail"), IcGear],
+              ...(platform
+                ? ([
+                    ["/admin/platform", L("Twino platform", "Plateforme Twino"), IcPlatform],
+                  ] as const)
+                : []),
             ] as const
           ).map(([to, label, Icon]) => (
             <Link
@@ -774,7 +827,7 @@ function UserMenu({
             onClick={onSignOut}
             className="flex h-10 w-full items-center gap-2.5 rounded-[10px] px-3 text-[14px] text-ink hover:bg-canvas"
           >
-            <LogOut className="h-4 w-4 text-slate" /> Log out
+            <LogOut className="h-4 w-4 text-slate" /> {L("Log out", "Se déconnecter")}
           </button>
         </div>
       )}

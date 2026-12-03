@@ -22,6 +22,7 @@ import {
 } from "@/components/social/PlatformBadge";
 import { DestinationPicker } from "@/components/social/DestinationPicker";
 import { destinationPickerRequired } from "@/lib/publishing/platforms";
+import { useL } from "@/lib/i18n";
 
 type AccountRow = {
   id: string;
@@ -37,6 +38,7 @@ type AccountRow = {
 
 /** Social Accounts section embedded inside a client's admin page. */
 export function ClientSocialAccounts({ company }: { company: Company }) {
+  const L = useL();
   const load = useServerFn(listSocialAccounts);
   const sync = useServerFn(syncSocialAccounts);
   const refresh = useServerFn(refreshSocialAccount);
@@ -66,7 +68,11 @@ export function ClientSocialAccounts({ company }: { company: Company }) {
     setBusy("sync");
     try {
       const res = await sync({ data: { companyId: company.id } });
-      toast.success(`Synced ${res.upserted} account(s)`);
+      toast.success(
+        res.upserted === 1
+          ? L("Synced 1 account", "1 compte synchronisé")
+          : L(`Synced ${res.upserted} accounts`, `${res.upserted} comptes synchronisés`),
+      );
       await reload();
     } catch (err) {
       toastError(err);
@@ -79,7 +85,7 @@ export function ClientSocialAccounts({ company }: { company: Company }) {
     setBusy(id);
     try {
       await refresh({ data: { accountId: id } });
-      toast.success("Refreshed");
+      toast.success(L("Refreshed", "Actualisé"));
       await reload();
     } catch (err) {
       toastError(err);
@@ -89,11 +95,11 @@ export function ClientSocialAccounts({ company }: { company: Company }) {
   }
 
   async function onDisconnect(id: string) {
-    if (!confirm("Disconnect this account?")) return;
+    if (!confirm(L("Disconnect this account?", "Déconnecter ce compte ?"))) return;
     setBusy(id);
     try {
       await disconnect({ data: { accountId: id } });
-      toast.success("Disconnected");
+      toast.success(L("Disconnected", "Déconnecté"));
       await reload();
     } catch (err) {
       toastError(err);
@@ -112,22 +118,32 @@ export function ClientSocialAccounts({ company }: { company: Company }) {
         <div className="flex items-center gap-3">
           <IconBox icon={AtSign} size="sm" />
           <div className="leading-tight">
-            <p className="text-[15px] font-semibold text-ink">Social accounts</p>
+            <p className="text-[15px] font-semibold text-ink">
+              {L("Social accounts", "Comptes sociaux")}
+            </p>
             <p className="text-[12px] text-slate">
-              {loading ? "Checking…" : `${connected} of ${PLATFORMS.length} connected`}
+              {loading
+                ? L("Checking…", "Vérification…")
+                : L(
+                    `${connected} of ${PLATFORMS.length} connected`,
+                    `${connected} sur ${PLATFORMS.length} connecté${connected > 1 ? "s" : ""}`,
+                  )}
             </p>
           </div>
         </div>
         <div className="flex items-center gap-2">
           <button onClick={onSyncAll} disabled={busy === "sync"} className={SOFT}>
-            <RefreshCw className={cn("h-4 w-4", busy === "sync" && "animate-spin")} /> Sync
+            <RefreshCw className={cn("h-4 w-4", busy === "sync" && "animate-spin")} />{" "}
+            {L("Sync", "Synchroniser")}
           </button>
           <Link
             to="/admin/connect"
             search={{ company: company.id }}
             className={pillClass("ink", "sm", "")}
           >
-            <span className="tw-pill-label relative whitespace-nowrap">Connect</span>
+            <span className="tw-pill-label relative whitespace-nowrap">
+              {L("Connect", "Connecter")}
+            </span>
             <PillKnob tone="ink" size="sm" icon={Link2} />
           </Link>
         </div>
@@ -160,7 +176,9 @@ export function ClientSocialAccounts({ company }: { company: Company }) {
                     <PublishCapabilityBadge canPublish={a.can_publish} />
                   </span>
                 ) : (
-                  <p className="mt-0.5 text-[12px] text-slate">Not connected</p>
+                  <p className="mt-0.5 text-[12px] text-slate">
+                    {L("Not connected", "Non connecté")}
+                  </p>
                 )}
                 {a?.last_error && (
                   <p className="mt-1 text-[12px] text-danger-ink">{a.last_error}</p>
@@ -183,13 +201,13 @@ export function ClientSocialAccounts({ company }: { company: Company }) {
                         search={{ company: company.slug }}
                         className={SOFT}
                       >
-                        <History className="h-4 w-4" /> History
+                        <History className="h-4 w-4" /> {L("History", "Historique")}
                       </Link>
                       <button
                         onClick={() => onRefresh(a.id)}
                         disabled={busy === a.id}
-                        aria-label={`Refresh ${p.label}`}
-                        title="Refresh"
+                        aria-label={L(`Refresh ${p.label}`, `Actualiser ${p.label}`)}
+                        title={L("Refresh", "Actualiser")}
                         className={ICON}
                       >
                         <RefreshCw className={cn("h-4 w-4", busy === a.id && "animate-spin")} />
@@ -197,8 +215,8 @@ export function ClientSocialAccounts({ company }: { company: Company }) {
                       <button
                         onClick={() => onDisconnect(a.id)}
                         disabled={busy === a.id}
-                        aria-label={`Disconnect ${p.label}`}
-                        title="Disconnect"
+                        aria-label={L(`Disconnect ${p.label}`, `Déconnecter ${p.label}`)}
+                        title={L("Disconnect", "Déconnecter")}
                         className={cn(ICON, "hover:bg-danger-soft hover:text-danger-ink")}
                       >
                         <Unplug className="h-4 w-4" />
@@ -210,7 +228,7 @@ export function ClientSocialAccounts({ company }: { company: Company }) {
                       search={{ company: company.id, platform: p.id }}
                       className={cn(SOFT, "bg-white hover:bg-coral-soft hover:text-coral-text")}
                     >
-                      <Plus className="h-4 w-4" /> Connect {p.label}
+                      <Plus className="h-4 w-4" /> {L(`Connect ${p.label}`, `Connecter ${p.label}`)}
                     </Link>
                   )}
                 </div>

@@ -2,6 +2,7 @@ import { ArrowRight, Play } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ArtSlot } from "./art";
 import { Container, Photo, PlatformIcon, type Platform, type Shot } from "./shared";
+import { useL } from "@/lib/i18n";
 
 type P = Platform | "x";
 
@@ -27,6 +28,7 @@ function Tag({ p, label, light = false }: { p: P; label: string; light?: boolean
 }
 
 function Go({ p, light = false, short = false }: { p: P; light?: boolean; short?: boolean }) {
+  const L = useL();
   return (
     <a
       href="#product"
@@ -38,7 +40,8 @@ function Go({ p, light = false, short = false }: { p: P; light?: boolean; short?
           : "text-ink decoration-mist hover:decoration-ink",
       )}
     >
-      {short ? "Preview" : "Preview in Twino"} <ArrowRight className="h-4 w-4" aria-hidden />
+      {short ? L("Preview", "Aperçu") : L("Preview in Twino", "Aperçu dans Twino")}{" "}
+      <ArrowRight className="h-4 w-4" aria-hidden />
     </a>
   );
 }
@@ -82,6 +85,7 @@ function IconCluster() {
 }
 
 export function Platforms() {
+  const L = useL();
   return (
     <section id="platforms" aria-labelledby="platforms-title" className="pb-24 pt-8">
       <Container className="relative">
@@ -91,10 +95,10 @@ export function Platforms() {
           className="mx-auto max-w-[900px] text-center text-[2.1rem] font-bold leading-[1.02] tracking-[-0.04em] text-ink sm:text-[3rem] lg:text-[3.6rem]"
         >
           <span className="ln">
-            <span>All your platforms,</span>
+            <span>{L("All your platforms,", "Tous vos réseaux,")}</span>
           </span>
           <span className="ln">
-            <span>connected in one review.</span>
+            <span>{L("connected in one review.", "une seule validation.")}</span>
           </span>
         </h2>
 
@@ -116,7 +120,10 @@ export function Platforms() {
             <div className="p-6 lg:p-7">
               <Tag p="instagram" label="Instagram" />
               <h3 className="mt-3 text-[1.45rem] font-semibold leading-[1.2] tracking-[-0.02em] text-ink">
-                Feed, Reels, Stories and Carousels, laid out like the profile grid.
+                {L(
+                  "Feed, Reels, Stories and Carousels, laid out like the profile grid.",
+                  "Feed, reels, stories et carrousels, disposés comme sur la grille du profil.",
+                )}
               </h3>
               <Go p="instagram" />
             </div>
@@ -130,23 +137,29 @@ export function Platforms() {
           >
             <div className="flex flex-col">
               <h3 className="text-[1.6rem] font-semibold leading-[1.15] tracking-[-0.02em] text-ink">
-                One link, every platform
+                {L("One link, every platform", "Un lien, tous les réseaux")}
               </h3>
               <p className="mt-4 max-w-[380px] text-[15px] leading-relaxed text-ink-2">
-                Put the whole campaign in one review room. Your client switches between Instagram,
-                TikTok, Facebook, LinkedIn and X without leaving the link you sent.
+                {L(
+                  "Put the whole campaign in one review room. Your client switches between Instagram, TikTok, Facebook, LinkedIn and X without leaving the link you sent.",
+                  "Réunissez toute la campagne dans un seul espace client. Votre client passe d’Instagram à TikTok, Facebook, LinkedIn et X sans quitter le lien envoyé.",
+                )}
               </p>
               <a
                 href="#product"
                 className="tw-nudge mt-auto inline-flex h-10 w-fit items-center gap-1.5 text-[15px] font-medium text-ink underline decoration-mist decoration-2 underline-offset-[7px] transition-colors hover:decoration-ink"
               >
-                Open the review workspace <ArrowRight className="h-4 w-4" aria-hidden />
+                {L("Open the review workspace", "Ouvrir l’espace de validation")}{" "}
+                <ArrowRight className="h-4 w-4" aria-hidden />
               </a>
             </div>
             <div className="group/hub aspect-square overflow-hidden rounded-[18px] bg-[#f9f8f6] sm:aspect-[5/4]">
               <ArtSlot
                 name="platforms-hub"
-                alt="The Twino app tile surrounded by Instagram, X, Facebook, LinkedIn and TikTok tiles"
+                alt={L(
+                  "The Twino app tile surrounded by Instagram, X, Facebook, LinkedIn and TikTok tiles",
+                  "L’icône Twino entourée des icônes Instagram, X, Facebook, LinkedIn et TikTok",
+                )}
                 className="object-contain transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] group-hover/hub:rotate-[-2deg] group-hover/hub:scale-[1.05]"
                 fallback={<IconCluster />}
               />
@@ -172,7 +185,10 @@ export function Platforms() {
             <div className="relative flex h-full flex-col justify-end p-6">
               <Tag p="tiktok" label="TikTok" light />
               <h3 className="mt-3 text-[1.45rem] font-semibold leading-[1.2] tracking-[-0.02em] text-white">
-                Vertical video with the caption where it really sits.
+                {L(
+                  "Vertical video with the caption where it really sits.",
+                  "La vidéo verticale, avec la légende exactement à sa place.",
+                )}
               </h3>
               <Go p="tiktok" light />
             </div>
@@ -192,11 +208,16 @@ export function Platforms() {
                   </span>
                   <div className="leading-tight">
                     <p className="text-xs font-semibold">Atelier Nacre</p>
-                    <p className="text-[11px] text-slate">Fashion studio · Casablanca</p>
+                    <p className="text-[11px] text-slate">
+                      {L("Fashion studio · Casablanca", "Studio de mode · Casablanca")}
+                    </p>
                   </div>
                 </div>
                 <p className="mt-2 text-xs leading-snug text-ink">
-                  We are hiring a pattern cutter for the spring collection.
+                  {L(
+                    "We are hiring a pattern cutter for the spring collection.",
+                    "Nous recrutons un modéliste pour la collection de printemps.",
+                  )}
                 </p>
                 <div className="mt-2 aspect-[1.91/1] overflow-hidden rounded-[6px]">
                   <Photo shot="atelier-rail" sizes="300px" alt="" />
@@ -206,7 +227,10 @@ export function Platforms() {
             <div className="p-6 lg:p-7">
               <Tag p="linkedin" label="LinkedIn" />
               <h3 className="mt-3 text-[1.45rem] font-semibold leading-[1.2] tracking-[-0.02em] text-ink">
-                Company posts with the text first and the crop it really gets.
+                {L(
+                  "Company posts with the text first and the crop it really gets.",
+                  "Les publications de page, le texte d’abord et l’image recadrée comme en vrai.",
+                )}
               </h3>
               <Go p="linkedin" />
             </div>
@@ -226,7 +250,10 @@ export function Platforms() {
             <div>
               <Tag p="facebook" label="Facebook" />
               <h3 className="mt-3 text-[1.45rem] font-semibold leading-[1.2] tracking-[-0.02em] text-ink">
-                Page posts and photo albums, with the reactions bar under them.
+                {L(
+                  "Page posts and photo albums, with the reactions bar under them.",
+                  "Publications de page et albums photo, avec la barre de réactions en dessous.",
+                )}
               </h3>
               <Go p="facebook" />
             </div>
@@ -247,7 +274,7 @@ export function Platforms() {
             <div className="relative flex h-full flex-col justify-end p-5">
               <Tag p="x" label="X" light />
               <p className="mt-2 text-[15px] font-medium leading-snug text-white">
-                Posts with images, in the timeline.
+                {L("Posts with images, in the timeline.", "Publications avec images, dans le fil.")}
               </p>
               <Go p="x" light short />
             </div>

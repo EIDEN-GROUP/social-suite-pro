@@ -14,6 +14,7 @@ import {
   loadWorkspace,
   PENDING_KEY,
 } from "@/lib/workspace";
+import { readLangCookie, saveLocale, sitePath, useL, useLocale } from "@/lib/i18n";
 
 export const Route = createFileRoute("/auth")({
   validateSearch: z.object({
@@ -22,15 +23,20 @@ export const Route = createFileRoute("/auth")({
     email: z.string().max(255).optional(),
     plan: z.string().max(20).optional(),
   }),
-  head: () => ({
-    meta: [
-      { title: "Sign in - Twino" },
-      {
-        name: "description",
-        content: "Sign in to Twino, or create your agency workspace with a 14-day Studio trial.",
-      },
-    ],
-  }),
+  head: () => {
+    const fr = readLangCookie() === "fr";
+    return {
+      meta: [
+        { title: fr ? "Connexion - Twino" : "Sign in - Twino" },
+        {
+          name: "description",
+          content: fr
+            ? "Connectez-vous à Twino, ou créez l’espace de travail de votre agence avec 14 jours d’essai gratuit de Studio."
+            : "Sign in to Twino, or create your agency workspace with a 14-day Studio trial.",
+        },
+      ],
+    };
+  },
   component: AuthPage,
 });
 
@@ -38,6 +44,8 @@ const FIELD =
   "mt-1.5 h-12 w-full rounded-[12px] border border-mist bg-white px-4 text-base outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-slate hover:border-[#d9d8d3] focus:border-ink";
 
 function AuthPage() {
+  const L = useL();
+  const locale = useLocale();
   const navigate = useNavigate();
   const search = Route.useSearch();
   const [mode, setMode] = useState<"signin" | "signup" | "forgot">(
@@ -90,12 +98,24 @@ function AuthPage() {
       } catch {
         /* ignore */
       }
-      if (error && !/already belongs/i.test(error.message)) toast.error(friendlyError(error));
-      else if (!error) toast.success("You joined the workspace.");
+      if (error && !/already belongs/i.test(error.message))
+        toast.error(friendlyError(error, locale));
+      else if (!error)
+        toast.success(L("You joined the workspace.", "Vous avez rejoint l’espace de travail."));
+    }
+    // The language chosen in Profile settings follows the user to this device.
+    const { data: s } = await supabase.auth.getSession();
+    const saved = s.session?.user.user_metadata?.locale;
+    let switched = false;
+    if ((saved === "en" || saved === "fr") && saved !== readLangCookie()) {
+      saveLocale(saved);
+      switched = saved !== locale;
     }
     clearWorkspace();
     const ws = await loadWorkspace(true);
-    navigate({ to: ws ? postLoginDest() : "/onboarding" });
+    const dest = ws ? postLoginDest() : "/onboarding";
+    if (switched) window.location.assign(dest);
+    else navigate({ to: dest });
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -123,7 +143,7 @@ function AuthPage() {
           email,
           password,
           options: {
-            data: { full_name: fullName.trim() || undefined },
+            data: { full_name: fullName.trim() || undefined, locale },
             emailRedirectTo: `${window.location.origin}/onboarding`,
           },
         });
@@ -141,7 +161,12 @@ function AuthPage() {
           } catch {
             /* ignore */
           }
-          toast.success("Workspace ready. Your 14-day Studio trial has started.");
+          toast.success(
+            L(
+              "Workspace ready. Your 14-day Studio trial has started.",
+              "Votre espace de travail est prêt. Vos 14 jours d’essai Studio commencent.",
+            ),
+          );
         }
         await enter();
       } else {
@@ -150,7 +175,7 @@ function AuthPage() {
         await enter();
       }
     } catch (err) {
-      toast.error(friendlyError(err));
+      toast.error(friendlyError(err, locale));
     } finally {
       setLoading(false);
     }
@@ -166,7 +191,10 @@ function AuthPage() {
         <ArtSlot
           name="login-scene"
           eager
-          alt="Agency lead celebrating an approval at her laptop"
+          alt={L(
+            "Agency lead celebrating an approval at her laptop",
+            "Responsable d’agence qui fête une validation devant son ordinateur",
+          )}
           className="absolute inset-0 object-[68%_35%] lg:object-[68%_45%]"
           fallback={<Hills className="absolute inset-0" />}
         />
@@ -175,9 +203,9 @@ function AuthPage() {
           className="absolute inset-x-0 bottom-0 h-[60%] bg-gradient-to-b from-transparent via-ink/35 to-ink/80"
         />
         <Link
-          to="/"
+          to={sitePath(locale, "/")}
           className="absolute left-5 top-5 z-10 inline-flex h-11 items-center rounded-[14px] bg-white/95 px-3.5 text-[22px] shadow-[0_1px_2px_rgba(34,34,34,0.08)] lg:left-10 lg:top-10"
-          aria-label="Twino home"
+          aria-label={L("Twino home", "Accueil Twino")}
         >
           <TwinoLogo />
         </Link>
@@ -186,15 +214,24 @@ function AuthPage() {
 
         <div className="absolute inset-x-0 bottom-0 hidden p-10 text-white lg:block xl:p-14">
           <h2 className="font-heading text-[3.25rem] font-bold leading-[0.98] tracking-[-0.045em] xl:text-[4rem]">
-            Run every approval
+            {L("Run every approval", "Toutes vos validations")}
             <br />
-            from one place.
+            {L("from one place.", "au même endroit.")}
           </h2>
           <ul className="mt-6 space-y-2.5 text-[15px] text-white/90">
             {[
-              "Spin up client review rooms in seconds",
-              "Track approvals, comments and revisions live",
-              "Previews for Instagram, TikTok, Facebook, LinkedIn and X",
+              L(
+                "Spin up client review rooms in seconds",
+                "Un espace client prêt en quelques secondes",
+              ),
+              L(
+                "Track approvals, comments and revisions live",
+                "Validations, commentaires et modifications suivis en direct",
+              ),
+              L(
+                "Previews for Instagram, TikTok, Facebook, LinkedIn and X",
+                "Aperçus pour Instagram, TikTok, Facebook, LinkedIn et X",
+              ),
             ].map((line) => (
               <li key={line} className="flex items-center gap-3">
                 <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-white text-success-ink">
@@ -213,44 +250,70 @@ function AuthPage() {
           <p className="inline-flex items-center gap-2 text-sm font-medium text-ink-2">
             <span className="h-2 w-2 rounded-full bg-coral" aria-hidden />
             {invite
-              ? "Team invite"
+              ? L("Team invite", "Invitation d’équipe")
               : signup
-                ? "14-day Studio trial, no card"
+                ? L("14-day Studio trial, no card", "14 jours d’essai Studio, sans carte")
                 : forgot
-                  ? "Password reset"
-                  : "Sign in"}
+                  ? L("Password reset", "Nouveau mot de passe")
+                  : L("Sign in", "Connexion")}
           </p>
 
           <h1 className="mt-4 font-heading text-[2.75rem] font-bold leading-none tracking-[-0.045em] text-ink sm:text-[3.25rem]">
             {signup
               ? invite
-                ? "Join your team."
-                : "Start your workspace."
+                ? L("Join your team.", "Rejoignez votre équipe.")
+                : L("Start your workspace.", "Créez votre espace.")
               : forgot
-                ? "Forgot your password?"
-                : "Welcome back."}
+                ? L("Forgot your password?", "Mot de passe oublié ?")
+                : L("Welcome back.", "Bon retour.")}
           </h1>
           <p className="mt-3 text-[15px] leading-relaxed text-ink-2">
             {invite
-              ? "Create your account with the email the invite was sent to, or sign in if you already have one."
+              ? L(
+                  "Create your account with the email the invite was sent to, or sign in if you already have one.",
+                  "Créez votre compte avec l’e-mail qui a reçu l’invitation, ou connectez-vous si vous en avez déjà un.",
+                )
               : signup
-                ? "Set up your agency in a minute. Add clients, send review links, get the yes."
+                ? L(
+                    "Set up your agency in a minute. Add clients, send review links, get the yes.",
+                    "Votre agence prête en une minute. Ajoutez vos clients, envoyez vos liens de validation, obtenez le oui.",
+                  )
                 : forgot
-                  ? "Enter the email you sign in with and we'll send you a link to choose a new password."
-                  : "Sign in to your review rooms and pick up where you left off."}
+                  ? L(
+                      "Enter the email you sign in with and we'll send you a link to choose a new password.",
+                      "Indiquez l’e-mail de connexion. Nous vous envoyons un lien pour choisir un nouveau mot de passe.",
+                    )
+                  : L(
+                      "Sign in to your review rooms and pick up where you left off.",
+                      "Connectez-vous et reprenez là où vous en étiez.",
+                    )}
           </p>
 
           {sentTo ? (
             <div className="mt-9 rounded-[20px] border border-mist bg-canvas p-6">
               <MailCheck className="h-7 w-7 text-coral-text" />
               <p className="mt-3 font-heading text-[20px] font-bold tracking-[-0.02em]">
-                Check your inbox.
+                {L("Check your inbox.", "Consultez votre boîte mail.")}
               </p>
               <p className="mt-2 text-[14px] leading-relaxed text-ink-2">
                 {resetSent ? (
+                  locale === "fr" ? (
+                    <>
+                      Si un compte utilise <span className="font-medium text-ink">{sentTo}</span>,
+                      un lien vient de partir. Ouvrez-le sur cet appareil pour choisir un nouveau
+                      mot de passe.
+                    </>
+                  ) : (
+                    <>
+                      If an account uses <span className="font-medium text-ink">{sentTo}</span>, a
+                      reset link is on its way. Open it on this device to choose a new password.
+                    </>
+                  )
+                ) : locale === "fr" ? (
                   <>
-                    If an account uses <span className="font-medium text-ink">{sentTo}</span>, a
-                    reset link is on its way. Open it on this device to choose a new password.
+                    Nous avons envoyé un lien de confirmation à{" "}
+                    <span className="font-medium text-ink">{sentTo}</span>. Ouvrez-le sur cet
+                    appareil et votre espace de travail sera prêt.
                   </>
                 ) : (
                   <>
@@ -269,7 +332,7 @@ function AuthPage() {
                 }}
                 className="mt-4 text-[14px] font-semibold text-ink underline decoration-2 underline-offset-4"
               >
-                Back to sign in
+                {L("Back to sign in", "Retour à la connexion")}
               </button>
             </div>
           ) : (
@@ -278,7 +341,7 @@ function AuthPage() {
                 <div className={invite ? "" : "grid gap-5 sm:grid-cols-2"}>
                   <div>
                     <label htmlFor="auth-name" className="text-sm font-medium text-ink">
-                      Your name
+                      {L("Your name", "Votre nom")}
                     </label>
                     <input
                       id="auth-name"
@@ -292,7 +355,7 @@ function AuthPage() {
                   {!invite && (
                     <div>
                       <label htmlFor="auth-ws" className="text-sm font-medium text-ink">
-                        Agency name
+                        {L("Agency name", "Nom de l’agence")}
                       </label>
                       <input
                         id="auth-ws"
@@ -311,7 +374,7 @@ function AuthPage() {
               )}
               <div>
                 <label htmlFor="auth-email" className="text-sm font-medium text-ink">
-                  Email
+                  {L("Email", "E-mail")}
                 </label>
                 <input
                   id="auth-email"
@@ -320,7 +383,7 @@ function AuthPage() {
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@agency.com"
+                  placeholder={L("you@agency.com", "vous@agence.ma")}
                   className="mt-1.5 h-12 w-full rounded-[12px] border border-mist bg-white px-4 text-base outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-slate hover:border-[#d9d8d3] focus:border-ink"
                 />
               </div>
@@ -328,17 +391,19 @@ function AuthPage() {
                 <div>
                   <div className="flex items-center justify-between">
                     <label htmlFor="auth-password" className="text-sm font-medium text-ink">
-                      Password
+                      {L("Password", "Mot de passe")}
                     </label>
                     {signup ? (
-                      <span className="text-xs text-slate">8 characters or more</span>
+                      <span className="text-xs text-slate">
+                        {L("8 characters or more", "8 caractères minimum")}
+                      </span>
                     ) : (
                       <button
                         type="button"
                         onClick={() => setMode("forgot")}
                         className="text-xs font-semibold text-ink-2 underline decoration-mist decoration-2 underline-offset-4 hover:text-ink hover:decoration-ink"
                       >
-                        Forgot password?
+                        {L("Forgot password?", "Mot de passe oublié ?")}
                       </button>
                     )}
                   </div>
@@ -356,7 +421,11 @@ function AuthPage() {
                     <button
                       type="button"
                       onClick={() => setShowPw((v) => !v)}
-                      aria-label={showPw ? "Hide password" : "Show password"}
+                      aria-label={
+                        showPw
+                          ? L("Hide password", "Masquer le mot de passe")
+                          : L("Show password", "Afficher le mot de passe")
+                      }
                       aria-pressed={showPw}
                       className="absolute right-1.5 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-[10px] text-slate hover:bg-canvas hover:text-ink"
                     >
@@ -375,17 +444,17 @@ function AuthPage() {
                 <span>
                   {loading
                     ? signup
-                      ? "Creating…"
+                      ? L("Creating…", "Création…")
                       : forgot
-                        ? "Sending…"
-                        : "Signing in…"
+                        ? L("Sending…", "Envoi…")
+                        : L("Signing in…", "Connexion…")
                     : forgot
-                      ? "Send reset link"
+                      ? L("Send reset link", "Envoyer le lien")
                       : signup
                         ? invite
-                          ? "Create account and join"
-                          : "Create workspace"
-                        : "Sign in"}
+                          ? L("Create account and join", "Créer mon compte et rejoindre")
+                          : L("Create workspace", "Créer mon espace")
+                        : L("Sign in", "Se connecter")}
                 </span>
                 <span className="tw-plan-knob" aria-hidden>
                   {loading ? (
@@ -405,15 +474,21 @@ function AuthPage() {
               className="mt-6 inline-flex h-10 w-full items-center justify-center text-sm font-medium text-ink-2 underline decoration-mist decoration-2 underline-offset-4 transition-colors hover:text-ink hover:decoration-ink"
             >
               {forgot
-                ? "Back to sign in"
+                ? L("Back to sign in", "Retour à la connexion")
                 : signup
-                  ? "Already have an account? Sign in"
-                  : "New to Twino? Start a free workspace"}
+                  ? L("Already have an account? Sign in", "Déjà un compte ? Se connecter")
+                  : L(
+                      "New to Twino? Start a free workspace",
+                      "Nouveau sur Twino ? Créer un espace gratuit",
+                    )}
             </button>
           )}
 
           <p className="mt-10 border-t border-mist pt-6 text-sm text-slate">
-            Clients don&rsquo;t sign in here. They open the review link you send them.
+            {L(
+              "Clients don’t sign in here. They open the review link you send them.",
+              "Vos clients ne se connectent pas ici. Ils ouvrent le lien de validation que vous leur envoyez.",
+            )}
           </p>
         </div>
       </section>
@@ -423,6 +498,7 @@ function AuthPage() {
 
 /** A live approval card on the scene: Draft -> Review -> Approved, every few seconds. */
 function StatusCard() {
+  const L = useL();
   const [i, setI] = useState(0);
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -432,7 +508,7 @@ function StatusCard() {
     const id = window.setInterval(() => setI((n) => (n + 1) % 3), 2200);
     return () => clearInterval(id);
   }, []);
-  const steps = ["Draft", "In review", "Approved"];
+  const steps = [L("Draft", "Brouillon"), L("In review", "En validation"), L("Approved", "Validé")];
   return (
     <div
       aria-hidden
@@ -443,8 +519,10 @@ function StatusCard() {
           <Photo shot="atelier-portrait" sizes="44px" alt="" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[14px] font-semibold">Winter campaign</p>
-          <p className="text-[12px] text-slate">atelier.nacre · 4 posts</p>
+          <p className="truncate text-[14px] font-semibold">
+            {L("Winter campaign", "Campagne d’hiver")}
+          </p>
+          <p className="text-[12px] text-slate">atelier.nacre · {L("4 posts", "4 publications")}</p>
         </div>
       </div>
       <div className="mt-3 flex items-center gap-1.5">

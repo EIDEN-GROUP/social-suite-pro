@@ -7,18 +7,34 @@ import { BrandIcon } from "./brand-icons";
 import agencyFace from "@/assets/twino/img/agency-face-sq-sm.webp";
 import { Container, Photo, WidePhoto, useInView, useReducedMotion, type Shot } from "./shared";
 import { pillClass, PillKnob } from "./split-cta";
+import { useL } from "@/lib/i18n";
 
 /** TODO(owner): confirm the real inbox before launch. */
 export const CONTACT_EMAIL = "dev@eiden-group.com";
 
-const CHIPS = ["Exact previews", "Comments on the post", "One-tap approval", "One link per client"];
+const CHIPS = [
+  { en: "Exact previews", fr: "Aperçus fidèles" },
+  { en: "Comments on the post", fr: "Commentaires sur le post" },
+  { en: "One-tap approval", fr: "Validation d’un geste" },
+  { en: "One link per client", fr: "Un lien par client" },
+];
 
 /* 0 sent · 1 client is looking · 2 comment · 3 approved (2.2s per beat) */
 const BEATS = [
-  { label: "Sent for review", tone: "bg-[#F0EEEA] text-ink-2", time: "11:30" },
-  { label: "Client is reviewing", tone: "bg-pending-soft text-pending-ink", time: "11:34" },
-  { label: "1 comment", tone: "bg-coral-soft text-coral-text", time: "11:38" },
-  { label: "Approved", tone: "bg-success-soft text-success-ink", time: "11:42" },
+  {
+    label: "Sent for review",
+    fr: "Envoyé pour validation",
+    tone: "bg-[#F0EEEA] text-ink-2",
+    time: "11:30",
+  },
+  {
+    label: "Client is reviewing",
+    fr: "En cours de relecture",
+    tone: "bg-pending-soft text-pending-ink",
+    time: "11:34",
+  },
+  { label: "1 comment", fr: "1 commentaire", tone: "bg-coral-soft text-coral-text", time: "11:38" },
+  { label: "Approved", fr: "Validé", tone: "bg-success-soft text-success-ink", time: "11:42" },
 ];
 const FINAL = BEATS.length - 1;
 
@@ -40,6 +56,7 @@ function useBeat() {
 }
 
 function Stage({ screen }: { screen?: React.ReactNode }) {
+  const L = useL();
   const [ref, beat] = useBeat();
   const b = BEATS[beat]!;
   const approved = beat === FINAL;
@@ -52,12 +69,15 @@ function Stage({ screen }: { screen?: React.ReactNode }) {
       {/* the scene */}
       <ArtSlot
         name="cta-scene"
-        alt="Three friends at a coral table, two of them laughing at a phone"
+        alt={L(
+          "Three friends at a coral table, two of them laughing at a phone",
+          "Trois amis à une table corail, deux d’entre eux rient devant un téléphone",
+        )}
         className="absolute inset-0 object-[60%_50%]"
         fallback={
           <WidePhoto
             name="atelier-nacre"
-            alt="Inside a small eyewear shop"
+            alt={L("Inside a small eyewear shop", "Dans une petite boutique de lunettes")}
             className="absolute inset-0 object-[60%_50%]"
             sizes="(min-width: 1024px) 1300px, 100vw"
           />
@@ -101,7 +121,9 @@ function Stage({ screen }: { screen?: React.ReactNode }) {
         <span className="leading-tight">
           <span className="block text-[13px] font-semibold text-ink">Leila, Atelier Nacre</span>
           <span className="block text-[11px] text-slate">
-            {approved ? "Approved all 9 posts" : "Reviewing on her phone"}
+            {approved
+              ? L("Approved all 9 posts", "A validé les 9 publications")
+              : L("Reviewing on her phone", "Relit sur son téléphone")}
           </span>
         </span>
       </div>
@@ -110,11 +132,11 @@ function Stage({ screen }: { screen?: React.ReactNode }) {
       <ul className="absolute right-3 top-3 hidden flex-col items-end gap-2 sm:flex lg:right-5 lg:top-5">
         {CHIPS.map((c, k) => (
           <li
-            key={c}
+            key={c.en}
             className="studio-float rounded-full bg-white/95 px-4 py-2 text-[14px] font-medium text-ink shadow-[0_6px_18px_-8px_rgba(0,0,0,0.35)] lg:text-[15px]"
             style={{ animationDelay: `${k * -1.4}s`, animationDuration: "7s" }}
           >
-            {c}
+            {L(c.en, c.fr)}
           </li>
         ))}
       </ul>
@@ -126,13 +148,17 @@ function Stage({ screen }: { screen?: React.ReactNode }) {
             <BrandIcon id="instagram" className="h-5 w-5" />
           </span>
           <div className="leading-tight">
-            <p className="text-[15px] font-semibold text-ink">Instagram post</p>
-            <p className="text-[12px] text-slate">account: @ateliernacre</p>
+            <p className="text-[15px] font-semibold text-ink">
+              {L("Instagram post", "Publication Instagram")}
+            </p>
+            <p className="text-[12px] text-slate">
+              {L("account: @ateliernacre", "compte : @ateliernacre")}
+            </p>
           </div>
         </div>
         <dl className="mt-3 space-y-2 border-t border-mist pt-3 text-[13px]">
           <div className="flex items-center justify-between gap-3">
-            <dt className="text-slate">Status</dt>
+            <dt className="text-slate">{L("Status", "Statut")}</dt>
             <dd
               key={beat}
               className={cn(
@@ -142,11 +168,11 @@ function Stage({ screen }: { screen?: React.ReactNode }) {
             >
               {approved && <Check className="h-3 w-3" strokeWidth={3} />}
               {beat === 2 && <MessageCircle className="h-3 w-3" />}
-              {b.label}
+              {L(b.label, b.fr)}
             </dd>
           </div>
           <div className="flex items-center justify-between gap-3">
-            <dt className="text-slate">Last update</dt>
+            <dt className="text-slate">{L("Last update", "Dernière mise à jour")}</dt>
             <dd className="font-mono tabular-nums text-ink">{b.time}</dd>
           </div>
         </dl>
@@ -156,6 +182,11 @@ function Stage({ screen }: { screen?: React.ReactNode }) {
 }
 
 const SIZES = ["1 to 5", "6 to 20", "20+"] as const;
+const SIZE_FR: Record<(typeof SIZES)[number], string> = {
+  "1 to 5": "1 à 5",
+  "6 to 20": "6 à 20",
+  "20+": "20+",
+};
 
 const FLOAT_LABEL =
   "pointer-events-none absolute left-9 top-1/2 -translate-y-1/2 text-[13px] text-slate transition-all duration-200 peer-focus:top-2.5 peer-focus:text-[10px] peer-focus:text-coral-text peer-[:not(:placeholder-shown)]:top-2.5 peer-[:not(:placeholder-shown)]:text-[10px]";
@@ -195,6 +226,7 @@ function Field({
 
 /** Set-up request. There is no backend for leads yet, so it opens an email with everything filled in. */
 function SetupForm({ glass = false }: { glass?: boolean }) {
+  const L = useL();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [agency, setAgency] = useState("");
@@ -204,13 +236,24 @@ function SetupForm({ glass = false }: { glass?: boolean }) {
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!name.trim()) return setErr("Add your name");
+    if (!name.trim()) return setErr(L("Add your name", "Indiquez votre nom"));
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
-      return setErr("Enter a work email, like you@agency.com");
+      return setErr(
+        L(
+          "Enter a work email, like you@agency.com",
+          "Saisissez un e-mail pro, par exemple vous@agence.com",
+        ),
+      );
     setErr("");
-    const body = `Hi Twino,\n\nWe'd like to set up an approval room.\n\nName: ${name.trim()}\nEmail: ${email.trim()}\nAgency: ${agency.trim() || "-"}\nClients: ${size}\n`;
+    const body = L(
+      `Hi Twino,\n\nWe'd like to set up an approval room.\n\nName: ${name.trim()}\nEmail: ${email.trim()}\nAgency: ${agency.trim() || "-"}\nClients: ${size}\n`,
+      `Bonjour Twino,\n\nNous souhaitons ouvrir un espace de validation.\n\nNom : ${name.trim()}\nE-mail : ${email.trim()}\nAgence : ${agency.trim() || "-"}\nClients : ${SIZE_FR[size]}\n`,
+    );
     window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
-      `Approval room for ${agency.trim() || name.trim()}`,
+      L(
+        `Approval room for ${agency.trim() || name.trim()}`,
+        `Espace de validation pour ${agency.trim() || name.trim()}`,
+      ),
     )}&body=${encodeURIComponent(body)}`;
     setSent(true);
   }
@@ -221,8 +264,8 @@ function SetupForm({ glass = false }: { glass?: boolean }) {
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
       .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "") || "your-agency";
-  const brand = agency.trim() || "Your agency";
+      .replace(/^-+|-+$/g, "") || L("your-agency", "votre-agence");
+  const brand = agency.trim() || L("Your agency", "Votre agence");
   const initials = brand
     .split(/\s+/)
     .map((w) => w[0])
@@ -283,7 +326,7 @@ function SetupForm({ glass = false }: { glass?: boolean }) {
             glass ? "rounded-full bg-white/80 px-2.5 py-0.5 text-ink" : "text-ink",
           )}
         >
-          New room
+          {L("New room", "Nouvel espace")}
         </span>
         <TwinoMark className="h-6 w-6" />
       </div>
@@ -316,7 +359,10 @@ function SetupForm({ glass = false }: { glass?: boolean }) {
                 twino.ma/c/<span className="text-ink">{slug}</span>
               </p>
             </div>
-            <span className="flex shrink-0 -space-x-1.5" aria-label={`${size} clients`}>
+            <span
+              className="flex shrink-0 -space-x-1.5"
+              aria-label={L(`${size} clients`, `${SIZE_FR[size]} clients`)}
+            >
               {faces.slice(0, nFaces).map((f) => (
                 <span
                   key={f}
@@ -339,13 +385,13 @@ function SetupForm({ glass = false }: { glass?: boolean }) {
               ))}
             </span>
             <span className="text-[10px] font-semibold tabular-nums text-ink-2">
-              {done} of 3 ready
+              {L(`${done} of 3 ready`, `${done} sur 3 remplis`)}
             </span>
           </div>
         </div>
 
         <form onSubmit={submit} noValidate className="mt-3 flex flex-col gap-2">
-          <Field icon={UserRound} ok={okName} label="Your name">
+          <Field icon={UserRound} ok={okName} label={L("Your name", "Votre nom")}>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -354,7 +400,7 @@ function SetupForm({ glass = false }: { glass?: boolean }) {
               className={field}
             />
           </Field>
-          <Field icon={Building2} ok={okAgency} label="Agency">
+          <Field icon={Building2} ok={okAgency} label={L("Agency", "Agence")}>
             <input
               value={agency}
               onChange={(e) => setAgency(e.target.value)}
@@ -363,7 +409,7 @@ function SetupForm({ glass = false }: { glass?: boolean }) {
               className={field}
             />
           </Field>
-          <Field icon={Mail} ok={okEmail} label="Work email">
+          <Field icon={Mail} ok={okEmail} label={L("Work email", "E-mail pro")}>
             <input
               type="email"
               value={email}
@@ -376,7 +422,7 @@ function SetupForm({ glass = false }: { glass?: boolean }) {
           </Field>
           <div
             role="group"
-            aria-label="How many clients"
+            aria-label={L("How many clients", "Combien de clients")}
             className="grid grid-cols-3 gap-1 rounded-full bg-white/50 p-1"
           >
             {SIZES.map((v) => (
@@ -392,7 +438,7 @@ function SetupForm({ glass = false }: { glass?: boolean }) {
                     : "text-ink-2",
                 )}
               >
-                {v}
+                {L(v, SIZE_FR[v])}
               </button>
             ))}
           </div>
@@ -409,7 +455,9 @@ function SetupForm({ glass = false }: { glass?: boolean }) {
             )}
           >
             <span className="tw-pill-label relative whitespace-nowrap">
-              {ready ? "Set up my room" : "Fill in to set up"}
+              {ready
+                ? L("Set up my room", "Créer mon espace")
+                : L("Fill in to set up", "Remplissez pour commencer")}
             </span>
             <PillKnob tone="coral" size="md" />
           </button>
@@ -419,7 +467,10 @@ function SetupForm({ glass = false }: { glass?: boolean }) {
               glass && "mx-auto rounded-full bg-white/80 px-2.5 py-0.5",
             )}
           >
-            Opens your email app with these details.
+            {L(
+              "Opens your email app with these details.",
+              "Ouvre votre messagerie avec ces informations.",
+            )}
           </p>
         </form>
       </div>
@@ -429,6 +480,7 @@ function SetupForm({ glass = false }: { glass?: boolean }) {
 }
 
 export function FinalCta() {
+  const L = useL();
   return (
     <section id="cta" aria-labelledby="cta-title" className="pb-10 pt-8 sm:pt-12">
       <Container>
@@ -439,17 +491,19 @@ export function FinalCta() {
             className="text-[2.3rem] font-bold leading-[0.98] tracking-[-0.045em] text-ink sm:text-[3.4rem] lg:text-[4rem]"
           >
             <span className="ln">
-              <span>Still approving in WhatsApp?</span>
+              <span>
+                {L("Still approving in WhatsApp?", "Encore des validations sur WhatsApp ?")}
+              </span>
             </span>
             <span className="ln">
-              <span className="text-coral-text">You don&rsquo;t have to.</span>
+              <span className="text-coral-text">{L("You don’t have to.", "Plus besoin.")}</span>
             </span>
           </h2>
           <ul data-reveal className="space-y-2 text-[15px] text-ink-2">
             {[
-              "Exact previews for every platform",
-              "Clients approve from one link",
-              "No account for them, ever",
+              L("Exact previews for every platform", "Des aperçus fidèles pour chaque réseau"),
+              L("Clients approve from one link", "Vos clients valident depuis un seul lien"),
+              L("No account for them, ever", "Aucun compte à créer pour eux, jamais"),
             ].map((t) => (
               <li key={t} className="flex items-center gap-2.5">
                 <span className="grid h-6 w-6 place-items-center rounded-full bg-coral-soft text-coral-text">

@@ -17,11 +17,15 @@ import { cn } from "@/lib/utils";
 import { TwinoLogo } from "./logo";
 import { ArtSlot } from "./art";
 import { GhostCta, SplitCta } from "./split-cta";
+import { LangSwitch } from "./lang-switch";
+import { sitePath, useL, useLocale } from "@/lib/i18n";
 
 type Item = {
   href: string;
   label: string;
   sub: string;
+  labelFr: string;
+  subFr: string;
   icon: typeof Layers;
   art: string;
   tint: string;
@@ -32,6 +36,8 @@ const PRODUCT: Item[] = [
     href: "/#product",
     label: "Review workspace",
     sub: "Every platform and format, in one window",
+    labelFr: "Espace de validation",
+    subFr: "Tous les réseaux et formats, dans une seule fenêtre",
     icon: LayoutGrid,
     art: "card-preview",
     tint: "bg-coral-soft text-coral-text",
@@ -40,6 +46,8 @@ const PRODUCT: Item[] = [
     href: "/#features",
     label: "Feedback on the post",
     sub: "Comments pinned to the exact spot",
+    labelFr: "Retours sur la publication",
+    subFr: "Des commentaires épinglés au bon endroit",
     icon: MessageSquare,
     art: "card-feedback",
     tint: "bg-[#EAF0FC] text-[#2349A3]",
@@ -48,6 +56,8 @@ const PRODUCT: Item[] = [
     href: "/#features",
     label: "One-tap approval",
     sub: "Approve or ask for changes in a tap",
+    labelFr: "Validation en un geste",
+    subFr: "Valider ou demander des modifications, d’un toucher",
     icon: Workflow,
     art: "card-approval",
     tint: "bg-success-soft text-success-ink",
@@ -56,6 +66,8 @@ const PRODUCT: Item[] = [
     href: "/#share",
     label: "Share links",
     sub: "One private link per client, no accounts",
+    labelFr: "Liens de partage",
+    subFr: "Un lien privé par client, sans compte",
     icon: Link2,
     art: "card-share",
     tint: "bg-pending-soft text-pending-ink",
@@ -68,30 +80,40 @@ const AUDIENCE = [
     icon: Users,
     art: "menu-agencies",
     line: "Every client in its own review room",
+    labelFr: "Agences créatives",
+    lineFr: "Chaque client dans son propre espace client",
   },
   {
     label: "Social teams",
     icon: Layers,
     art: "menu-teams",
     line: "One sign-off across all your accounts",
+    labelFr: "Équipes social media",
+    lineFr: "Une seule validation pour tous vos comptes",
   },
   {
     label: "Freelancers",
     icon: Monitor,
     art: "menu-freelancers",
     line: "Send one link, get a clear yes",
+    labelFr: "Freelances",
+    lineFr: "Un lien envoyé, un oui sans ambiguïté",
   },
   {
     label: "Clients",
     icon: User,
     art: "menu-clients",
     line: "Approve from your phone, no account",
+    labelFr: "Clients",
+    lineFr: "Validez depuis votre téléphone, sans compte",
   },
 ];
 
 type MenuId = "product" | "agencies" | null;
 
 export function Navbar() {
+  const L = useL();
+  const locale = useLocale();
   const [scrolled, setScrolled] = useState(false);
   const [progress, setProgress] = useState(0);
   const [open, setOpen] = useState(false);
@@ -166,7 +188,7 @@ export function Navbar() {
   };
 
   const trigger =
-    "relative z-10 inline-flex h-10 items-center gap-1 rounded-full px-3.5 text-[15px] text-ink transition-colors duration-150";
+    "relative z-10 inline-flex h-10 items-center gap-1 whitespace-nowrap rounded-full px-3 text-[15px] text-ink transition-colors duration-150 lg:px-2 xl:px-3.5";
 
   return (
     <header className="sticky top-0 z-40 px-3 sm:px-6">
@@ -184,11 +206,11 @@ export function Navbar() {
             scrolled ? "h-[58px]" : "h-[68px]",
           )}
         >
-          <div className="flex items-center gap-6 lg:gap-10">
+          <div className="flex items-center gap-6 lg:gap-4 xl:gap-10">
             <a
-              href="/#top"
+              href={sitePath(locale, "/#top")}
               className="group inline-flex h-10 items-center text-[24px]"
-              aria-label="Twino, back to top"
+              aria-label={L("Twino, back to top", "Twino, retour en haut")}
             >
               <span className="transition-transform duration-300 group-hover:-rotate-3 group-hover:scale-[1.04]">
                 <TwinoLogo />
@@ -197,7 +219,7 @@ export function Navbar() {
 
             <nav
               ref={navRef}
-              aria-label="Main"
+              aria-label={L("Main", "Principal")}
               className="relative hidden items-center lg:flex"
               onMouseLeave={() => !menu && setPill((p) => ({ ...p, on: false }))}
             >
@@ -220,7 +242,7 @@ export function Navbar() {
                 onClick={() => setMenu((m) => (m === "product" ? null : "product"))}
                 className={trigger}
               >
-                Product
+                {L("Product", "Produit")}
                 <ChevronDown
                   className={cn(
                     "h-4 w-4 transition-transform duration-300",
@@ -230,18 +252,18 @@ export function Navbar() {
                 />
               </button>
               <a
-                href="/#how"
+                href={sitePath(locale, "/#how")}
                 onMouseEnter={(e) => {
                   movePill(e.currentTarget);
                   setMenu(null);
                 }}
                 onFocus={(e) => movePill(e.currentTarget)}
-                className={trigger}
+                className={cn(trigger, locale === "fr" && "hidden xl:inline-flex")}
               >
-                How it works
+                {L("How it works", "Comment ça marche")}
               </a>
               <a
-                href="/#pricing"
+                href={sitePath(locale, "/#pricing")}
                 onMouseEnter={(e) => {
                   movePill(e.currentTarget);
                   setMenu(null);
@@ -249,18 +271,18 @@ export function Navbar() {
                 onFocus={(e) => movePill(e.currentTarget)}
                 className={trigger}
               >
-                Pricing
+                {L("Pricing", "Tarifs")}
               </a>
               <a
-                href="/#platforms"
+                href={sitePath(locale, "/#platforms")}
                 onMouseEnter={(e) => {
                   movePill(e.currentTarget);
                   setMenu(null);
                 }}
                 onFocus={(e) => movePill(e.currentTarget)}
-                className={trigger}
+                className={cn(trigger, "hidden xl:inline-flex")}
               >
-                Platforms
+                {L("Platforms", "Plateformes")}
               </a>
               <button
                 type="button"
@@ -275,7 +297,7 @@ export function Navbar() {
                 onClick={() => setMenu((m) => (m === "agencies" ? null : "agencies"))}
                 className={trigger}
               >
-                For agencies
+                {L("For agencies", "Pour les agences")}
                 <ChevronDown
                   className={cn(
                     "h-4 w-4 transition-transform duration-300",
@@ -288,8 +310,9 @@ export function Navbar() {
           </div>
 
           <div className="flex items-center gap-2">
+            <LangSwitch className="hidden min-[1360px]:inline-flex" />
             <GhostCta href="/auth" size="sm" className="hidden md:inline-flex">
-              Log in
+              {L("Log in", "Connexion")}
             </GhostCta>
             <SplitCta
               href="/auth?mode=signup"
@@ -297,14 +320,16 @@ export function Navbar() {
               size="sm"
               className="hidden sm:inline-flex"
             >
-              Start free
+              {L("Start free", "Essai gratuit")}
             </SplitCta>
             <button
               type="button"
               onClick={() => setOpen((o) => !o)}
               aria-expanded={open}
               aria-controls="mobile-nav"
-              aria-label={open ? "Close menu" : "Open menu"}
+              aria-label={
+                open ? L("Close menu", "Fermer le menu") : L("Open menu", "Ouvrir le menu")
+              }
               className="grid h-11 w-11 place-items-center rounded-full text-ink transition-colors hover:bg-canvas lg:hidden"
             >
               {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -320,13 +345,13 @@ export function Navbar() {
             className="tw-menu absolute left-1/2 top-full z-10 mt-2 hidden w-[620px] -translate-x-1/2 rounded-[24px] border border-mist bg-white p-3 shadow-[var(--shadow-floating)] lg:block"
           >
             <p className="px-3 pb-2 pt-1.5 text-[14px] font-medium text-slate">
-              Everything a sign-off needs
+              {L("Everything a sign-off needs", "Tout ce qu’il faut pour valider")}
             </p>
             <ul className="grid grid-cols-2 gap-1.5">
               {PRODUCT.map((it, k) => (
                 <li key={it.label} className="tw-stagger" style={{ ["--i" as string]: k }}>
                   <a
-                    href={it.href}
+                    href={sitePath(locale, it.href)}
                     onClick={() => setMenu(null)}
                     className="group flex items-center gap-3 rounded-[18px] p-2 pr-3 transition-colors hover:bg-canvas"
                   >
@@ -338,8 +363,12 @@ export function Navbar() {
                       />
                     </span>
                     <span className="min-w-0 leading-tight">
-                      <span className="block text-[15px] font-semibold text-ink">{it.label}</span>
-                      <span className="mt-1 block text-[13px] text-slate">{it.sub}</span>
+                      <span className="block text-[15px] font-semibold text-ink">
+                        {L(it.label, it.labelFr)}
+                      </span>
+                      <span className="mt-1 block text-[13px] text-slate">
+                        {L(it.sub, it.subFr)}
+                      </span>
                     </span>
                   </a>
                 </li>
@@ -356,13 +385,13 @@ export function Navbar() {
             className="tw-menu absolute left-1/2 top-full z-10 mt-2 hidden w-[560px] -translate-x-1/2 rounded-[24px] border border-mist bg-white p-3 shadow-[var(--shadow-floating)] lg:block"
           >
             <p className="px-3 pb-2 pt-1.5 text-[14px] font-medium text-slate">
-              Made for the people who make the work
+              {L("Made for the people who make the work", "Pensé pour celles et ceux qui créent")}
             </p>
             <ul className="grid grid-cols-2 gap-1.5">
               {AUDIENCE.map((a, k) => (
                 <li key={a.label} className="tw-stagger" style={{ ["--i" as string]: k }}>
                   <a
-                    href="/#features"
+                    href={sitePath(locale, "/#features")}
                     onClick={() => setMenu(null)}
                     className="group flex items-center gap-3 rounded-[18px] p-2 pr-3 transition-colors hover:bg-canvas"
                   >
@@ -374,8 +403,12 @@ export function Navbar() {
                       />
                     </span>
                     <span className="min-w-0 leading-tight">
-                      <span className="block text-[15px] font-semibold text-ink">{a.label}</span>
-                      <span className="mt-1 block text-[13px] text-slate">{a.line}</span>
+                      <span className="block text-[15px] font-semibold text-ink">
+                        {L(a.label, a.labelFr)}
+                      </span>
+                      <span className="mt-1 block text-[13px] text-slate">
+                        {L(a.line, a.lineFr)}
+                      </span>
                     </span>
                   </a>
                 </li>
@@ -396,26 +429,31 @@ export function Navbar() {
       {open && (
         <nav
           id="mobile-nav"
-          aria-label="Mobile"
+          aria-label={L("Mobile", "Menu mobile")}
           data-lenis-prevent
           className="tw-menu fixed inset-x-3 top-[76px] z-40 max-h-[calc(100dvh-90px)] overflow-y-auto rounded-[24px] border border-mist bg-white p-4 shadow-[var(--shadow-floating)] lg:hidden"
         >
           <ul>
             {[
-              ...PRODUCT.map((p) => ({ href: p.href, label: p.label, icon: p.icon })),
-              { href: "/#how", label: "How it works", icon: Workflow },
-              { href: "/#platforms", label: "Platforms", icon: Layers },
-              { href: "/pricing", label: "Pricing", icon: Sparkle },
-              { href: "/#features", label: "For agencies", icon: Users },
+              ...PRODUCT.map((p) => ({
+                href: p.href,
+                label: p.label,
+                fr: p.labelFr,
+                icon: p.icon,
+              })),
+              { href: "/#how", label: "How it works", fr: "Comment ça marche", icon: Workflow },
+              { href: "/#platforms", label: "Platforms", fr: "Plateformes", icon: Layers },
+              { href: "/pricing", label: "Pricing", fr: "Tarifs", icon: Sparkle },
+              { href: "/#features", label: "For agencies", fr: "Pour les agences", icon: Users },
             ].map((l, k) => (
               <li key={l.label} className="tw-stagger" style={{ ["--i" as string]: k }}>
                 <a
-                  href={l.href}
+                  href={sitePath(locale, l.href)}
                   onClick={() => setOpen(false)}
                   className="flex h-14 items-center gap-3 border-b border-mist text-[19px] font-semibold tracking-[-0.01em] text-ink"
                 >
                   <l.icon className="h-5 w-5 text-coral-text" strokeWidth={1.75} />
-                  {l.label}
+                  {L(l.label, l.fr)}
                 </a>
               </li>
             ))}
@@ -427,12 +465,13 @@ export function Navbar() {
               onClick={() => setOpen(false)}
               className="w-full"
             >
-              Start free
+              {L("Start free", "Commencer gratuitement")}
             </SplitCta>
             <GhostCta href="/auth" className="w-full">
-              Log in
+              {L("Log in", "Se connecter")}
             </GhostCta>
           </div>
+          <LangSwitch className="mt-4" />
         </nav>
       )}
     </header>

@@ -11,18 +11,40 @@ import {
   X,
 } from "lucide-react";
 import type { Post } from "@/lib/types";
-import { formatPostedAt, postedAgo } from "@/lib/posted";
+import { formatPostedAt } from "@/lib/posted";
+import { intlTag, useL, useLocale, type Locale } from "@/lib/i18n";
+import { postTypeLabel } from "@/components/Media";
 import { cn } from "@/lib/utils";
 import {
   CommentThreads,
   PinLayer,
   useComments,
   usePinState,
+  timeAgo,
   type CommentsApi,
 } from "@/components/comments/Pins";
 import { PlatformIcon } from "@/components/social/PlatformBadge";
 
-const QUICK_CHIPS = ["Adjust crop", "Update copy", "Ready to publish", "Loved it"];
+const QUICK_CHIPS: { en: string; fr: string }[] = [
+  { en: "Adjust crop", fr: "Ajuster le cadrage" },
+  { en: "Update copy", fr: "Revoir le texte" },
+  { en: "Ready to publish", fr: "Prêt à publier" },
+  { en: "Loved it", fr: "J’adore" },
+];
+
+/** "Tue, Oct 6 · 3:20 PM" in English (unchanged), « mar. 6 oct. · 15:20 » in French. */
+function postedAt(iso: string, locale: Locale): string {
+  if (locale !== "fr") return formatPostedAt(iso);
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const date = d.toLocaleDateString(intlTag(locale), {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
+  const time = d.toLocaleTimeString(intlTag(locale), { hour: "numeric", minute: "2-digit" });
+  return `${date} · ${time}`;
+}
 
 function isVideoUrl(url: string, primaryVideo: boolean, isPrimary: boolean) {
   if (isPrimary && primaryVideo) return true;
@@ -63,6 +85,8 @@ export function PostViewer({
   onPrev: () => void;
   onNext: () => void;
 }) {
+  const L = useL();
+  const locale = useLocale();
   const media = useMemo(() => {
     return [post.media_url, ...(post.extra_media ?? [])].filter(Boolean) as string[];
   }, [post.media_url, post.extra_media]);
@@ -94,7 +118,7 @@ export function PostViewer({
   const isPosted = post.status === "posted";
 
   const st = VIEW_STATUS[post.status] ?? VIEW_STATUS.pending!;
-  const who = company?.name ?? "Your brand";
+  const who = company?.name ?? L("Your brand", "Votre marque");
   const handle = company?.username ? `@${company.username}` : who;
   const Avatar = ({ size = "h-9 w-9" }: { size?: string }) => (
     <span
@@ -117,7 +141,7 @@ export function PostViewer({
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label={`Post ${index + 1} of ${total}`}
+      aria-label={L(`Post ${index + 1} of ${total}`, `Publication ${index + 1} sur ${total}`)}
     >
       {/* the post itself, blurred, as the room's backdrop */}
       <div aria-hidden className="absolute inset-0 overflow-hidden bg-ink">
@@ -163,7 +187,11 @@ export function PostViewer({
                 <img
                   key={current}
                   src={current}
-                  alt={post.caption ? post.caption.slice(0, 120) : "Post preview"}
+                  alt={
+                    post.caption
+                      ? post.caption.slice(0, 120)
+                      : L("Post preview", "Aperçu de la publication")
+                  }
                   className="relative block max-h-[92vh] max-w-full object-contain shadow-[0_20px_60px_-20px_rgba(0,0,0,0.6)]"
                 />
               )}
@@ -180,13 +208,13 @@ export function PostViewer({
             </div>
           ) : (
             <div className="grid h-72 w-96 place-items-center text-sm text-white/50">
-              No media for this post
+              {L("No media for this post", "Aucun média pour cette publication")}
             </div>
           )}
 
           <span className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-[12px] font-semibold capitalize text-ink backdrop-blur-sm">
             <PlatformIcon platform={post.platform} className="h-3.5 w-3.5" />
-            {post.post_type}
+            {postTypeLabel(post.post_type, locale)}
           </span>
 
           {media.length > 1 && (
@@ -195,7 +223,7 @@ export function PostViewer({
                 type="button"
                 onClick={() => setMediaIndex((i) => (i - 1 + media.length) % media.length)}
                 className="absolute left-4 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-ink shadow transition-colors hover:bg-white"
-                aria-label="Previous media"
+                aria-label={L("Previous media", "Média précédent")}
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
@@ -203,7 +231,7 @@ export function PostViewer({
                 type="button"
                 onClick={() => setMediaIndex((i) => (i + 1) % media.length)}
                 className="absolute right-4 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-ink shadow transition-colors hover:bg-white"
-                aria-label="Next media"
+                aria-label={L("Next media", "Média suivant")}
               >
                 <ChevronRight className="h-5 w-5" />
               </button>
@@ -213,7 +241,7 @@ export function PostViewer({
                     key={m}
                     type="button"
                     onClick={() => setMediaIndex(i)}
-                    aria-label={`Media ${i + 1}`}
+                    aria-label={L(`Media ${i + 1}`, `Média ${i + 1}`)}
                     className={cn(
                       "h-1.5 rounded-full transition-all",
                       i === mediaIndex ? "w-5 bg-white" : "w-1.5 bg-white/50",
@@ -231,7 +259,7 @@ export function PostViewer({
               onClick={onPrev}
               disabled={index <= 0}
               className="grid h-8 w-8 place-items-center rounded-full text-ink transition-colors hover:bg-ink hover:text-white disabled:pointer-events-none disabled:opacity-30"
-              aria-label="Previous post"
+              aria-label={L("Previous post", "Publication précédente")}
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -243,7 +271,7 @@ export function PostViewer({
               onClick={onNext}
               disabled={index >= total - 1}
               className="grid h-8 w-8 place-items-center rounded-full text-ink transition-colors hover:bg-ink hover:text-white disabled:pointer-events-none disabled:opacity-30"
-              aria-label="Next post"
+              aria-label={L("Next post", "Publication suivante")}
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -262,14 +290,14 @@ export function PostViewer({
               <p className="truncate text-[14px] font-semibold text-ink">{handle}</p>
               <p className="flex items-center gap-1.5 text-[12px] text-slate">
                 <span className={cn("h-1.5 w-1.5 rounded-full", st.dot)} />
-                {st.label}
+                {L(st.label, st.fr)}
               </p>
             </div>
             <button
               type="button"
               onClick={onClose}
               className="grid h-10 w-10 place-items-center rounded-full bg-canvas text-ink-2 transition-colors hover:bg-mist hover:text-ink"
-              aria-label="Close"
+              aria-label={L("Close", "Fermer")}
             >
               <X className="h-[18px] w-[18px]" />
             </button>
@@ -281,13 +309,16 @@ export function PostViewer({
               <Avatar size="h-8 w-8" />
               <p className="min-w-0 whitespace-pre-line text-[14px] leading-relaxed text-ink">
                 <span className="mr-1.5 font-semibold">{handle}</span>
-                {post.caption || <span className="text-slate">No caption yet</span>}
+                {post.caption || (
+                  <span className="text-slate">{L("No caption yet", "Pas encore de légende")}</span>
+                )}
               </p>
             </div>
 
             {post.scheduled_at && (
               <p className="flex items-center gap-2 rounded-[14px] bg-[#EAF0FC] px-3.5 py-2.5 text-[13px] text-[#2349A3]">
-                <Clock className="h-4 w-4" /> Planned for {formatPostedAt(post.scheduled_at)}
+                <Clock className="h-4 w-4" /> {L("Planned for", "Prévue le")}{" "}
+                {postedAt(post.scheduled_at, locale)}
               </p>
             )}
 
@@ -312,7 +343,9 @@ export function PostViewer({
             {post.client_comment && (
               <div className="flex justify-end">
                 <div className="max-w-[85%] rounded-[18px] rounded-br-[6px] bg-coral-soft px-3.5 py-2.5 text-[14px] leading-snug text-ink">
-                  <p className="mb-0.5 text-[11px] font-semibold text-coral-text">Your last note</p>
+                  <p className="mb-0.5 text-[11px] font-semibold text-coral-text">
+                    {L("Your last note", "Votre dernière note")}
+                  </p>
                   {post.client_comment}
                 </div>
               </div>
@@ -321,11 +354,12 @@ export function PostViewer({
             {isPosted && (
               <div className="rounded-[18px] bg-[#EAF0FC] p-4">
                 <p className="flex items-center gap-2 text-[15px] font-semibold text-[#2349A3]">
-                  <BadgeCheck className="h-5 w-5" /> This post is live
+                  <BadgeCheck className="h-5 w-5" />{" "}
+                  {L("This post is live", "Cette publication est en ligne")}
                 </p>
                 {post.posted_at && (
                   <p className="mt-1 text-[13px] text-[#2349A3]/80">
-                    {formatPostedAt(post.posted_at)} · {postedAgo(post.posted_at)}
+                    {postedAt(post.posted_at, locale)} · {timeAgo(post.posted_at, locale)}
                   </p>
                 )}
                 {post.post_url && (
@@ -335,7 +369,8 @@ export function PostViewer({
                     rel="noopener noreferrer"
                     className="mt-3 inline-flex h-10 items-center gap-1.5 rounded-full bg-[#2349A3] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#1b3a85]"
                   >
-                    <ExternalLink className="h-4 w-4" /> Open the live post
+                    <ExternalLink className="h-4 w-4" />{" "}
+                    {L("Open the live post", "Voir la publication en ligne")}
                   </a>
                 )}
               </div>
@@ -345,7 +380,7 @@ export function PostViewer({
           {!isPosted ? (
             <div className="shrink-0 border-t border-[#F0EFEB] px-5 py-4">
               <div className="mb-2 flex gap-1.5 overflow-x-auto [scrollbar-width:none]">
-                {QUICK_CHIPS.map((c) => (
+                {QUICK_CHIPS.map(({ en, fr }) => L(en, fr)).map((c) => (
                   <button
                     key={c}
                     type="button"
@@ -357,14 +392,17 @@ export function PostViewer({
                 ))}
               </div>
               <label htmlFor="viewer-note" className="sr-only">
-                Note for your studio
+                {L("Note for your studio", "Note pour votre agence")}
               </label>
               <textarea
                 id="viewer-note"
                 value={note}
                 onChange={(e) => onNoteChange(e.target.value)}
                 rows={2}
-                placeholder="Add a note for your studio…"
+                placeholder={L(
+                  "Add a note for your studio…",
+                  "Ajoutez une note pour votre agence…",
+                )}
                 className="w-full resize-none rounded-[16px] border border-mist bg-[#FAFAF8] px-3.5 py-2.5 text-[14px] text-ink outline-none transition-[border-color,background-color] placeholder:text-slate focus:border-ink focus:bg-white"
               />
               <div className="mt-3 grid grid-cols-2 gap-2">
@@ -374,7 +412,7 @@ export function PostViewer({
                   onClick={onReject}
                   className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#F0EEEA] text-[14px] font-semibold text-ink transition-colors hover:bg-danger-soft hover:text-danger-ink disabled:opacity-50"
                 >
-                  <Pencil className="h-4 w-4" /> Changes
+                  <Pencil className="h-4 w-4" /> {L("Changes", "Modifications")}
                 </button>
                 <button
                   type="button"
@@ -382,7 +420,7 @@ export function PostViewer({
                   onClick={onApprove}
                   className="group inline-flex h-12 items-center justify-between rounded-full bg-success-ink pl-5 pr-1 text-[15px] font-semibold text-white transition-colors hover:bg-[#0c5432] disabled:opacity-50"
                 >
-                  {post.status === "approved" ? "Approved" : "Approve"}
+                  {post.status === "approved" ? L("Approved", "Validé") : L("Approve", "Valider")}
                   <span className="grid h-10 w-10 place-items-center rounded-full bg-white text-success-ink transition-transform duration-300 group-hover:rotate-[-8deg]">
                     <Check className="h-5 w-5" strokeWidth={3} />
                   </span>
@@ -392,11 +430,13 @@ export function PostViewer({
                 <span className="inline-flex items-center gap-1.5">
                   <Clock className="h-3.5 w-3.5" />
                   {post.decided_at
-                    ? `Last decision ${postedAgo(post.decided_at)}`
-                    : "Waiting for your review"}
+                    ? L("Last decision", "Dernière décision") +
+                      " " +
+                      timeAgo(post.decided_at, locale)
+                    : L("Waiting for your review", "En attente de votre avis")}
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <Lock className="h-3.5 w-3.5" /> Private
+                  <Lock className="h-3.5 w-3.5" /> {L("Private", "Privé")}
                 </span>
               </p>
             </div>
@@ -407,9 +447,29 @@ export function PostViewer({
   );
 }
 
-const VIEW_STATUS: Record<string, { label: string; chip: string; dot: string }> = {
-  pending: { label: "Waiting", chip: "bg-pending-soft text-pending-ink", dot: "bg-pending" },
-  approved: { label: "Approved", chip: "bg-success-soft text-success-ink", dot: "bg-success" },
-  rejected: { label: "Changes asked", chip: "bg-danger-soft text-danger-ink", dot: "bg-[#D9435F]" },
-  posted: { label: "Posted", chip: "bg-[#EAF0FC] text-[#2349A3]", dot: "bg-[#3567D6]" },
+const VIEW_STATUS: Record<string, { label: string; fr: string; chip: string; dot: string }> = {
+  pending: {
+    label: "Waiting",
+    fr: "En attente",
+    chip: "bg-pending-soft text-pending-ink",
+    dot: "bg-pending",
+  },
+  approved: {
+    label: "Approved",
+    fr: "Validé",
+    chip: "bg-success-soft text-success-ink",
+    dot: "bg-success",
+  },
+  rejected: {
+    label: "Changes asked",
+    fr: "Modifications demandées",
+    chip: "bg-danger-soft text-danger-ink",
+    dot: "bg-[#D9435F]",
+  },
+  posted: {
+    label: "Posted",
+    fr: "Publié",
+    chip: "bg-[#EAF0FC] text-[#2349A3]",
+    dot: "bg-[#3567D6]",
+  },
 };

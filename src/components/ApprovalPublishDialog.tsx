@@ -22,6 +22,7 @@ import {
   publishNow,
   schedulePublish,
 } from "@/lib/publishing/publishing.functions";
+import { useL } from "@/lib/i18n";
 
 type Account = {
   id: string;
@@ -45,6 +46,7 @@ interface Props {
  * Approval never auto-publishes - the team explicitly confirms here.
  */
 export function ApprovalPublishDialog({ post, company, onClose, onDismiss }: Props) {
+  const L = useL();
   const loadContext = useServerFn(getPublishableContext);
   const doPublishNow = useServerFn(publishNow);
   const doSchedule = useServerFn(schedulePublish);
@@ -77,14 +79,23 @@ export function ApprovalPublishDialog({ post, company, onClose, onDismiss }: Pro
   const selected = accounts.find((a) => a.id === accountId) ?? null;
 
   async function runPublishNow() {
-    if (!selected) return toast.error("Select an account first.");
-    if (!selected.can_publish) return toast.error("This account cannot publish this content.");
+    if (!selected)
+      return toast.error(L("Select an account first.", "Choisissez d’abord un compte."));
+    if (!selected.can_publish)
+      return toast.error(
+        L("This account cannot publish this content.", "Ce compte ne peut pas publier ce contenu."),
+      );
     setBusy(true);
-    const tid = publishingToast("Publishing…");
+    const tid = publishingToast(L("Publishing…", "Publication en cours…"));
     try {
       const res = await doPublishNow({ data: { postId: post.id, socialAccountId: selected.id } });
-      if (res.status === "published") publishingSuccess(tid);
-      else publishingWarning(tid, res.error ?? `Publishing status: ${res.status}`);
+      if (res.status === "published") publishingSuccess(tid, L("Published", "Publié"));
+      else
+        publishingWarning(
+          tid,
+          res.error ??
+            L(`Publishing status: ${res.status}`, `Statut de publication${" "}: ${res.status}`),
+        );
       onClose();
     } catch (err) {
       publishingError(tid, (err as Error).message);
@@ -94,17 +105,20 @@ export function ApprovalPublishDialog({ post, company, onClose, onDismiss }: Pro
   }
 
   async function runSchedule() {
-    if (!selected) return toast.error("Select an account first.");
-    if (!scheduledFor) return toast.error("Pick a date and time.");
+    if (!selected)
+      return toast.error(L("Select an account first.", "Choisissez d’abord un compte."));
+    if (!scheduledFor)
+      return toast.error(L("Pick a date and time.", "Choisissez une date et une heure."));
     setBusy(true);
-    const tid = publishingToast("Scheduling…");
+    const tid = publishingToast(L("Scheduling…", "Programmation…"));
     try {
       const iso = new Date(scheduledFor).toISOString();
       const res = await doSchedule({
         data: { postId: post.id, socialAccountId: selected.id, scheduledFor: iso },
       });
-      if ("scheduled" in res && res.scheduled) publishingDone(tid, "Scheduled for publishing");
-      else publishingSuccess(tid);
+      if ("scheduled" in res && res.scheduled)
+        publishingDone(tid, L("Scheduled for publishing", "Publication programmée"));
+      else publishingSuccess(tid, L("Published", "Publié"));
       onClose();
     } catch (err) {
       publishingError(tid, (err as Error).message);
@@ -120,8 +134,8 @@ export function ApprovalPublishDialog({ post, company, onClose, onDismiss }: Pro
       size="md"
       icon={IcApproved}
       tone="success"
-      eyebrow="Approval received"
-      title="Your client approved this post"
+      eyebrow={L("Approval received", "Validation reçue")}
+      title={L("Your client approved this post", "Votre client a validé cette publication")}
       footer={
         <>
           <button
@@ -132,7 +146,7 @@ export function ApprovalPublishDialog({ post, company, onClose, onDismiss }: Pro
             }}
             className={M_SOFT}
           >
-            Not now
+            {L("Not now", "Plus tard")}
           </button>
           <button
             disabled={busy || !selected?.can_publish}
@@ -140,7 +154,7 @@ export function ApprovalPublishDialog({ post, company, onClose, onDismiss }: Pro
             className={pillClass("coral", "md", "flex-1")}
           >
             <span className="tw-pill-label relative whitespace-nowrap">
-              {busy ? "Working…" : "Publish now"}
+              {busy ? L("Working…", "En cours…") : L("Publish now", "Publier maintenant")}
             </span>
             <PillKnob tone="coral" size="md" icon={Rocket} busy={busy} />
           </button>
@@ -152,14 +166,16 @@ export function ApprovalPublishDialog({ post, company, onClose, onDismiss }: Pro
           <Media post={post} className="h-full w-full object-cover" />
         </div>
         <div className="min-w-0 flex-1 py-1">
-          <p className="text-[15px] font-semibold text-ink">{company?.name ?? "Client"}</p>
+          <p className="text-[15px] font-semibold text-ink">
+            {company?.name ?? L("Client", "Client")}
+          </p>
           <p className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-slate">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2 py-0.5 capitalize text-ink">
               <PlatformIcon platform={post.platform} className="h-3 w-3" />
               {post.platform === "twitter" ? "X" : post.platform}
             </span>
             <span className="rounded-full bg-success-soft px-2 py-0.5 font-semibold text-success-ink">
-              Approved
+              {L("Approved", "Validé")}
             </span>
           </p>
           {post.caption && (
@@ -172,17 +188,23 @@ export function ApprovalPublishDialog({ post, company, onClose, onDismiss }: Pro
         {!approvalValid && (
           <p className="flex items-start gap-2 rounded-[14px] bg-pending-soft px-3.5 py-3 text-[13px] text-pending-ink">
             <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
-            The content changed after approval, so this approval is no longer valid.
+            {L(
+              "The content changed after approval, so this approval is no longer valid.",
+              "Le contenu a changé après la validation : celle-ci n’est plus valable.",
+            )}
           </p>
         )}
 
         <div>
-          <span className={M_LABEL}>Publish to</span>
+          <span className={M_LABEL}>{L("Publish to", "Publier sur")}</span>
           {loading ? (
             <div className="h-12 animate-pulse rounded-[14px] bg-canvas" />
           ) : accounts.length === 0 ? (
             <p className="rounded-[14px] bg-canvas px-3.5 py-3 text-[13px] text-ink-2">
-              No connected {post.platform} account for this client yet. Connect one first.
+              {L(
+                `No connected ${post.platform} account for this client yet. Connect one first.`,
+                `Aucun compte ${post.platform} connecté pour ce client. Connectez-en un d’abord.`,
+              )}
             </p>
           ) : (
             <div className="space-y-2">
@@ -208,7 +230,9 @@ export function ApprovalPublishDialog({ post, company, onClose, onDismiss }: Pro
                     </span>
                     <span className="block text-[12px] text-slate">
                       {a.username ? `@${a.username} · ` : ""}
-                      {a.can_publish ? "Can publish" : "No publishing permission"}
+                      {a.can_publish
+                        ? L("Can publish", "Peut publier")
+                        : L("No publishing permission", "Pas d’autorisation de publication")}
                     </span>
                   </span>
                   <AccountStatusBadge status={a.status} />
@@ -220,12 +244,13 @@ export function ApprovalPublishDialog({ post, company, onClose, onDismiss }: Pro
 
         <div className="rounded-[18px] border border-mist p-4">
           <span className="flex items-center gap-2 text-[13px] font-semibold text-ink">
-            <CalendarClock className="h-4 w-4 text-coral-text" /> Or schedule it
+            <CalendarClock className="h-4 w-4 text-coral-text" />{" "}
+            {L("Or schedule it", "Ou programmez-la")}
           </span>
           <div className="mt-3 flex gap-2">
             <input
               type="datetime-local"
-              aria-label="Publish date and time"
+              aria-label={L("Publish date and time", "Date et heure de publication")}
               value={scheduledFor}
               onChange={(e) => setScheduledFor(e.target.value)}
               className={cn(M_FIELD, "h-11 min-w-0 flex-1")}
@@ -236,7 +261,7 @@ export function ApprovalPublishDialog({ post, company, onClose, onDismiss }: Pro
               onClick={runSchedule}
               className="h-11 rounded-full bg-ink px-4 text-[14px] font-semibold text-white transition-colors hover:bg-black disabled:opacity-40"
             >
-              Schedule
+              {L("Schedule", "Programmer")}
             </button>
           </div>
         </div>

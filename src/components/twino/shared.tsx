@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { Check, Clock } from "lucide-react";
 import { BrandIcon } from "./brand-icons";
 import { cn } from "@/lib/utils";
+import { useL } from "@/lib/i18n";
 
 /* ------------------------------------------------------------------ images */
 
@@ -41,6 +42,20 @@ export const SHOT_ALT: Record<Shot, string> = {
   "surf-rider": "Model in grey wraparound sunglasses against a red wall",
   "surf-town": "Close-up of a model with a red bob in tinted sunglasses",
   "surf-wave": "Close-up of a model in sunglasses on a city street",
+};
+export const SHOT_ALT_FR: Record<Shot, string> = {
+  "atelier-portrait": "Silhouette de femme sur un coucher de soleil, en double exposition",
+  "atelier-rail": "Mannequin en lunettes de soleil et robe corail dans une rue",
+  "atelier-window": "Mannequin en lunettes de soleil à monture métal sur un ciel bleu",
+  "atlas-table": "Mannequin au carré roux, lunettes de soleil teintées",
+  "atlas-tea": "Mannequin en lunettes noires et blazer vert, cheveux au vent",
+  "atlas-barista": "Mannequin à la raie sur le côté, lunettes enveloppantes grises",
+  "riad-pool": "Mannequin en chemise crème tenant de grandes lunettes de soleil",
+  "riad-arch": "Mannequin en lunettes noires avec un foulard orange",
+  "riad-tree": "Gros plan d’un mannequin en lunettes noires, cheveux au vent",
+  "surf-rider": "Mannequin en lunettes enveloppantes grises devant un mur rouge",
+  "surf-town": "Gros plan d’un mannequin au carré roux, lunettes teintées",
+  "surf-wave": "Gros plan d’un mannequin en lunettes de soleil dans une rue",
 };
 
 /** Landscape originals (960/640 px WebP) for wide frames. */
@@ -90,8 +105,9 @@ export function Photo({
   className?: string;
   alt?: string;
 }) {
+  const L = useL();
   const common = {
-    alt: alt ?? SHOT_ALT[shot],
+    alt: alt ?? L(SHOT_ALT[shot], SHOT_ALT_FR[shot]),
     loading: eager ? ("eager" as const) : ("lazy" as const),
     decoding: "async" as const,
     draggable: false,
@@ -123,6 +139,13 @@ export const STATUS_LABEL: Record<Status, string> = {
   approved: "Approved",
   scheduled: "Scheduled",
 };
+export const STATUS_LABEL_FR: Record<Status, string> = {
+  draft: "Brouillon",
+  review: "En validation",
+  changes: "Modifications demandées",
+  approved: "Validé",
+  scheduled: "Programmé",
+};
 
 const STATUS_STYLE: Record<Status, string> = {
   draft: "bg-canvas text-ink-2",
@@ -134,6 +157,7 @@ const STATUS_STYLE: Record<Status, string> = {
 
 /** Status is always written; colour only helps (design system principle 05). */
 export function StatusBadge({ status, className }: { status: Status; className?: string }) {
+  const L = useL();
   return (
     <span
       className={cn(
@@ -149,7 +173,7 @@ export function StatusBadge({ status, className }: { status: Status; className?:
       ) : (
         <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />
       )}
-      {STATUS_LABEL[status]}
+      {L(STATUS_LABEL[status], STATUS_LABEL_FR[status])}
     </span>
   );
 }

@@ -43,6 +43,20 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Company, Platform, Post } from "@/lib/types";
 import { PLATFORMS } from "@/lib/types";
 import { Media } from "@/components/Media";
+import { intlTag, useL, useLocale, type Locale } from "@/lib/i18n";
+
+/** Month and weekday names come from Intl, in the reader's language. */
+const fmtDate = (d: Date, locale: Locale, opts: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat(intlTag(locale), opts).format(d);
+/** Sentence case for French names used as headings ("décembre" → "Décembre"). */
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+const POST_TYPE_FR: Record<string, string> = {
+  post: "publication",
+  reel: "reel",
+  story: "story",
+  carousel: "carrousel",
+};
 
 export const Route = createFileRoute("/_authenticated/admin/calendar")({
   validateSearch: (search: Record<string, unknown>): { company?: string } => ({
@@ -67,6 +81,8 @@ const dayKey = (d: Date) => format(d, "yyyy-MM-dd");
 function PostedCalendarPage() {
   // /admin/calendar?company=<slug> locks the calendar to a single company.
   const { company: scopedSlug } = Route.useSearch();
+  const L = useL();
+  const locale = useLocale();
   const [companies, setCompanies] = useState<CompanyLite[]>([]);
   const [posts, setPosts] = useState<PostedPost[]>([]);
   const [loading, setLoading] = useState(true);
@@ -132,7 +148,12 @@ function PostedCalendarPage() {
       toastError(error);
       return;
     }
-    toast.success(`Moved to ${format(next, "EEE, MMM d")}`);
+    toast.success(
+      L(
+        `Moved to ${format(next, "EEE, MMM d")}`,
+        `Déplacée au ${fmtDate(next, locale, { weekday: "short", day: "numeric", month: "short" })}`,
+      ),
+    );
   }
 
   const companyById = useMemo(() => new Map(companies.map((c) => [c.id, c])), [companies]);
@@ -194,14 +215,14 @@ function PostedCalendarPage() {
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-1">
                 <button
-                  aria-label="Previous month"
+                  aria-label={L("Previous month", "Mois précédent")}
                   onClick={() => setMonth(addMonths(month, -1))}
                   className={ROUND}
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
                 <button
-                  aria-label="Next month"
+                  aria-label={L("Next month", "Mois suivant")}
                   onClick={() => setMonth(addMonths(month, 1))}
                   className={ROUND}
                 >
@@ -210,12 +231,15 @@ function PostedCalendarPage() {
               </div>
               <div className="leading-tight">
                 <h1 className="font-display text-[1.9rem] leading-none tracking-[-0.03em] text-ink sm:text-[2.3rem]">
-                  {format(month, "MMMM")}{" "}
+                  {cap(fmtDate(month, locale, { month: "long" }))}{" "}
                   <span className="text-coral-text">{format(month, "yyyy")}</span>
                 </h1>
                 <p className="mt-1 text-[13px] text-slate">
                   {scopedSlug && scoped ? `${scoped.name} · ` : ""}
-                  {monthPosts.length} posted this month
+                  {L(
+                    `${monthPosts.length} posted this month`,
+                    `${monthPosts.length} publiée${monthPosts.length > 1 ? "s" : ""} ce mois-ci`,
+                  )}
                 </p>
               </div>
               <button
@@ -225,7 +249,7 @@ function PostedCalendarPage() {
                 }}
                 className="ml-1 h-10 rounded-full bg-coral-strong px-4 text-[14px] font-semibold text-white transition-colors hover:bg-coral-hover"
               >
-                Today
+                {L("Today", "Aujourd’hui")}
               </button>
             </div>
 
@@ -236,16 +260,16 @@ function PostedCalendarPage() {
                   params={{ slug: scopedSlug }}
                   className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#E4E2DD] bg-white px-4 text-[14px] text-ink transition-colors hover:border-ink/30"
                 >
-                  <ChevronLeft className="h-4 w-4" /> {scoped?.name ?? "Client"}
+                  <ChevronLeft className="h-4 w-4" /> {scoped?.name ?? L("Client", "Client")}
                 </Link>
               ) : (
                 <Dropdown
-                  label="Client"
+                  label={L("Client", "Client")}
                   value={companyId}
                   onChange={setCompanyId}
                   align="right"
                   options={[
-                    { value: "all", label: "All clients" },
+                    { value: "all", label: L("All clients", "Tous les clients") },
                     ...companies.map((c) => ({
                       value: c.id,
                       label: c.name,
@@ -269,7 +293,7 @@ function PostedCalendarPage() {
                     : "border border-[#E4E2DD] bg-white text-ink hover:border-ink/30",
                 )}
               >
-                <PanelRight className="h-4 w-4" /> Day details
+                <PanelRight className="h-4 w-4" /> {L("Day details", "Détail du jour")}
               </button>
             </div>
           </div>
@@ -277,7 +301,7 @@ function PostedCalendarPage() {
           {/* Platform filter */}
           <div
             role="group"
-            aria-label="Platform"
+            aria-label={L("Platform", "Plateforme")}
             className="-mx-1 mt-4 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]"
           >
             <button
@@ -285,7 +309,7 @@ function PostedCalendarPage() {
               onClick={() => setPlatform("all")}
               className={chip(platform === "all")}
             >
-              All
+              {L("All", "Toutes")}
               <span className={count(platform === "all")}>{monthPosts.length}</span>
             </button>
             {PLATFORMS.map((pf) => {
@@ -314,12 +338,13 @@ function PostedCalendarPage() {
             {/* Month grid */}
             <section className="min-w-0 overflow-hidden rounded-[20px] border border-[#ECEBE7] bg-white">
               <div className="grid grid-cols-7 border-b border-[#ECEBE7] bg-[#FCFCFB]">
-                {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
+                {/* Same Monday-first order as the grid below; names from Intl. */}
+                {days.slice(0, 7).map((wd) => (
                   <div
-                    key={d}
+                    key={wd.getDay()}
                     className="px-2 py-2.5 text-center text-[12px] font-semibold text-slate sm:px-3 sm:text-left"
                   >
-                    {d}
+                    {cap(fmtDate(wd, locale, { weekday: "short" }))}
                   </div>
                 ))}
               </div>
@@ -384,7 +409,7 @@ function PostedCalendarPage() {
                             ))}
                             {list.length > 3 && (
                               <span className="px-1.5 text-[12px] font-semibold text-coral-text">
-                                +{list.length - 3} more
+                                {L(`+${list.length - 3} more`, `+${list.length - 3} autres`)}
                               </span>
                             )}
                           </span>
@@ -403,23 +428,28 @@ function PostedCalendarPage() {
                   <div className="flex items-start justify-between gap-3 bg-[#FFE3D8] p-5">
                     <div>
                       <p className="text-[13px] font-medium text-ink-2">
-                        {format(selectedDay, "EEEE")}
+                        {cap(fmtDate(selectedDay, locale, { weekday: "long" }))}
                       </p>
                       <p className="mt-1 flex items-baseline gap-2 font-display text-ink">
                         <span className="text-[3.2rem] leading-none">
                           {format(selectedDay, "d")}
                         </span>
-                        <span className="text-[1.1rem]">{format(selectedDay, "MMMM yyyy")}</span>
+                        <span className="text-[1.1rem]">
+                          {fmtDate(selectedDay, locale, { month: "long", year: "numeric" })}
+                        </span>
                       </p>
                       <p className="mt-2 text-[13px] text-ink-2">
                         {dayPosts.length === 0
-                          ? "Nothing posted this day"
-                          : `${dayPosts.length} post${dayPosts.length > 1 ? "s" : ""} went live`}
+                          ? L("Nothing posted this day", "Rien de publié ce jour-là")
+                          : L(
+                              `${dayPosts.length} post${dayPosts.length > 1 ? "s" : ""} went live`,
+                              `${dayPosts.length} publication${dayPosts.length > 1 ? "s" : ""} mise${dayPosts.length > 1 ? "s" : ""} en ligne`,
+                            )}
                       </p>
                     </div>
                     <button
                       onClick={() => setPanel(false)}
-                      aria-label="Hide day details"
+                      aria-label={L("Hide day details", "Masquer le détail du jour")}
                       className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/70 text-ink-2 transition-colors hover:bg-white hover:text-ink"
                     >
                       <X className="h-4 w-4" />
@@ -428,7 +458,10 @@ function PostedCalendarPage() {
                   <ul className="max-h-[calc(100vh-320px)] space-y-2 overflow-y-auto p-3">
                     {dayPosts.length === 0 && (
                       <li className="rounded-[16px] bg-canvas p-6 text-center text-[13px] text-slate">
-                        Pick a day with posts to see what went live.
+                        {L(
+                          "Pick a day with posts to see what went live.",
+                          "Choisissez un jour avec des publications pour voir ce qui a été mis en ligne.",
+                        )}
                       </li>
                     )}
                     {dayPosts.map((p) => {
@@ -449,11 +482,12 @@ function PostedCalendarPage() {
                           </DragHandle>
                           <div className="min-w-0 flex-1 py-0.5 leading-tight">
                             <p className="truncate text-[14px] font-semibold text-ink">
-                              {c?.name ?? "Client"}
+                              {c?.name ?? L("Client", "Client")}
                             </p>
                             <p className="mt-1 flex items-center gap-1.5 text-[12px] capitalize text-slate">
                               <PlatformIcon platform={p.platform} className="h-3 w-3" />
-                              {p.platform === "twitter" ? "X" : p.platform} · {p.post_type} ·{" "}
+                              {p.platform === "twitter" ? "X" : p.platform} ·{" "}
+                              {L(p.post_type, POST_TYPE_FR[p.post_type] ?? p.post_type)} ·{" "}
                               {format(new Date(p.posted_at), "HH:mm")}
                             </p>
                             {p.caption && (
@@ -469,10 +503,12 @@ function PostedCalendarPage() {
                                   rel="noopener noreferrer"
                                   className="inline-flex h-7 items-center gap-1 rounded-full bg-white px-2.5 text-[12px] font-semibold text-ink transition-colors hover:bg-coral-soft hover:text-coral-text"
                                 >
-                                  Live post <ExternalLink className="h-3 w-3" />
+                                  {L("Live post", "En ligne")} <ExternalLink className="h-3 w-3" />
                                 </a>
                               ) : (
-                                <span className="text-[12px] text-slate">No link saved</span>
+                                <span className="text-[12px] text-slate">
+                                  {L("No link saved", "Aucun lien enregistré")}
+                                </span>
                               )}
                               {c && (
                                 <Link
@@ -480,7 +516,7 @@ function PostedCalendarPage() {
                                   params={{ slug: c.slug }}
                                   className="inline-flex h-7 items-center rounded-full bg-white px-2.5 text-[12px] font-semibold text-ink transition-colors hover:bg-ink hover:text-white"
                                 >
-                                  Manage
+                                  {L("Manage", "Gérer")}
                                 </Link>
                               )}
                             </div>
@@ -495,8 +531,11 @@ function PostedCalendarPage() {
           </div>
           <p className="mt-3 text-[12px] text-slate">
             {loading
-              ? "Loading…"
-              : "Drag a post onto another day to change its posted date. The time stays the same."}
+              ? L("Loading…", "Chargement…")
+              : L(
+                  "Drag a post onto another day to change its posted date. The time stays the same.",
+                  "Glissez une publication sur un autre jour pour changer sa date de mise en ligne. L’heure reste la même.",
+                )}
           </p>
         </div>
         <DragOverlay dropAnimation={null}>
@@ -544,6 +583,7 @@ function DayCell({
   onSelect: () => void;
   children: React.ReactNode;
 }) {
+  const locale = useLocale();
   const { setNodeRef, isOver } = useDroppable({ id: dayKey(day) });
   return (
     <div
@@ -551,7 +591,7 @@ function DayCell({
       role="button"
       tabIndex={0}
       aria-pressed={active}
-      aria-label={format(day, "EEEE d MMMM")}
+      aria-label={fmtDate(day, locale, { weekday: "long", day: "numeric", month: "long" })}
       onClick={onSelect}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
@@ -585,6 +625,7 @@ function DragHandle({
   className?: string;
   children: React.ReactNode;
 }) {
+  const L = useL();
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: dragId });
   return (
     <div
@@ -593,7 +634,7 @@ function DragHandle({
       {...listeners}
       draggable={false}
       onDragStart={(e) => e.preventDefault()}
-      title="Drag to another day"
+      title={L("Drag to another day", "Glisser vers un autre jour")}
       className={`tw-drag touch-none select-none cursor-grab transition-transform duration-150 hover:scale-110 active:cursor-grabbing ${isDragging ? "opacity-30" : ""} ${className ?? ""}`}
     >
       {children}

@@ -3,14 +3,19 @@ import { ArrowRight, Lock, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { friendlyError, planError, useWorkspace, type Workspace } from "@/lib/workspace";
+import { readLangCookie, useL, type Locale } from "@/lib/i18n";
 
-/** Shows an error toast; plan/limit errors get a "See plans" action. */
-export function toastError(err: unknown) {
+/**
+ * Shows an error toast; plan/limit errors get a "See plans" action.
+ * Pass the locale from React when you have it; otherwise the saved choice is used.
+ */
+export function toastError(err: unknown, locale?: Locale) {
+  const lang: Locale = locale ?? readLangCookie() ?? "en";
   const plan = planError(err);
   if (plan) {
-    toast.error(plan.message, {
+    toast.error(friendlyError(err, lang), {
       action: {
-        label: "See plans",
+        label: lang === "fr" ? "Voir les abonnements" : "See plans",
         onClick: () => {
           window.location.href = "/admin/billing";
         },
@@ -18,7 +23,7 @@ export function toastError(err: unknown) {
     });
     return;
   }
-  toast.error(friendlyError(err));
+  toast.error(friendlyError(err, lang));
 }
 
 /** "3 of 10" usage bar. limit null = unlimited. */
@@ -35,6 +40,7 @@ export function UsageMeter({
   className?: string;
   hint?: string;
 }) {
+  const L = useL();
   const pct = limit ? Math.min(100, Math.round((used / limit) * 100)) : 0;
   const full = limit != null && used >= limit;
   return (
@@ -49,7 +55,9 @@ export function UsageMeter({
         >
           {used}
           {limit != null ? ` / ${limit}` : ""}
-          {limit == null && <span className="ml-1 font-sans text-slate">unlimited</span>}
+          {limit == null && (
+            <span className="ml-1 font-sans text-slate">{L("unlimited", "illimité")}</span>
+          )}
         </span>
       </div>
       {limit != null && (
@@ -80,6 +88,7 @@ export function UpgradeCard({
   plan: string;
   className?: string;
 }) {
+  const L = useL();
   return (
     <div
       className={cn(
@@ -98,7 +107,7 @@ export function UpgradeCard({
         to="/admin/billing"
         className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-ink px-5 text-[14px] font-semibold text-white transition-colors hover:bg-coral-strong"
       >
-        See {plan}
+        {L(`See ${plan}`, `Voir ${plan}`)}
         <ArrowRight className="h-4 w-4" />
       </Link>
     </div>
@@ -116,22 +125,34 @@ export function hasFeature(
 /** Banner across the studio: trial countdown, expired trial, locked, past due. */
 export function WorkspaceBanner() {
   const ws = useWorkspace();
+  const L = useL();
   if (!ws || ws.org.internal) return null;
   const { org, trialDaysLeft } = ws;
   let tone: "info" | "warn" | "bad" = "info";
   let text = "";
   if (org.status === "locked") {
     tone = "bad";
-    text =
-      "Your workspace is read-only until the account is settled. Your clients' review links are paused.";
+    text = L(
+      "Your workspace is read-only until the account is settled. Your clients' review links are paused.",
+      "Votre espace de travail est en lecture seule jusqu’au règlement du compte. Les liens de validation de vos clients sont en pause.",
+    );
   } else if (org.status === "past_due") {
     tone = "warn";
-    text = "An invoice is past due. Settle it to keep your workspace and review links active.";
+    text = L(
+      "An invoice is past due. Settle it to keep your workspace and review links active.",
+      "Une facture est en retard. Réglez-la pour garder votre espace de travail et vos liens de validation actifs.",
+    );
   } else if (org.status === "trialing" && trialDaysLeft === 0) {
     tone = "warn";
-    text = "Your Studio trial has ended. You're on the Free plan until you pick a paid plan.";
+    text = L(
+      "Your Studio trial has ended. You're on the Free plan until you pick a paid plan.",
+      "Votre essai gratuit Studio est terminé. Vous êtes sur l’abonnement Free jusqu’à ce que vous choisissiez un abonnement payant.",
+    );
   } else if (org.status === "trialing" && trialDaysLeft != null) {
-    text = `Studio trial: ${trialDaysLeft} day${trialDaysLeft === 1 ? "" : "s"} left. Everything is unlocked while you try it.`;
+    text = L(
+      `Studio trial: ${trialDaysLeft} day${trialDaysLeft === 1 ? "" : "s"} left. Everything is unlocked while you try it.`,
+      `Essai Studio : ${trialDaysLeft === 1 ? "1 jour restant" : `${trialDaysLeft} jours restants`}. Tout est ouvert pendant l’essai.`,
+    );
   } else return null;
   return (
     <div
@@ -149,7 +170,9 @@ export function WorkspaceBanner() {
         to="/admin/billing"
         className="inline-flex items-center gap-1 font-semibold underline decoration-2 underline-offset-4"
       >
-        {org.status === "locked" || org.status === "past_due" ? "Billing" : "Choose a plan"}
+        {org.status === "locked" || org.status === "past_due"
+          ? L("Billing", "Facturation")
+          : L("Choose a plan", "Choisir un abonnement")}
         <ArrowRight className="h-3.5 w-3.5" />
       </Link>
     </div>

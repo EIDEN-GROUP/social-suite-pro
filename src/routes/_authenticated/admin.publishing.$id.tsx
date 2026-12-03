@@ -33,7 +33,35 @@ import {
   getPublishingJob,
   retryPublishingJob,
 } from "@/lib/publishing/publishing.functions";
-import { formatPostedAt } from "@/lib/posted";
+import { intlTag, useL, useLocale, type Locale } from "@/lib/i18n";
+
+/** "Tue 6 Oct · 15:20", in the reader's language (24-hour in French). */
+function formatPostedAt(iso: string, locale: Locale): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const date = d.toLocaleDateString(intlTag(locale), {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
+  const time = d.toLocaleTimeString(intlTag(locale), { hour: "numeric", minute: "2-digit" });
+  return `${date} · ${time}`;
+}
+
+const POST_TYPE_FR: Record<string, string> = {
+  post: "publication",
+  reel: "reel",
+  story: "story",
+  carousel: "carrousel",
+};
+
+/** French for the post's approval status, as stored in the database. */
+const APPROVAL_FR: Record<string, string> = {
+  pending: "En attente",
+  approved: "Validé",
+  rejected: "Modifications demandées",
+  posted: "Publié",
+};
 
 export const Route = createFileRoute("/_authenticated/admin/publishing/$id")({
   component: PublishingDetail,
@@ -81,6 +109,8 @@ type Detail = {
 };
 
 function PublishingDetail() {
+  const L = useL();
+  const locale = useLocale();
   const { id } = Route.useParams();
   const load = useServerFn(getPublishingJob);
   const retry = useServerFn(retryPublishingJob);
@@ -107,11 +137,12 @@ function PublishingDetail() {
 
   async function onRetry() {
     setBusy(true);
-    const tid = publishingToast("Publishing…");
+    const tid = publishingToast(L("Publishing…", "Publication en cours…"));
     try {
       const res = await retry({ data: { id } });
-      if (res.status === "published") publishingSuccess(tid);
-      else publishingWarning(tid, res.error ?? `Status: ${res.status}`);
+      if (res.status === "published") publishingSuccess(tid, L("Published", "Publié"));
+      else
+        publishingWarning(tid, res.error ?? L(`Status: ${res.status}`, `Statut : ${res.status}`));
       await reload();
     } catch (err) {
       publishingError(tid, (err as Error).message);
@@ -122,10 +153,10 @@ function PublishingDetail() {
 
   async function onCancel() {
     setBusy(true);
-    const tid = publishingToast("Cancelling…");
+    const tid = publishingToast(L("Cancelling…", "Annulation…"));
     try {
       await cancel({ data: { id } });
-      publishingDone(tid, "Cancelled");
+      publishingDone(tid, L("Cancelled", "Annulée"));
       await reload();
     } catch (err) {
       publishingError(tid, (err as Error).message);
@@ -149,15 +180,17 @@ function PublishingDetail() {
         <div className="studio-body mx-auto pt-10">
           <EmptyState
             icon={Send}
-            title="Job not found."
+            title={L("Job not found.", "Publication introuvable.")}
             action={
               <Link to="/admin/publishing" className={pillClass("ink", "md")}>
-                <span className="tw-pill-label relative whitespace-nowrap">Back to publishing</span>
+                <span className="tw-pill-label relative whitespace-nowrap">
+                  {L("Back to publishing", "Retour à la publication")}
+                </span>
                 <PillKnob tone="ink" size="md" />
               </Link>
             }
           >
-            It may have been removed.
+            {L("It may have been removed.", "Elle a peut-être été supprimée.")}
           </EmptyState>
         </div>
       </main>
@@ -166,25 +199,51 @@ function PublishingDetail() {
   const { job, post, company, account, attempts, published } = detail;
 
   const STATUS: Record<string, { label: string; tone: string; text: string }> = {
-    published: { label: "Published", tone: "bg-success-soft", text: "text-success-ink" },
-    scheduled: { label: "Scheduled", tone: "bg-[#EAF0FC]", text: "text-[#2349A3]" },
-    processing: { label: "Publishing now", tone: "bg-coral-soft", text: "text-coral-text" },
-    ready: { label: "Ready to publish", tone: "bg-pending-soft", text: "text-pending-ink" },
-    failed: { label: "Failed", tone: "bg-danger-soft", text: "text-danger-ink" },
-    requires_attention: {
-      label: "Needs attention",
+    published: {
+      label: L("Published", "Publié"),
+      tone: "bg-success-soft",
+      text: "text-success-ink",
+    },
+    scheduled: { label: L("Scheduled", "Programmé"), tone: "bg-[#EAF0FC]", text: "text-[#2349A3]" },
+    processing: {
+      label: L("Publishing now", "Publication en cours"),
+      tone: "bg-coral-soft",
+      text: "text-coral-text",
+    },
+    ready: {
+      label: L("Ready to publish", "Prêt à publier"),
+      tone: "bg-pending-soft",
+      text: "text-pending-ink",
+    },
+    failed: {
+      label: L("Failed", "Échec de publication"),
       tone: "bg-danger-soft",
       text: "text-danger-ink",
     },
-    cancelled: { label: "Cancelled", tone: "bg-[#F0EEEA]", text: "text-ink-2" },
+    requires_attention: {
+      label: L("Needs attention", "Action requise"),
+      tone: "bg-danger-soft",
+      text: "text-danger-ink",
+    },
+    cancelled: { label: L("Cancelled", "Annulé"), tone: "bg-[#F0EEEA]", text: "text-ink-2" },
   };
   const st = STATUS[job.status] ?? STATUS.ready!;
   const failed = job.status === "failed" || job.status === "requires_attention";
   const steps: { label: string; at: string | null; done: boolean; bad?: boolean }[] = [
-    { label: "Approved by the client", at: post?.decided_at ?? null, done: !!post?.decided_at },
-    ...(job.scheduled_for ? [{ label: "Scheduled", at: job.scheduled_for, done: true }] : []),
     {
-      label: failed ? "Publishing failed" : job.status === "cancelled" ? "Cancelled" : "Published",
+      label: L("Approved by the client", "Validé par le client"),
+      at: post?.decided_at ?? null,
+      done: !!post?.decided_at,
+    },
+    ...(job.scheduled_for
+      ? [{ label: L("Scheduled", "Programmé"), at: job.scheduled_for, done: true }]
+      : []),
+    {
+      label: failed
+        ? L("Publishing failed", "Échec de publication")
+        : job.status === "cancelled"
+          ? L("Cancelled", "Annulé")
+          : L("Published", "Publié"),
       at: published?.published_at ?? null,
       done: !!published?.published_at || failed || job.status === "cancelled",
       bad: failed || job.status === "cancelled",
@@ -198,7 +257,7 @@ function PublishingDetail() {
           to="/admin/publishing"
           className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#E4E2DD] bg-white px-4 text-[13px] font-semibold text-ink-2 transition-colors hover:text-ink"
         >
-          <ArrowLeft className="h-4 w-4" /> Publishing
+          <ArrowLeft className="h-4 w-4" /> {L("Publishing", "Publication")}
         </Link>
 
         {/* Hero: the post and where it stands */}
@@ -221,14 +280,17 @@ function PublishingDetail() {
               )}
               <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-[12px] font-semibold capitalize text-ink backdrop-blur-sm">
                 <PlatformIcon platform={job.platform} className="h-3.5 w-3.5" />
-                {post?.post_type ?? "post"}
+                {L(
+                  post?.post_type ?? "post",
+                  POST_TYPE_FR[post?.post_type ?? "post"] ?? post?.post_type ?? "publication",
+                )}
               </span>
             </div>
 
             <div className="flex min-w-0 flex-col p-5 sm:p-7">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-[13px] text-slate">{company?.name ?? "Client"}</p>
+                  <p className="text-[13px] text-slate">{company?.name ?? L("Client", "Client")}</p>
                   <h1 className="mt-0.5 font-display text-[1.9rem] leading-tight tracking-[-0.03em] text-ink">
                     {st.label}
                   </h1>
@@ -241,7 +303,9 @@ function PublishingDetail() {
                   )}
                 >
                   <IcRocket className="h-4 w-4" />{" "}
-                  {account ? `@${account.username ?? account.display_name}` : "No account"}
+                  {account
+                    ? `@${account.username ?? account.display_name}`
+                    : L("No account", "Aucun compte")}
                 </span>
               </div>
 
@@ -284,7 +348,7 @@ function PublishingDetail() {
                     </span>
                     <p className="mt-2 text-[14px] font-semibold text-ink">{t.label}</p>
                     <p className="text-[12px] text-slate">
-                      {t.at ? formatPostedAt(t.at) : "Not yet"}
+                      {t.at ? formatPostedAt(t.at, locale) : L("Not yet", "Pas encore")}
                     </p>
                   </li>
                 ))}
@@ -299,14 +363,16 @@ function PublishingDetail() {
                     className={pillClass("ink", "md")}
                   >
                     <span className="tw-pill-label relative whitespace-nowrap">
-                      View published post
+                      {L("View published post", "Voir la publication")}
                     </span>
                     <PillKnob tone="ink" size="md" icon={ExternalLink} />
                   </a>
                 )}
                 {failed && (
                   <button onClick={onRetry} disabled={busy} className={pillClass("coral", "md")}>
-                    <span className="tw-pill-label relative whitespace-nowrap">Retry safely</span>
+                    <span className="tw-pill-label relative whitespace-nowrap">
+                      {L("Retry safely", "Réessayer sans risque")}
+                    </span>
                     <PillKnob tone="coral" size="md" icon={RotateCw} busy={busy} />
                   </button>
                 )}
@@ -316,7 +382,8 @@ function PublishingDetail() {
                     disabled={busy}
                     className="inline-flex h-12 items-center gap-2 rounded-full bg-[#F0EEEA] px-5 text-[14px] font-semibold text-ink transition-colors hover:bg-danger-soft hover:text-danger-ink disabled:opacity-50"
                   >
-                    <XCircle className="h-4 w-4" /> Cancel scheduled post
+                    <XCircle className="h-4 w-4" />{" "}
+                    {L("Cancel scheduled post", "Annuler la programmation")}
                   </button>
                 )}
               </div>
@@ -328,7 +395,9 @@ function PublishingDetail() {
           <div className="flex items-start gap-3 rounded-[20px] bg-danger-soft p-5">
             <IconBox icon={TriangleAlert} tone="danger" size="sm" className="bg-white" />
             <div className="min-w-0">
-              <p className="text-[14px] font-semibold text-danger-ink">What went wrong</p>
+              <p className="text-[14px] font-semibold text-danger-ink">
+                {L("What went wrong", "Ce qui n’a pas fonctionné")}
+              </p>
               <p className="mt-1 break-words text-[13px] text-danger-ink">{job.last_error}</p>
             </div>
           </div>
@@ -337,28 +406,42 @@ function PublishingDetail() {
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
           {/* facts */}
           <section className="rounded-[24px] border border-[#ECEBE7] bg-white p-5 sm:p-6">
-            <p className="text-[16px] font-semibold text-ink">Details</p>
+            <p className="text-[16px] font-semibold text-ink">{L("Details", "Détails")}</p>
             <dl className="mt-4 grid gap-3 sm:grid-cols-2">
               {(
                 [
-                  ["Client", company?.name ?? "—"],
+                  ["Client", L("Client", "Client"), company?.name ?? "—"],
                   [
                     "Account",
+                    L("Account", "Compte"),
                     account
                       ? `${account.display_name}${account.username ? ` @${account.username}` : ""}`
                       : "—",
                   ],
-                  ["Approval", post?.status ?? "—"],
-                  ["Approved version", String(job.approved_content_version ?? "—")],
-                  ["Approved at", post?.decided_at ? formatPostedAt(post.decided_at) : "—"],
+                  [
+                    "Approval",
+                    L("Approval", "Validation"),
+                    post?.status ? L(post.status, APPROVAL_FR[post.status] ?? post.status) : "—",
+                  ],
+                  [
+                    "Approved version",
+                    L("Approved version", "Version validée"),
+                    String(job.approved_content_version ?? "—"),
+                  ],
+                  [
+                    "Approved at",
+                    L("Approved at", "Validé le"),
+                    post?.decided_at ? formatPostedAt(post.decided_at, locale) : "—",
+                  ],
                   [
                     "Published at",
-                    published?.published_at ? formatPostedAt(published.published_at) : "—",
+                    L("Published at", "Publié le"),
+                    published?.published_at ? formatPostedAt(published.published_at, locale) : "—",
                   ],
                 ] as const
-              ).map(([k, v]) => (
+              ).map(([k, label, v]) => (
                 <div key={k} className="rounded-[16px] bg-canvas px-4 py-3">
-                  <dt className="text-[12px] text-slate">{k}</dt>
+                  <dt className="text-[12px] text-slate">{label}</dt>
                   <dd
                     className={cn(
                       "mt-0.5 truncate text-[15px] font-medium text-ink",
@@ -371,7 +454,7 @@ function PublishingDetail() {
               ))}
               {published?.external_post_id && (
                 <div className="rounded-[16px] bg-canvas px-4 py-3 sm:col-span-2">
-                  <dt className="text-[12px] text-slate">External ID</dt>
+                  <dt className="text-[12px] text-slate">{L("External ID", "ID externe")}</dt>
                   <dd className="mt-0.5 flex items-center justify-between gap-2 font-mono text-[13px] text-ink">
                     <span className="truncate">{published.external_post_id}</span>
                     <button
@@ -379,7 +462,7 @@ function PublishingDetail() {
                       onClick={() => {
                         void navigator.clipboard.writeText(published.external_post_id!);
                       }}
-                      aria-label="Copy external ID"
+                      aria-label={L("Copy external ID", "Copier l’ID externe")}
                       className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-slate hover:bg-white hover:text-ink"
                     >
                       <Copy className="h-4 w-4" />
@@ -389,9 +472,11 @@ function PublishingDetail() {
               )}
             </dl>
 
-            <p className="mt-6 text-[16px] font-semibold text-ink">Attempts</p>
+            <p className="mt-6 text-[16px] font-semibold text-ink">{L("Attempts", "Tentatives")}</p>
             {attempts.length === 0 ? (
-              <p className="mt-2 text-[13px] text-slate">No attempts yet.</p>
+              <p className="mt-2 text-[13px] text-slate">
+                {L("No attempts yet.", "Aucune tentative pour l’instant.")}
+              </p>
             ) : (
               <ol className="mt-3 space-y-2">
                 {attempts.map((a) => {
@@ -414,7 +499,7 @@ function PublishingDetail() {
                           )}
                         </span>
                         <span className="text-[14px] font-semibold text-ink">
-                          Attempt {a.attempt_no}
+                          {L(`Attempt ${a.attempt_no}`, `Tentative ${a.attempt_no}`)}
                         </span>
                         <span
                           className={cn(
@@ -433,7 +518,7 @@ function PublishingDetail() {
                       {a.provider_response ? (
                         <details className="mt-2">
                           <summary className="cursor-pointer text-[12px] font-medium text-slate hover:text-ink">
-                            Provider response
+                            {L("Provider response", "Réponse du fournisseur")}
                           </summary>
                           <pre className="mt-2 max-h-48 overflow-auto rounded-[12px] bg-canvas p-3 font-mono text-[11px] leading-relaxed text-ink-2">
                             {JSON.stringify(a.provider_response, null, 2)}
@@ -460,7 +545,9 @@ function PublishingDetail() {
                       {account.display_name}
                     </p>
                     <p className="text-[12px] text-slate">
-                      {account.username ? `@${account.username}` : "Connected account"}
+                      {account.username
+                        ? `@${account.username}`
+                        : L("Connected account", "Compte connecté")}
                     </p>
                   </div>
                 </div>
@@ -480,7 +567,9 @@ function PublishingDetail() {
                   ) : (
                     <TriangleAlert className="h-4 w-4" />
                   )}
-                  {account.can_publish ? "Publishing available" : "No publishing permission"}
+                  {account.can_publish
+                    ? L("Publishing available", "Publication possible")
+                    : L("No publishing permission", "Pas d’autorisation de publication")}
                 </p>
                 {company && (
                   <Link
@@ -488,7 +577,7 @@ function PublishingDetail() {
                     params={{ slug: company.slug }}
                     className="mt-3 inline-flex h-10 w-full items-center justify-center rounded-full bg-[#F0EEEA] text-[13px] font-semibold text-ink transition-colors hover:bg-mist"
                   >
-                    Open {company.name}
+                    {L(`Open ${company.name}`, `Ouvrir ${company.name}`)}
                   </Link>
                 )}
               </div>

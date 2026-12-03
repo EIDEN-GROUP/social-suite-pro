@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { pillClass, PillKnob } from "@/components/twino/split-cta";
 import { useCallback, useEffect, useId, useState } from "react";
 import { cn } from "@/lib/utils";
+import { useL, useLocale } from "@/lib/i18n";
 import { IconBox } from "@/components/admin/IconBox";
 import { CountUp } from "@/components/admin/CountUp";
 import { PlatformIcon } from "@/components/social/PlatformBadge";
@@ -70,11 +71,26 @@ function normalizePost(row: Record<string, unknown>): Post {
 }
 
 type ViewGroup = "posts" | "reels" | "stories";
-const VIEW_GROUPS: { id: ViewGroup; label: string }[] = [
-  { id: "posts", label: "Posts" },
-  { id: "reels", label: "Reels" },
-  { id: "stories", label: "Stories" },
+const VIEW_GROUPS: { id: ViewGroup; label: string; fr: string }[] = [
+  { id: "posts", label: "Posts", fr: "Publications" },
+  { id: "reels", label: "Reels", fr: "Reels" },
+  { id: "stories", label: "Stories", fr: "Stories" },
 ];
+/** French names for post types (singular, plural), keyed by the database value. */
+const TYPE_FR: Record<string, [string, string]> = {
+  post: ["Publication", "publications"],
+  reel: ["Reel", "reels"],
+  story: ["Story", "stories"],
+  carousel: ["Carrousel", "carrousels"],
+};
+const typeFr = (t: string) => TYPE_FR[t]?.[0] ?? t;
+/** "Publication ajoutée", "Reels ajoutés"… for the upload toast. */
+function addedFr(t: string, many: boolean) {
+  if (t === "carousel") return "Carrousel ajouté";
+  if (t === "reel") return many ? "Reels ajoutés" : "Reel ajouté";
+  if (t === "story") return many ? "Stories ajoutées" : "Story ajoutée";
+  return many ? "Publications ajoutées" : "Publication ajoutée";
+}
 function inGroup(p: Post, g: ViewGroup): boolean {
   if (g === "posts") return p.post_type === "post" || p.post_type === "carousel";
   if (g === "reels") return p.post_type === "reel";
@@ -82,6 +98,8 @@ function inGroup(p: Post, g: ViewGroup): boolean {
 }
 
 function CompanyAdmin() {
+  const L = useL();
+  const locale = useLocale();
   const { slug } = Route.useParams();
   const search = Route.useSearch();
   const navigate = useNavigate();
@@ -126,12 +144,12 @@ function CompanyAdmin() {
   const load = useCallback(async () => {
     const { data: c } = await supabase.from("companies").select("*").eq("slug", slug).maybeSingle();
     if (!c) {
-      toast.error("Company not found");
+      toast.error(L("Company not found", "Client introuvable"));
       return navigate({ to: "/admin" });
     }
     setCompany(c as Company);
     await Promise.all([loadPosts((c as Company).id, platform), loadHighlights((c as Company).id)]);
-  }, [slug, platform, loadPosts, loadHighlights, navigate]);
+  }, [slug, platform, loadPosts, loadHighlights, navigate, L]);
 
   useEffect(() => {
     void load();
@@ -165,7 +183,10 @@ function CompanyAdmin() {
         .map((f) => `${f.name} (${(f.size / 1024 / 1024).toFixed(1)} MB)`)
         .join(", ");
       toast.error(
-        `Skipped - over the ${MAX_UPLOAD_MB} MB limit: ${names}. Compress the file or raise the cap in Supabase → Storage settings.`,
+        L(
+          `Skipped - over the ${MAX_UPLOAD_MB} MB limit: ${names}. Compress the file or raise the cap in Supabase → Storage settings.`,
+          `Fichiers ignorés, au-delà de ${MAX_UPLOAD_MB} Mo : ${names}. Compressez le fichier ou relevez la limite dans Supabase → Storage settings.`,
+        ),
       );
     }
     if (files.length === 0) return;
@@ -210,10 +231,15 @@ function CompanyAdmin() {
         const { error } = await supabase.from("posts").insert(rows);
         if (error) throw error;
       }
-      toast.success(`Added ${addType}${addType !== "carousel" && media.length > 1 ? "s" : ""}`);
+      toast.success(
+        L(
+          `Added ${addType}${addType !== "carousel" && media.length > 1 ? "s" : ""}`,
+          addedFr(addType, media.length > 1),
+        ),
+      );
       await loadPosts(company.id, platform);
     } catch (err) {
-      toastError(err);
+      toastError(err, locale);
     } finally {
       setUploading(false);
     }
@@ -222,15 +248,21 @@ function CompanyAdmin() {
   async function saveCompany(patch: Partial<Company>) {
     if (!company) return;
     const { error } = await supabase.from("companies").update(patch).eq("id", company.id);
-    if (error) return toastError(error);
+    if (error) return toastError(error, locale);
     setCompany({ ...company, ...patch });
-    toast.success("Saved");
+    toast.success(L("Saved", "Enregistré"));
   }
 
   async function uploadCover(file: File) {
     if (!company) return;
     const { tooBig } = splitBySize([file]);
-    if (tooBig.length) return toast.error(`Cover is over the ${MAX_UPLOAD_MB} MB limit.`);
+    if (tooBig.length)
+      return toast.error(
+        L(
+          `Cover is over the ${MAX_UPLOAD_MB} MB limit.`,
+          `La couverture dépasse la limite de ${MAX_UPLOAD_MB} Mo.`,
+        ),
+      );
     setCoverBusy(true);
     try {
       const path = `${company.id}/cover/${Date.now()}-${safeStorageName(file.name)}`;
@@ -239,7 +271,7 @@ function CompanyAdmin() {
       const url = supabase.storage.from("media").getPublicUrl(path).data.publicUrl;
       await saveCompany({ cover_url: url });
     } catch (err) {
-      toastError(err);
+      toastError(err, locale);
     } finally {
       setCoverBusy(false);
     }
@@ -248,7 +280,13 @@ function CompanyAdmin() {
   async function uploadProfilePic(file: File) {
     if (!company) return;
     const { tooBig } = splitBySize([file]);
-    if (tooBig.length) return toast.error(`Logo is over the ${MAX_UPLOAD_MB} MB limit.`);
+    if (tooBig.length)
+      return toast.error(
+        L(
+          `Logo is over the ${MAX_UPLOAD_MB} MB limit.`,
+          `Le logo dépasse la limite de ${MAX_UPLOAD_MB} Mo.`,
+        ),
+      );
     setPicBusy(true);
     try {
       const path = `${company.id}/logo/${Date.now()}-${safeStorageName(file.name)}`;
@@ -257,7 +295,7 @@ function CompanyAdmin() {
       const url = supabase.storage.from("media").getPublicUrl(path).data.publicUrl;
       await saveCompany({ profile_pic_url: url });
     } catch (err) {
-      toastError(err);
+      toastError(err, locale);
     } finally {
       setPicBusy(false);
     }
@@ -284,14 +322,17 @@ function CompanyAdmin() {
       .filter(({ p, idx }) => p.position !== idx)
       .map(({ p, idx }) => supabase.from("posts").update({ position: idx }).eq("id", p.id));
     const results = await Promise.all(updates);
-    if (results.some((r) => r.error)) toast.error("Couldn't save the new order");
+    if (results.some((r) => r.error))
+      toast.error(
+        L("Couldn't save the new order", "Impossible d’enregistrer le nouvel ordre. Réessayez."),
+      );
   }
 
   async function copyClientLink() {
     if (!company) return;
     const url = `${window.location.origin}/c/${company.slug}`;
     await navigator.clipboard.writeText(url);
-    toast.success("Client link copied");
+    toast.success(L("Client link copied", "Lien client copié"));
   }
 
   async function deleteCompany() {
@@ -300,8 +341,8 @@ function CompanyAdmin() {
     // Posts, highlights and the client role cascade via ON DELETE CASCADE.
     const { error } = await supabase.from("companies").delete().eq("id", company.id);
     setDeleteBusy(false);
-    if (error) return toastError(error);
-    toast.success(`Deleted ${company.name}`);
+    if (error) return toastError(error, locale);
+    toast.success(L(`Deleted ${company.name}`, `${company.name} supprimé`));
     await refreshWorkspace();
     navigate({ to: "/admin" });
   }
@@ -313,14 +354,17 @@ function CompanyAdmin() {
     const archived_at = archived ? new Date().toISOString() : null;
     const { error } = await supabase.from("companies").update({ archived_at }).eq("id", company.id);
     setDeleteBusy(false);
-    if (error) return toastError(error);
+    if (error) return toastError(error, locale);
     setConfirmDelete(false);
     setCompany({ ...company, archived_at });
     await refreshWorkspace();
     toast.success(
       archived
-        ? `${company.name} archived. Its review link is closed.`
-        : `${company.name} restored.`,
+        ? L(
+            `${company.name} archived. Its review link is closed.`,
+            `${company.name} archivé. Son lien de validation est fermé.`,
+          )
+        : L(`${company.name} restored.`, `${company.name} restauré.`),
     );
   }
 
@@ -357,15 +401,23 @@ function CompanyAdmin() {
       {company.archived_at && (
         <div className="flex flex-wrap items-center gap-3 bg-canvas px-4 py-3 text-[14px] text-ink-2 sm:px-6">
           <span className="min-w-0 flex-1">
-            <strong className="text-ink">Archived.</strong> Posts are kept, the review link is
-            closed and the client doesn&rsquo;t count toward your plan.
+            {L(
+              <>
+                <strong className="text-ink">Archived.</strong> Posts are kept, the review link is
+                closed and the client doesn&rsquo;t count toward your plan.
+              </>,
+              <>
+                <strong className="text-ink">Archivé.</strong> Les publications sont conservées, le
+                lien de validation est fermé et ce client ne compte plus dans votre abonnement.
+              </>,
+            )}
           </span>
           <button
             disabled={deleteBusy}
             onClick={() => setArchived(false)}
             className="h-9 rounded-full bg-ink px-4 text-[13px] font-semibold text-white disabled:opacity-60"
           >
-            Restore
+            {L("Restore", "Restaurer")}
           </button>
         </div>
       )}
@@ -408,12 +460,19 @@ function CompanyAdmin() {
                 className={pillClass("coral", "md", "flex-1 sm:flex-none")}
               >
                 <span className="tw-pill-label relative whitespace-nowrap">
-                  Copy <span className="hidden sm:inline">client </span>link
+                  {L(
+                    <>
+                      Copy <span className="hidden sm:inline">client </span>link
+                    </>,
+                    <>
+                      Copier le lien<span className="hidden sm:inline"> client</span>
+                    </>,
+                  )}
                 </span>
                 <PillKnob tone="coral" size="md" icon={Link2} />
               </button>
               <RoundAction
-                label="Open client view"
+                label={L("Open client view", "Ouvrir la vue client")}
                 href={`/c/${company.slug}`}
                 icon={ExternalLink}
               />
@@ -421,8 +480,8 @@ function CompanyAdmin() {
                 to="/report/$slug"
                 params={{ slug: company.slug }}
                 search={{ month: undefined }}
-                aria-label="Monthly report"
-                title="Monthly report"
+                aria-label={L("Monthly report", "Rapport mensuel")}
+                title={L("Monthly report", "Rapport mensuel")}
                 className={ROUND}
               >
                 <FileText className="h-[18px] w-[18px]" />
@@ -430,16 +489,16 @@ function CompanyAdmin() {
               <Link
                 to="/admin/calendar"
                 search={{ company: company.slug }}
-                aria-label="Posted calendar"
-                title="Posted calendar"
+                aria-label={L("Posted calendar", "Calendrier des publications")}
+                title={L("Posted calendar", "Calendrier des publications")}
                 className={ROUND}
               >
                 <CalendarDays className="h-[18px] w-[18px]" />
               </Link>
               <button
                 onClick={() => setConfirmDelete(true)}
-                aria-label="Delete client"
-                title="Delete client"
+                aria-label={L("Delete client", "Supprimer le client")}
+                title={L("Delete client", "Supprimer le client")}
                 className={cn(
                   ROUND,
                   "hover:border-danger-ink/30 hover:bg-danger-soft hover:text-danger-ink",
@@ -470,7 +529,10 @@ function CompanyAdmin() {
                     <CountUp value={n} />
                   </p>
                   <p className="text-[12px] text-slate">
-                    {STATUS[s].label} on {platformLabel}
+                    {L(
+                      `${STATUS[s].label} on ${platformLabel}`,
+                      `${STATUS[s].fr} sur ${platformLabel}`,
+                    )}
                   </p>
                 </div>
               </div>
@@ -479,12 +541,12 @@ function CompanyAdmin() {
         </section>
 
         <Segmented
-          label="Workspace section"
+          label={L("Workspace section", "Section de l’espace")}
           value={tab}
           onChange={setTab}
           options={[
-            { id: "content", label: "Content", icon: LayoutGrid },
-            { id: "analytics", label: "Analytics", icon: BarChart3 },
+            { id: "content", label: L("Content", "Contenu"), icon: LayoutGrid },
+            { id: "analytics", label: L("Analytics", "Statistiques"), icon: BarChart3 },
           ]}
         />
 
@@ -493,8 +555,11 @@ function CompanyAdmin() {
             <ClientAnalytics company={company} />
           ) : (
             <UpgradeCard
-              title="Analytics"
-              body="Followers, reach and what each post did, for every connected account."
+              title={L("Analytics", "Statistiques")}
+              body={L(
+                "Followers, reach and what each post did, for every connected account.",
+                "Abonnés, portée et résultats de chaque publication, pour chaque compte connecté.",
+              )}
               plan="Solo"
             />
           ))}
@@ -515,14 +580,20 @@ function CompanyAdmin() {
                     <PlatformIcon platform={platform} className="h-[18px] w-[18px]" />
                   </span>
                   <div className="leading-tight">
-                    <p className="text-[14px] font-semibold text-ink">Live preview</p>
+                    <p className="text-[14px] font-semibold text-ink">
+                      {L("Live preview", "Aperçu en direct")}
+                    </p>
                     <p className="text-[12px] text-slate">
-                      What the client sees on {platformLabel}
+                      {L(
+                        `What the client sees on ${platformLabel}`,
+                        `Ce que votre client voit sur ${platformLabel}`,
+                      )}
                     </p>
                   </div>
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-1 text-[11px] font-semibold text-success-ink">
-                  <span className="h-1.5 w-1.5 rounded-full bg-success" /> Synced
+                  <span className="h-1.5 w-1.5 rounded-full bg-success" />{" "}
+                  {L("Synced", "Synchronisé")}
                 </span>
               </div>
               <div
@@ -538,7 +609,9 @@ function CompanyAdmin() {
                   frameClassName="max-w-none"
                 />
               </div>
-              <p className="mt-3 text-center text-[12px] text-slate">Tap a post to open it.</p>
+              <p className="mt-3 text-center text-[12px] text-slate">
+                {L("Tap a post to open it.", "Touchez une publication pour l’ouvrir.")}
+              </p>
             </div>
           </aside>
 
@@ -546,7 +619,7 @@ function CompanyAdmin() {
           <section className="min-w-0 space-y-5">
             <div
               role="group"
-              aria-label="Platform"
+              aria-label={L("Platform", "Plateforme")}
               className="-mx-2 -my-2 flex gap-2 overflow-x-auto px-2 py-2 [scrollbar-width:none]"
             >
               {PLATFORMS.map((p) => {
@@ -575,12 +648,14 @@ function CompanyAdmin() {
             {/* Upload */}
             <div className="rounded-[24px] bg-white p-5 shadow-[var(--shadow-card)]">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-[15px] font-semibold text-ink">Add to {platformLabel}</p>
+                <p className="text-[15px] font-semibold text-ink">
+                  {L(`Add to ${platformLabel}`, `Ajouter sur ${platformLabel}`)}
+                </p>
                 <Segmented
-                  label="Type to add"
+                  label={L("Type to add", "Type à ajouter")}
                   value={addType}
                   onChange={setAddType}
-                  options={POST_TYPES.map((t) => ({ id: t.id, label: t.label }))}
+                  options={POST_TYPES.map((t) => ({ id: t.id, label: L(t.label, typeFr(t.id)) }))}
                   small
                 />
               </div>
@@ -630,22 +705,39 @@ function CompanyAdmin() {
                 <span className="flex-1">
                   <span className="block text-[15px] font-semibold text-ink">
                     {uploading
-                      ? "Uploading…"
+                      ? L("Uploading…", "Import en cours…")
                       : dropOver
-                        ? "Drop to upload"
+                        ? L("Drop to upload", "Déposez pour importer")
                         : addType === "carousel"
-                          ? "Drop files for one carousel, or browse"
-                          : `Drop ${addType}s here, or browse`}
+                          ? L(
+                              "Drop files for one carousel, or browse",
+                              "Déposez les fichiers d’un carrousel, ou parcourez",
+                            )
+                          : L(
+                              `Drop ${addType}s here, or browse`,
+                              `Déposez vos ${TYPE_FR[addType]?.[1] ?? addType} ici, ou parcourez`,
+                            )}
                   </span>
                   <span className="mt-1 block text-[13px] text-slate">
                     {addType === "carousel"
-                      ? "Several files become one carousel; the first is the cover."
-                      : `Each file becomes its own ${addType}.`}{" "}
-                    Images or videos, up to {MAX_UPLOAD_MB} MB each.
+                      ? L(
+                          "Several files become one carousel; the first is the cover.",
+                          "Plusieurs fichiers forment un seul carrousel ; le premier sert de couverture.",
+                        )
+                      : L(
+                          `Each file becomes its own ${addType}.`,
+                          `Chaque fichier devient ${addType === "reel" ? "un" : "une"} ${(TYPE_FR[addType]?.[0] ?? addType).toLowerCase()}.`,
+                        )}{" "}
+                    {L(
+                      `Images or videos, up to ${MAX_UPLOAD_MB} MB each.`,
+                      `Images ou vidéos, jusqu’à ${MAX_UPLOAD_MB} Mo chacune.`,
+                    )}
                   </span>
                 </span>
                 <span className={pillClass("ink", "sm", "pointer-events-none")}>
-                  <span className="tw-pill-label relative whitespace-nowrap">Browse</span>
+                  <span className="tw-pill-label relative whitespace-nowrap">
+                    {L("Browse", "Parcourir")}
+                  </span>
                   <PillKnob tone="ink" size="sm" icon={Upload} />
                 </span>
               </label>
@@ -655,18 +747,19 @@ function CompanyAdmin() {
             <div className="rounded-[24px] bg-white p-5 shadow-[var(--shadow-card)]">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <Segmented
-                  label="Show"
+                  label={L("Show", "Afficher")}
                   value={viewFilter}
                   onChange={setViewFilter}
                   options={VIEW_GROUPS.map((g) => ({
                     id: g.id,
-                    label: g.label,
+                    label: L(g.label, g.fr),
                     count: posts.filter((p) => inGroup(p, g.id)).length,
                   }))}
                 />
                 {view.length > 1 && (
                   <p className="inline-flex items-center gap-1.5 text-[12px] text-slate">
-                    <GripVertical className="h-3.5 w-3.5" aria-hidden /> Drag tiles to reorder
+                    <GripVertical className="h-3.5 w-3.5" aria-hidden />{" "}
+                    {L("Drag tiles to reorder", "Glissez les vignettes pour les réordonner")}
                   </p>
                 )}
               </div>
@@ -675,10 +768,20 @@ function CompanyAdmin() {
                 <div className="mt-5 flex flex-col items-center rounded-[20px] bg-canvas px-6 py-12 text-center">
                   <IconBox icon={Images} tone="coral" size="lg" />
                   <p className="mt-4 font-display text-xl text-ink">
-                    No {viewFilter} on {platformLabel} yet
+                    {L(
+                      `No ${viewFilter} on ${platformLabel} yet`,
+                      viewFilter === "reels"
+                        ? `Aucun reel sur ${platformLabel} pour l’instant`
+                        : viewFilter === "stories"
+                          ? `Aucune story sur ${platformLabel} pour l’instant`
+                          : `Aucune publication sur ${platformLabel} pour l’instant`,
+                    )}
                   </p>
                   <p className="mt-1 max-w-sm text-[13px] text-slate">
-                    Pick a type above and drop your files. They show up here and in the preview.
+                    {L(
+                      "Pick a type above and drop your files. They show up here and in the preview.",
+                      "Choisissez un type ci-dessus et déposez vos fichiers. Ils apparaissent ici et dans l’aperçu.",
+                    )}
                   </p>
                 </div>
               ) : (
@@ -699,50 +802,60 @@ function CompanyAdmin() {
             </div>
 
             <div className="grid grid-cols-[minmax(0,1fr)] gap-5 2xl:grid-cols-2">
-              <Panel icon={KeyRound} title="Client access">
+              <Panel icon={KeyRound} title={L("Client access", "Accès client")}>
                 <ProfileField
-                  label="Client password"
+                  label={L("Client password", "Mot de passe client")}
                   value={company.client_password ?? ""}
                   onSave={(v) => saveCompany({ client_password: v })}
                 />
                 <p className="mt-3 rounded-[14px] bg-canvas px-3.5 py-3 text-[13px] leading-snug text-ink-2">
-                  Your client opens <span className="font-mono text-ink">/c/{company.slug}</span>{" "}
-                  and enters this password. No account needed.
+                  {L(
+                    <>
+                      Your client opens{" "}
+                      <span className="font-mono text-ink">/c/{company.slug}</span> and enters this
+                      password. No account needed.
+                    </>,
+                    <>
+                      Votre client ouvre{" "}
+                      <span className="font-mono text-ink">/c/{company.slug}</span> et saisit ce mot
+                      de passe. Aucun compte à créer.
+                    </>,
+                  )}
                 </p>
               </Panel>
 
-              <Panel icon={UserRound} title="Profile" className="2xl:row-span-2">
+              <Panel icon={UserRound} title={L("Profile", "Profil")} className="2xl:row-span-2">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <ProfileField
-                    label="Username"
+                    label={L("Username", "Nom d’utilisateur")}
                     value={company.username ?? ""}
                     onSave={(v) => saveCompany({ username: v })}
                   />
                   <ProfileField
-                    label="Category"
+                    label={L("Category", "Catégorie")}
                     value={company.category ?? ""}
                     onSave={(v) => saveCompany({ category: v })}
                   />
                   <ProfileField
-                    label="Followers"
+                    label={L("Followers", "Abonnés")}
                     value={company.followers ?? "0"}
                     onSave={(v) => saveCompany({ followers: v })}
                   />
                   <ProfileField
-                    label="Following"
+                    label={L("Following", "Abonnements")}
                     value={String(company.following ?? 0)}
                     onSave={(v) => saveCompany({ following: Number(v) || 0 })}
                   />
                   <div className="sm:col-span-2">
                     <ProfileField
-                      label="Link"
+                      label={L("Link", "Lien")}
                       value={company.link ?? ""}
                       onSave={(v) => saveCompany({ link: v })}
                     />
                   </div>
                   <div className="sm:col-span-2">
                     <ProfileField
-                      label="Bio"
+                      label={L("Bio", "Bio")}
                       value={company.bio ?? ""}
                       multiline
                       onSave={(v) => saveCompany({ bio: v })}
@@ -751,8 +864,11 @@ function CompanyAdmin() {
                 </div>
                 <div className="mt-5 space-y-3 border-t border-mist pt-5">
                   <ImageRow
-                    title="Logo"
-                    help="Square image, used as the avatar on every platform."
+                    title={L("Logo", "Logo")}
+                    help={L(
+                      "Square image, used as the avatar on every platform.",
+                      "Image carrée, utilisée comme photo de profil sur chaque plateforme.",
+                    )}
                     url={company.profile_pic_url}
                     busy={picBusy}
                     round
@@ -760,8 +876,11 @@ function CompanyAdmin() {
                     onRemove={() => saveCompany({ profile_pic_url: null })}
                   />
                   <ImageRow
-                    title="Cover"
-                    help="Banner on Facebook, X and LinkedIn pages."
+                    title={L("Cover", "Couverture")}
+                    help={L(
+                      "Banner on Facebook, X and LinkedIn pages.",
+                      "Bannière des pages Facebook, X et LinkedIn.",
+                    )}
                     url={company.cover_url}
                     busy={coverBusy}
                     onFile={uploadCover}
@@ -781,8 +900,11 @@ function CompanyAdmin() {
                   <ClientSocialAccounts company={company} />
                 ) : (
                   <UpgradeCard
-                    title="Connect accounts and publish"
-                    body="Link Instagram, Facebook, LinkedIn or X and publish approved posts from Twino."
+                    title={L("Connect accounts and publish", "Connecter vos comptes et publier")}
+                    body={L(
+                      "Link Instagram, Facebook, LinkedIn or X and publish approved posts from Twino.",
+                      "Reliez Instagram, Facebook, LinkedIn ou X et publiez les publications validées depuis Twino.",
+                    )}
                     plan="Solo"
                   />
                 )}
@@ -830,12 +952,25 @@ function CompanyAdmin() {
           >
             <IconBox icon={Trash2} tone="danger" size="lg" />
             <h2 id="del-title" className="mt-5 font-display text-[1.75rem] leading-tight text-ink">
-              Delete {company.name}?
+              {L(`Delete ${company.name}?`, `Supprimer ${company.name} ?`)}
             </h2>
             <p className="mt-2 text-[14px] leading-relaxed text-ink-2">
-              This removes{" "}
-              <strong className="text-ink">all its posts, highlights and the client login</strong>.
-              It can&rsquo;t be undone.
+              {L(
+                <>
+                  This removes{" "}
+                  <strong className="text-ink">
+                    all its posts, highlights and the client login
+                  </strong>
+                  . It can&rsquo;t be undone.
+                </>,
+                <>
+                  Cette action supprime{" "}
+                  <strong className="text-ink">
+                    toutes ses publications, ses stories à la une et l’accès client
+                  </strong>
+                  . Elle est définitive.
+                </>,
+              )}
             </p>
             <div className="mt-7 flex flex-col-reverse gap-2 sm:flex-row">
               <button
@@ -844,16 +979,19 @@ function CompanyAdmin() {
                 onClick={() => setConfirmDelete(false)}
                 className="h-12 rounded-full bg-[#F0EEEA] px-6 text-[15px] font-semibold text-ink transition-colors hover:bg-mist"
               >
-                Keep it
+                {L("Keep it", "Conserver")}
               </button>
               {!company.archived_at && (
                 <button
                   disabled={deleteBusy}
                   onClick={() => setArchived(true)}
-                  title="Keeps the posts, closes the review link and frees the room"
+                  title={L(
+                    "Keeps the posts, closes the review link and frees the room",
+                    "Conserve les publications, ferme le lien de validation et libère l’espace client",
+                  )}
                   className="h-12 rounded-full border border-mist px-6 text-[15px] font-semibold text-ink transition-colors hover:border-ink"
                 >
-                  Archive instead
+                  {L("Archive instead", "Archiver plutôt")}
                 </button>
               )}
               <button
@@ -866,7 +1004,9 @@ function CompanyAdmin() {
                 ) : (
                   <Trash2 className="h-4 w-4" />
                 )}
-                {deleteBusy ? "Deleting…" : "Delete client"}
+                {deleteBusy
+                  ? L("Deleting…", "Suppression…")
+                  : L("Delete client", "Supprimer le client")}
               </button>
             </div>
           </div>
@@ -902,20 +1042,33 @@ function RoundAction({
   );
 }
 
-const STATUS: Record<string, { label: string; chip: string; ring: string }> = {
-  pending: { label: "Waiting", chip: "bg-pending-soft text-pending-ink", ring: "" },
+const STATUS: Record<
+  string,
+  { label: string; fr: string; short?: string; chip: string; ring: string }
+> = {
+  pending: {
+    label: "Waiting",
+    fr: "En attente",
+    chip: "bg-pending-soft text-pending-ink",
+    ring: "",
+  },
   approved: {
     label: "Approved",
+    fr: "Validé",
     chip: "bg-success-soft text-success-ink",
     ring: "ring-2 ring-success ring-offset-2",
   },
   rejected: {
     label: "Rejected",
+    fr: "Modifications demandées",
+    // Tiles are narrow on phones: the chip uses the short form.
+    short: "Modifs demandées",
     chip: "bg-danger-soft text-danger-ink",
     ring: "ring-2 ring-danger-ink/70 ring-offset-2",
   },
   posted: {
     label: "Posted",
+    fr: "Publié",
     chip: "bg-[#EAF0FC] text-[#2349A3]",
     ring: "ring-2 ring-[#2349A3]/60 ring-offset-2",
   },
@@ -1017,6 +1170,7 @@ function ImageRow({
   onFile: (f: File) => void;
   onRemove: () => void;
 }) {
+  const L = useL();
   return (
     <div className="flex items-center gap-3">
       <span
@@ -1042,12 +1196,16 @@ function ImageRow({
           className="sr-only"
           onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])}
         />
-        {busy ? "Uploading…" : url ? "Replace" : "Upload"}
+        {busy
+          ? L("Uploading…", "Import…")
+          : url
+            ? L("Replace", "Remplacer")
+            : L("Upload", "Importer")}
       </label>
       {url && (
         <button
           onClick={onRemove}
-          aria-label={`Remove ${title.toLowerCase()}`}
+          aria-label={L(`Remove ${title.toLowerCase()}`, `Retirer : ${title.toLowerCase()}`)}
           className="grid h-9 w-9 place-items-center rounded-full text-slate transition-colors hover:bg-danger-soft hover:text-danger-ink"
         >
           <X className="h-4 w-4" />
@@ -1061,6 +1219,7 @@ function SortableTile({ post, onOpen }: { post: Post; onOpen: () => void }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: post.id,
   });
+  const L = useL();
   const st = statusOf(post.status);
   return (
     <button
@@ -1082,7 +1241,7 @@ function SortableTile({ post, onOpen }: { post: Post; onOpen: () => void }) {
         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
       />
       <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold capitalize text-ink">
-        {post.post_type}
+        {L(post.post_type, typeFr(post.post_type))}
       </span>
       {(post.post_type === "reel" || post.media_type === "video") && (
         <span className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-ink/60">
@@ -1100,11 +1259,11 @@ function SortableTile({ post, onOpen }: { post: Post; onOpen: () => void }) {
           st.chip,
         )}
       >
-        {st.label}
+        {L(st.label, st.short ?? st.fr)}
       </span>
       {post.status === "approved" && (
         <span className="absolute inset-x-2 bottom-2 hidden h-8 items-center justify-center gap-1.5 rounded-full bg-ink text-[12px] font-semibold text-white group-hover:flex group-focus-visible:flex">
-          <Rocket className="h-3.5 w-3.5 text-coral" /> Mark posted
+          <Rocket className="h-3.5 w-3.5 text-coral" /> {L("Mark posted", "Marquer publiée")}
         </span>
       )}
     </button>
@@ -1120,6 +1279,8 @@ function HighlightsCard({
   highlights: Highlight[];
   onChanged: () => void;
 }) {
+  const L = useL();
+  const locale = useLocale();
   const [emoji, setEmoji] = useState("");
   const [label, setLabel] = useState("");
   const [busy, setBusy] = useState(false);
@@ -1135,7 +1296,7 @@ function HighlightsCard({
       position: highlights.length,
     });
     setBusy(false);
-    if (error) return toastError(error);
+    if (error) return toastError(error, locale);
     setEmoji("");
     setLabel("");
     onChanged();
@@ -1150,19 +1311,19 @@ function HighlightsCard({
       const { data } = supabase.storage.from("media").getPublicUrl(path);
       await add(data.publicUrl);
     } catch (err) {
-      toastError(err);
+      toastError(err, locale);
       setBusy(false);
     }
   }
 
   async function remove(id: string) {
     const { error } = await supabase.from("highlights").delete().eq("id", id);
-    if (error) return toastError(error);
+    if (error) return toastError(error, locale);
     onChanged();
   }
 
   return (
-    <Panel icon={CircleDashed} title="Highlights">
+    <Panel icon={CircleDashed} title={L("Highlights", "Stories à la une")}>
       {highlights.length > 0 ? (
         <div className="flex flex-wrap gap-4">
           {highlights.map((h) => (
@@ -1177,7 +1338,10 @@ function HighlightsCard({
                 </span>
                 <button
                   onClick={() => remove(h.id)}
-                  aria-label={`Remove ${h.label || "highlight"}`}
+                  aria-label={L(
+                    `Remove ${h.label || "highlight"}`,
+                    `Retirer ${h.label ? `« ${h.label} »` : "la story à la une"}`,
+                  )}
                   className="absolute -right-1.5 -top-1.5 grid h-6 w-6 place-items-center rounded-full bg-white text-slate shadow-[var(--shadow-card)] transition-colors hover:bg-danger-soft hover:text-danger-ink"
                 >
                   <X className="h-3 w-3" />
@@ -1189,23 +1353,26 @@ function HighlightsCard({
         </div>
       ) : (
         <p className="text-[13px] text-slate">
-          The round stories under the bio. Add one with an emoji or an image.
+          {L(
+            "The round stories under the bio. Add one with an emoji or an image.",
+            "Les stories rondes sous la bio. Ajoutez-en une avec un emoji ou une image.",
+          )}
         </p>
       )}
       <div className="mt-5 flex flex-wrap gap-2">
         <input
           value={emoji}
           onChange={(e) => setEmoji(e.target.value)}
-          placeholder="Emoji"
-          aria-label="Highlight emoji"
+          placeholder={L("Emoji", "Emoji")}
+          aria-label={L("Highlight emoji", "Emoji de la story à la une")}
           className={cn(FIELD, "w-20 text-center")}
         />
         <input
           value={label}
           onChange={(e) => setLabel(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && void add()}
-          placeholder="Label"
-          aria-label="Highlight label"
+          placeholder={L("Label", "Titre")}
+          aria-label={L("Highlight label", "Titre de la story à la une")}
           className={cn(FIELD, "min-w-0 flex-1")}
         />
         <label className="inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-full bg-[#F0EEEA] px-4 text-[13px] font-semibold text-ink transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-ink hover:bg-mist">
@@ -1215,10 +1382,10 @@ function HighlightsCard({
             className="sr-only"
             onChange={(e) => e.target.files?.[0] && uploadAndAdd(e.target.files[0])}
           />
-          <ImagePlus className="h-4 w-4" aria-hidden /> Image
+          <ImagePlus className="h-4 w-4" aria-hidden /> {L("Image", "Image")}
         </label>
         <button disabled={busy} onClick={() => add()} className={pillClass("ink", "sm")}>
-          <span className="tw-pill-label relative whitespace-nowrap">Add</span>
+          <span className="tw-pill-label relative whitespace-nowrap">{L("Add", "Ajouter")}</span>
           <PillKnob tone="ink" size="sm" icon={Plus} busy={busy} />
         </button>
       </div>
@@ -1240,6 +1407,7 @@ function ProfileField({
   multiline?: boolean;
   onSave: (v: string) => void;
 }) {
+  const L = useL();
   const [v, setV] = useState(value);
   useEffect(() => setV(value), [value]);
   const id = useId();
@@ -1272,7 +1440,7 @@ function ProfileField({
             onClick={() => onSave(v)}
             className="tw-page-in absolute right-1.5 top-1.5 inline-flex h-8 items-center gap-1 rounded-full bg-coral-strong px-3 text-[12px] font-semibold text-white transition-colors hover:bg-coral-hover"
           >
-            <Check className="h-3.5 w-3.5" strokeWidth={3} /> Save
+            <Check className="h-3.5 w-3.5" strokeWidth={3} /> {L("Save", "OK")}
           </button>
         )}
       </div>

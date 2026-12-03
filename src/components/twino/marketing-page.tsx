@@ -13,6 +13,7 @@ import { Footer } from "./footer";
 import { Faq } from "./faq";
 import { useReveals } from "./shared";
 import { useSmoothScroll } from "./smooth-scroll";
+import { FrenchOffer } from "./lang-switch";
 
 /**
  * Story order: the problem, how Twino solves it, the product itself, the client's
@@ -43,6 +44,7 @@ export function TwinoMarketingPage({ pricing = null }: { pricing?: PublicPricing
         <FinalCta />
       </main>
       <Footer />
+      <FrenchOffer />
     </div>
   );
 }

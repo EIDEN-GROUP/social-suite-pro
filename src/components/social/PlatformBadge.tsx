@@ -2,6 +2,7 @@ import { BrandIcon, type BrandId } from "@/components/twino/brand-icons";
 import type { ComponentType } from "react";
 import type { Platform } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { useL } from "@/lib/i18n";
 
 const BRAND: Record<Platform, BrandId> = {
   instagram: "instagram",
@@ -76,27 +77,42 @@ export function PlatformIcon({ platform, className }: { platform: Platform; clas
 export type AccountStatus =
   "connected" | "attention_required" | "expired" | "disconnected" | "error";
 
-const STATUS_META: Record<AccountStatus, { label: string; cls: string; dot: string }> = {
-  connected: {
-    label: "Connected",
-    cls: "bg-success-soft text-success-ink",
-    dot: "bg-success",
-  },
-  attention_required: {
-    label: "Attention Required",
-    cls: "bg-pending-soft text-pending-ink",
-    dot: "bg-pending",
-  },
-  expired: { label: "Expired", cls: "bg-coral-soft text-coral-text", dot: "bg-coral" },
-  disconnected: {
-    label: "Disconnected",
-    cls: "bg-canvas text-ink-2",
-    dot: "bg-slate",
-  },
-  error: { label: "Error", cls: "bg-danger-soft text-danger-ink", dot: "bg-[#D12E4B]" },
-};
+const STATUS_META: Record<AccountStatus, { label: string; fr: string; cls: string; dot: string }> =
+  {
+    connected: {
+      label: "Connected",
+      fr: "Connecté",
+      cls: "bg-success-soft text-success-ink",
+      dot: "bg-success",
+    },
+    attention_required: {
+      label: "Attention Required",
+      fr: "Action requise",
+      cls: "bg-pending-soft text-pending-ink",
+      dot: "bg-pending",
+    },
+    expired: {
+      label: "Expired",
+      fr: "Expiré",
+      cls: "bg-coral-soft text-coral-text",
+      dot: "bg-coral",
+    },
+    disconnected: {
+      label: "Disconnected",
+      fr: "Déconnecté",
+      cls: "bg-canvas text-ink-2",
+      dot: "bg-slate",
+    },
+    error: {
+      label: "Error",
+      fr: "Erreur",
+      cls: "bg-danger-soft text-danger-ink",
+      dot: "bg-[#D12E4B]",
+    },
+  };
 
 export function AccountStatusBadge({ status }: { status: string }) {
+  const L = useL();
   const meta = STATUS_META[(status as AccountStatus) ?? "error"] ?? STATUS_META.error;
   return (
     <span
@@ -106,12 +122,13 @@ export function AccountStatusBadge({ status }: { status: string }) {
       )}
     >
       <span className={cn("h-1.5 w-1.5 rounded-full", meta.dot)} />
-      {meta.label}
+      {L(meta.label, meta.fr)}
     </span>
   );
 }
 
 export function PublishCapabilityBadge({ canPublish }: { canPublish: boolean }) {
+  const L = useL();
   return (
     <span
       className={cn(
@@ -121,7 +138,9 @@ export function PublishCapabilityBadge({ canPublish }: { canPublish: boolean }) 
           : "bg-foreground/10 text-muted-foreground",
       )}
     >
-      {canPublish ? "Publishing available" : "Publishing unavailable"}
+      {canPublish
+        ? L("Publishing available", "Publication disponible")
+        : L("Publishing unavailable", "Publication indisponible")}
     </span>
   );
 }

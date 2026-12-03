@@ -1,6 +1,7 @@
 import type { Company } from "@/lib/types";
 import type { DashboardRow } from "@/components/admin/StudioDashboard";
 import { imgUrl, type Shot } from "./shared";
+import type { Locale } from "@/lib/i18n";
 
 /** Demo studio data for the homepage: four clients and a year of posts. Never saved anywhere. */
 const pic = (s: Shot) => imgUrl(`${s}-sq`) ?? null;
@@ -48,12 +49,27 @@ const CAPS = [
   "Holiday gift guide",
   "Workshop tour reel",
 ];
+/** Same captions for the French site, line for line with CAPS. */
+const CAPS_FR = [
+  "Lancement de la collection d’hiver",
+  "Dans les coulisses de l’atelier",
+  "Nouvelles montures, même savoir-faire",
+  "Histoire de cliente : Salma",
+  "Retour sur le marché du week-end",
+  "Cinq façons de porter les montures rondes",
+  "Guide cadeaux des fêtes",
+  "Reel : visite de l’atelier",
+];
+/** Demo captions in the page's language. */
+export const demoCaptions = (locale: Locale = "en") => (locale === "fr" ? CAPS_FR : CAPS);
 
-export function demoRows(): DashboardRow[] {
-  return busyNow(baseRows());
+/** A year of demo posts; captions follow `locale` (English when omitted). */
+export function demoRows(locale: Locale = "en"): DashboardRow[] {
+  return busyNow(baseRows(locale));
 }
 
-function baseRows(): DashboardRow[] {
+function baseRows(locale: Locale): DashboardRow[] {
+  const caps = demoCaptions(locale);
   let seed = 11;
   const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
   const now = Date.now();
@@ -90,7 +106,7 @@ function baseRows(): DashboardRow[] {
       platform: PLATS[i % PLATS.length]!,
       post_type: ["post", "reel", "carousel", "story"][i % 4]!,
       status,
-      caption: CAPS[i % CAPS.length]!,
+      caption: caps[i % caps.length]!,
       media_url: imgUrl(`${SHOTS[i % SHOTS.length]}-sq`) ?? null,
       media_type: "image",
       created_at: new Date(created).toISOString(),

@@ -11,9 +11,11 @@ import {
   useReducedMotion,
   type Shot,
 } from "./shared";
+import { useL } from "@/lib/i18n";
 
 /* The real Twino studio dashboard at phone width (the /demo/studio page), inside a phone. */
 function Phone() {
+  const L = useL();
   const [ref, scale] = useFitScale<HTMLDivElement>(390);
   return (
     <div className="relative w-[288px] rounded-[46px] bg-ink p-[10px] shadow-[0_40px_60px_-30px_rgba(34,34,34,0.55),0_18px_30px_-18px_rgba(34,34,34,0.35)] sm:w-[308px]">
@@ -29,7 +31,7 @@ function Phone() {
         <div ref={ref} className="relative min-h-0 flex-1 overflow-hidden">
           <iframe
             src="/demo/studio"
-            title="Twino studio on a phone"
+            title={L("Twino studio on a phone", "Le studio Twino sur un téléphone")}
             loading="lazy"
             className="absolute left-0 top-0 origin-top-left border-0"
             style={{ width: 390, height: `${100 / (scale || 1)}%`, transform: `scale(${scale})` }}
@@ -46,10 +48,14 @@ function Phone() {
 
 /** Twino app tile standing on the plinth (stand-in until the clay art arrives). */
 function AppTile() {
+  const L = useL();
   return (
     <ArtSlot
       name="app-tile"
-      alt="Twino coral app icon standing upright"
+      alt={L(
+        "Twino coral app icon standing upright",
+        "Icône corail de l’appli Twino, posée debout",
+      )}
       className="object-contain"
       fallback={
         <svg
@@ -101,12 +107,37 @@ function Wall() {
   );
 }
 
-const NOTES: { shot: Shot; who: string; text: string; tone: "ok" | "note" | "live" }[] = [
-  { shot: "atelier-window", who: "Leila, Atelier Nacre", text: "Approved 3 posts", tone: "ok" },
-  { shot: "atlas-tea", who: "Maison Atlas", text: "“Can we brighten the logo?”", tone: "note" },
-  { shot: "riad-pool", who: "Riad Zitoun", text: "All 9 posts approved", tone: "ok" },
-  { shot: "surf-wave", who: "Surf Taghazout", text: "Your reel is live on TikTok", tone: "live" },
-];
+const NOTES: { shot: Shot; who: string; text: string; fr: string; tone: "ok" | "note" | "live" }[] =
+  [
+    {
+      shot: "atelier-window",
+      who: "Leila, Atelier Nacre",
+      text: "Approved 3 posts",
+      fr: "3 publications validées",
+      tone: "ok",
+    },
+    {
+      shot: "atlas-tea",
+      who: "Maison Atlas",
+      text: "“Can we brighten the logo?”",
+      fr: "« On peut éclaircir le logo ? »",
+      tone: "note",
+    },
+    {
+      shot: "riad-pool",
+      who: "Riad Zitoun",
+      text: "All 9 posts approved",
+      fr: "Les 9 publications validées",
+      tone: "ok",
+    },
+    {
+      shot: "surf-wave",
+      who: "Surf Taghazout",
+      text: "Your reel is live on TikTok",
+      fr: "Votre reel est en ligne sur TikTok",
+      tone: "live",
+    },
+  ];
 const NOTE_ICON = {
   ok: ["bg-success-soft text-success-ink", CheckCheck],
   note: ["bg-coral-soft text-coral-text", MessageCircle],
@@ -115,6 +146,7 @@ const NOTE_ICON = {
 
 /** Phone-style alerts sliding in one after another: what the yes feels like on a phone. */
 function LiveNotes() {
+  const L = useL();
   const ref = useRef<HTMLDivElement>(null);
   const live = useInView(ref);
   const reduced = useReducedMotion();
@@ -164,10 +196,12 @@ function LiveNotes() {
               <span className="flex items-center justify-between gap-2">
                 <span className="truncate text-[14px] font-semibold text-ink">{m.who}</span>
                 <span className="shrink-0 text-[11px] text-slate">
-                  {k === 0 ? "now" : `${k * 2}m ago`}
+                  {k === 0 ? L("now", "maintenant") : L(`${k * 2}m ago`, `il y a ${k * 2} min`)}
                 </span>
               </span>
-              <span className="mt-0.5 block truncate text-[13px] text-ink-2">{m.text}</span>
+              <span className="mt-0.5 block truncate text-[13px] text-ink-2">
+                {L(m.text, m.fr)}
+              </span>
             </span>
           </div>
         );
@@ -177,6 +211,7 @@ function LiveNotes() {
 }
 
 export function Mobile() {
+  const L = useL();
   return (
     <section aria-labelledby="mobile-title" className="relative overflow-hidden">
       <div className="absolute inset-0">
@@ -191,16 +226,18 @@ export function Mobile() {
             className="text-[3rem] font-medium leading-[0.98] tracking-[-0.045em] text-ink sm:text-[4.25rem] lg:text-[4.6rem] xl:text-[5.25rem]"
           >
             <span className="ln">
-              <span>Get the yes</span>
+              <span>{L("Get the yes", "Le oui,")}</span>
             </span>
             <span className="ln">
-              <span>from their phone</span>
+              <span>{L("from their phone", "du bout du pouce")}</span>
             </span>
           </h2>
 
           <p data-reveal className="mt-7 max-w-[460px] text-lg leading-relaxed text-ink-2">
-            The whole studio fits in your pocket, and your clients review from theirs. No app to
-            install, no account to create.
+            {L(
+              "The whole studio fits in your pocket, and your clients review from theirs. No app to install, no account to create.",
+              "Tout le studio tient dans votre poche, et vos clients valident depuis la leur. Aucune appli à installer, aucun compte à créer.",
+            )}
           </p>
           <div data-reveal className="mt-8 max-w-[440px]">
             <LiveNotes />
@@ -230,7 +267,7 @@ export function Mobile() {
           <AppTile />
         </span>
         <span className="flex-1 text-[17px] font-medium leading-snug text-ink">
-          Send your first review link
+          {L("Send your first review link", "Envoyez votre premier lien de validation")}
         </span>
         <ArrowRight className="h-6 w-6 text-ink" aria-hidden />
       </a>

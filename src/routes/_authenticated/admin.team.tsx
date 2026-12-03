@@ -21,6 +21,7 @@ import { toastError } from "@/components/admin/PlanGate";
 import artBadge from "@/assets/twino/art/ws-agency.webp";
 import artBubbles from "@/assets/twino/art/ws-approval.webp";
 import { clearWorkspace, refreshWorkspace, useWorkspace } from "@/lib/workspace";
+import { intlTag, useL, useLocale, type Locale } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_authenticated/admin/team")({
   head: () => ({ meta: [{ title: "Team - Twino" }] }),
@@ -45,17 +46,40 @@ type Invite = {
   expires_at: string;
 };
 
-const ROLES = [
-  { value: "owner", label: "Owner", hint: "Everything, incl. plan and billing" },
-  { value: "admin", label: "Admin", hint: "Clients, team and settings" },
-  { value: "member", label: "Member", hint: "Posts, comments and publishing" },
+const ROLES = (L: <T>(en: T, fr: T) => T) => [
+  {
+    value: "owner",
+    label: L("Owner", "Propriétaire"),
+    hint: L("Everything, incl. plan and billing", "Tout, y compris abonnement et facturation"),
+  },
+  {
+    value: "admin",
+    label: "Admin",
+    hint: L("Clients, team and settings", "Clients, équipe et paramètres"),
+  },
+  {
+    value: "member",
+    label: L("Member", "Membre"),
+    hint: L("Posts, comments and publishing", "Publications, commentaires et publication"),
+  },
 ];
+
+const roleName = (role: string, locale: Locale) =>
+  locale === "fr"
+    ? role === "owner"
+      ? "propriétaire"
+      : role === "member"
+        ? "membre"
+        : role
+    : role;
 
 const inviteLink = (token: string) => `${window.location.origin}/join/${token}`;
 
 function TeamPage() {
   const ws = useWorkspace();
   const navigate = useNavigate();
+  const L = useL();
+  const locale = useLocale();
   const [members, setMembers] = useState<Member[]>([]);
   const [invites, setInvites] = useState<Invite[]>([]);
   const [email, setEmail] = useState("");
@@ -96,7 +120,12 @@ function TeamPage() {
   async function changeRole(m: Member, next: string) {
     const { error } = await supabase.rpc("set_member_role", { _user: m.user_id, _role: next });
     if (error) return toastError(error);
-    toast.success(`${m.name || m.email} is now ${next === "member" ? "a member" : `an ${next}`}.`);
+    toast.success(
+      L(
+        `${m.name || m.email} is now ${next === "member" ? "a member" : `an ${next}`}.`,
+        `${m.name || m.email} est maintenant ${roleName(next, "fr")}.`,
+      ),
+    );
     await load();
   }
 
@@ -104,8 +133,14 @@ function TeamPage() {
     const self = m.user_id === ws?.userId;
     const ok = window.confirm(
       self
-        ? `Leave ${ws?.org.name}? You'll lose access to its clients.`
-        : `Remove ${m.name || m.email} from the workspace?`,
+        ? L(
+            `Leave ${ws?.org.name}? You'll lose access to its clients.`,
+            `Quitter ${ws?.org.name} ? Vous perdrez l’accès à ses clients.`,
+          )
+        : L(
+            `Remove ${m.name || m.email} from the workspace?`,
+            `Retirer ${m.name || m.email} de l’espace de travail ?`,
+          ),
     );
     if (!ok) return;
     const { error } = await supabase.rpc("remove_member", { _user: m.user_id });
@@ -115,7 +150,7 @@ function TeamPage() {
       navigate({ to: "/onboarding" });
       return;
     }
-    toast.success("Removed from the workspace.");
+    toast.success(L("Removed from the workspace.", "Retiré de l’espace de travail."));
     await Promise.all([load(), refreshWorkspace()]);
   }
 
@@ -128,14 +163,22 @@ function TeamPage() {
   const copy = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      toast.success("Invite link copied.");
+      toast.success(L("Invite link copied.", "Lien d’invitation copié."));
     } catch {
-      toast.error("Copy failed. Select the link and copy it.");
+      toast.error(
+        L(
+          "Copy failed. Select the link and copy it.",
+          "La copie a échoué. Sélectionnez le lien et copiez-le.",
+        ),
+      );
     }
   };
 
   const message = (token: string) =>
-    `You're invited to join ${ws?.org.name ?? "our workspace"} on Twino. Open this link to create your account: ${inviteLink(token)}`;
+    L(
+      `You're invited to join ${ws?.org.name ?? "our workspace"} on Twino. Open this link to create your account: ${inviteLink(token)}`,
+      `Vous êtes invité à rejoindre ${ws?.org.name ?? "notre espace de travail"} sur Twino. Ouvrez ce lien pour créer votre compte : ${inviteLink(token)}`,
+    );
 
   const seatLimit = ws && !ws.org.internal ? ws.plan.members : null;
   const canManage = ws?.isAdmin;
@@ -155,13 +198,15 @@ function TeamPage() {
             onError={(e) => (e.currentTarget.style.display = "none")}
           />
           <div className="relative max-w-[640px]">
-            <p className="text-[13px] text-ink-2">Team</p>
+            <p className="text-[13px] text-ink-2">{L("Team", "Équipe")}</p>
             <h1 className="mt-2 font-display text-[2.6rem] leading-none tracking-[-0.045em] text-ink sm:text-[3.2rem]">
-              {ws?.org.name ?? "Your team"}
+              {ws?.org.name ?? L("Your team", "Votre équipe")}
             </h1>
             <p className="mt-3 max-w-[480px] text-[15px] leading-relaxed text-ink-2">
-              Everyone who prepares, checks and publishes your clients&rsquo; posts. Clients never
-              need an account.
+              {L(
+                "Everyone who prepares, checks and publishes your clients’ posts. Clients never need an account.",
+                "Tous ceux qui préparent, relisent et publient les publications de vos clients. Vos clients n’ont jamais besoin de compte.",
+              )}
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-4">
               <div className="flex -space-x-2.5">
@@ -183,9 +228,18 @@ function TeamPage() {
                 <span className="text-ink-2">
                   {" "}
                   {seatLimit != null
-                    ? `of ${seatLimit} seat${seatLimit === 1 ? "" : "s"}`
-                    : `teammate${members.length === 1 ? "" : "s"}`}
-                  {invites.length > 0 && ` · ${invites.length} invited`}
+                    ? L(
+                        `of ${seatLimit} seat${seatLimit === 1 ? "" : "s"}`,
+                        `sur ${seatLimit} place${seatLimit === 1 ? "" : "s"}`,
+                      )
+                    : members.length === 1
+                      ? L("teammate", "membre")
+                      : L("teammates", "membres")}
+                  {invites.length > 0 &&
+                    L(
+                      ` · ${invites.length} invited`,
+                      ` · ${invites.length} ${invites.length === 1 ? "invité" : "invités"}`,
+                    )}
                 </span>
               </p>
             </div>
@@ -212,25 +266,30 @@ function TeamPage() {
                         {m.name || m.email.split("@")[0]}
                         {self && (
                           <span className="ml-2 rounded-full bg-white/80 px-2 py-0.5 text-[11px] font-medium text-ink-2">
-                            You
+                            {L("You", "Vous")}
                           </span>
                         )}
                       </p>
                       <p className="truncate text-[13px] text-ink-2">{m.email}</p>
                       <p className="mt-0.5 text-[12px] text-ink-2/80">
                         {m.last_sign_in_at
-                          ? `Active ${new Date(m.last_sign_in_at).toLocaleDateString()}`
-                          : "Hasn't signed in yet"}
+                          ? L(
+                              `Active ${new Date(m.last_sign_in_at).toLocaleDateString(intlTag(locale))}`,
+                              `Actif le ${new Date(m.last_sign_in_at).toLocaleDateString(intlTag(locale))}`,
+                            )
+                          : L("Hasn't signed in yet", "Pas encore connecté")}
                       </p>
                     </div>
                   </div>
                   <div className="mt-5 flex items-center justify-between gap-2">
                     {editable ? (
                       <Dropdown
-                        label={`Role for ${m.email}`}
+                        label={L(`Role for ${m.email}`, `Rôle de ${m.email}`)}
                         value={m.role}
                         onChange={(v) => void changeRole(m, v)}
-                        options={ROLES.filter((r) => ws?.role === "owner" || r.value !== "owner")}
+                        options={ROLES(L).filter(
+                          (r) => ws?.role === "owner" || r.value !== "owner",
+                        )}
                         className="w-[150px]"
                       />
                     ) : (
@@ -239,8 +298,16 @@ function TeamPage() {
                     {(editable || (self && m.role !== "owner") || (self && owners > 1)) && (
                       <button
                         onClick={() => void remove(m)}
-                        aria-label={self ? "Leave workspace" : `Remove ${m.email}`}
-                        title={self ? "Leave workspace" : "Remove"}
+                        aria-label={
+                          self
+                            ? L("Leave workspace", "Quitter l’espace de travail")
+                            : L(`Remove ${m.email}`, `Retirer ${m.email}`)
+                        }
+                        title={
+                          self
+                            ? L("Leave workspace", "Quitter l’espace de travail")
+                            : L("Remove", "Retirer")
+                        }
                         className="grid h-10 w-10 place-items-center rounded-full bg-white/70 text-ink-2 transition-colors hover:bg-danger-soft hover:text-danger-ink"
                       >
                         <IcTrash className="h-4 w-4" />
@@ -263,7 +330,10 @@ function TeamPage() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[16px] font-semibold text-ink">{i.email}</p>
                     <p className="text-[13px] text-ink-2">
-                      Invited as {i.role} · expires {new Date(i.expires_at).toLocaleDateString()}
+                      {L(
+                        `Invited as ${i.role} · expires ${new Date(i.expires_at).toLocaleDateString(intlTag(locale))}`,
+                        `Invité comme ${roleName(i.role, "fr")} · expire le ${new Date(i.expires_at).toLocaleDateString(intlTag(locale))}`,
+                      )}
                     </p>
                   </div>
                 </div>
@@ -273,11 +343,14 @@ function TeamPage() {
                       onClick={() => void copy(inviteLink(i.token))}
                       className="inline-flex h-10 items-center gap-2 rounded-full bg-ink px-4 text-[13px] font-semibold text-white transition-colors hover:bg-coral-strong"
                     >
-                      <IcLink className="h-4 w-4" /> Copy link
+                      <IcLink className="h-4 w-4" /> {L("Copy link", "Copier le lien")}
                     </button>
                     <button
                       onClick={() => void revoke(i)}
-                      aria-label={`Cancel invite for ${i.email}`}
+                      aria-label={L(
+                        `Cancel invite for ${i.email}`,
+                        `Annuler l’invitation de ${i.email}`,
+                      )}
                       className="grid h-10 w-10 place-items-center rounded-full text-ink-2 hover:bg-canvas hover:text-ink"
                     >
                       <X className="h-4 w-4" />
@@ -303,25 +376,28 @@ function TeamPage() {
                 />
                 <div className="relative pr-[130px]">
                   <h2 className="text-[20px] font-medium tracking-[-0.02em] text-ink">
-                    Invite a teammate
+                    {L("Invite a teammate", "Inviter un membre")}
                   </h2>
                   <p className="mt-0.5 text-[13.5px] text-ink-2">
-                    They get a private link to join.
+                    {L(
+                      "They get a private link to join.",
+                      "La personne reçoit un lien privé pour vous rejoindre.",
+                    )}
                   </p>
                 </div>
                 <label className="relative mt-6 block">
-                  <span className={M_LABEL}>Email</span>
+                  <span className={M_LABEL}>{L("Email", "E-mail")}</span>
                   <input
                     type="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@agency.com"
+                    placeholder={L("name@agency.com", "nom@agence.ma")}
                     className={cn(M_FIELD, "h-12 border-transparent bg-white")}
                   />
                 </label>
                 <div className="relative mt-4">
-                  <span className={M_LABEL}>Role</span>
+                  <span className={M_LABEL}>{L("Role", "Rôle")}</span>
                   <div className="grid grid-cols-2 gap-2 rounded-full bg-white p-1">
                     {(["member", "admin"] as const).map((r) => (
                       <button
@@ -334,7 +410,7 @@ function TeamPage() {
                           role === r ? "bg-ink text-white" : "text-ink hover:bg-canvas",
                         )}
                       >
-                        {r}
+                        {r === "member" ? L("member", "membre") : r}
                       </button>
                     ))}
                   </div>
@@ -345,7 +421,9 @@ function TeamPage() {
                   className="tw-plan-cta tw-cta-solid relative mt-5"
                   style={{ ["--accent" as string]: "var(--color-coral-strong)" }}
                 >
-                  <span>{busy ? "Creating…" : "Create invite"}</span>
+                  <span>
+                    {busy ? L("Creating…", "Création…") : L("Create invite", "Créer l’invitation")}
+                  </span>
                   <span className="tw-plan-knob" aria-hidden>
                     <IcUserPlus className="h-4 w-4" />
                   </span>
@@ -354,7 +432,7 @@ function TeamPage() {
                 {fresh && (
                   <div className="tw-note-in relative mt-5 rounded-[18px] bg-white p-4">
                     <p className="text-[13px] font-semibold text-ink">
-                      Send this link to {fresh.email}
+                      {L(`Send this link to ${fresh.email}`, `Envoyez ce lien à ${fresh.email}`)}
                     </p>
                     <p className="mt-2 break-all rounded-[10px] bg-canvas px-3 py-2 font-mono text-[12px] text-ink-2">
                       {inviteLink(fresh.token)}
@@ -365,13 +443,13 @@ function TeamPage() {
                         onClick={() => void copy(inviteLink(fresh.token))}
                         className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-ink text-[13px] font-semibold text-white"
                       >
-                        <IcCopy className="h-4 w-4" /> Copy
+                        <IcCopy className="h-4 w-4" /> {L("Copy", "Copier")}
                       </button>
                       <a
-                        href={`mailto:${fresh.email}?subject=${encodeURIComponent(`Join ${ws?.org.name ?? "us"} on Twino`)}&body=${encodeURIComponent(message(fresh.token))}`}
+                        href={`mailto:${fresh.email}?subject=${encodeURIComponent(L(`Join ${ws?.org.name ?? "us"} on Twino`, `Rejoignez ${ws?.org.name ?? "notre équipe"} sur Twino`))}&body=${encodeURIComponent(message(fresh.token))}`}
                         className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-mist bg-white text-[13px] font-semibold text-ink"
                       >
-                        <IcMail className="h-4 w-4" /> Email
+                        <IcMail className="h-4 w-4" /> {L("Email", "E-mail")}
                       </a>
                       <a
                         href={`https://wa.me/?text=${encodeURIComponent(message(fresh.token))}`}
@@ -383,30 +461,51 @@ function TeamPage() {
                       </a>
                     </div>
                     <p className="mt-3 text-[12px] text-slate">
-                      The link works for 7 days, for this email only.
+                      {L(
+                        "The link works for 7 days, for this email only.",
+                        "Le lien est valable 7 jours, pour cette adresse uniquement.",
+                      )}
                     </p>
                   </div>
                 )}
               </form>
             ) : (
               <div className="rounded-[26px] bg-[#FFF0EB] p-6 text-[14px] text-ink-2">
-                Ask an owner or admin to invite people to the workspace.
+                {L(
+                  "Ask an owner or admin to invite people to the workspace.",
+                  "Demandez à un propriétaire ou à un admin d’inviter des personnes dans l’espace de travail.",
+                )}
               </div>
             )}
 
             <div className="rounded-[26px] bg-white p-6 shadow-[var(--shadow-card)]">
               <h2 className="text-[20px] font-medium tracking-[-0.02em] text-ink">
-                Who can do what
+                {L("Who can do what", "Qui fait quoi")}
               </h2>
               <ul className="mt-4 space-y-2.5">
                 {(
                   [
-                    ["owner", "Everything an admin can, plus the plan, billing and other owners."],
+                    [
+                      "owner",
+                      L(
+                        "Everything an admin can, plus the plan, billing and other owners.",
+                        "Tout ce que fait un admin, plus l’abonnement, la facturation et les autres propriétaires.",
+                      ),
+                    ],
                     [
                       "admin",
-                      "Adds and archives clients, invites the team, edits workspace settings.",
+                      L(
+                        "Adds and archives clients, invites the team, edits workspace settings.",
+                        "Ajoute et archive les clients, invite l’équipe, modifie les paramètres de l’espace de travail.",
+                      ),
                     ],
-                    ["member", "Creates posts, replies to comments, schedules and publishes."],
+                    [
+                      "member",
+                      L(
+                        "Creates posts, replies to comments, schedules and publishes.",
+                        "Crée les publications, répond aux commentaires, programme et publie.",
+                      ),
+                    ],
                   ] as const
                 ).map(([r, d]) => (
                   <li
@@ -464,11 +563,12 @@ function Avatar({ m, size = "md" }: { m: Member; size?: "md" | "lg" }) {
 }
 
 function RoleTag({ role }: { role: Member["role"] }) {
+  const locale = useLocale();
   const Icon = role === "owner" ? IcCrown : role === "admin" ? IcShield : IcMember;
   return (
     <span className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-white px-3 pl-2 text-[13px] font-semibold capitalize text-ink shadow-[0_1px_2px_rgba(34,34,34,0.06)]">
       <Icon className="h-[18px] w-[18px]" />
-      {role}
+      {roleName(role, locale)}
     </span>
   );
 }

@@ -33,6 +33,17 @@ import { toast } from "sonner";
 import { CalendarDays, ExternalLink, LayoutGrid, List, Search, BarChart3, X } from "lucide-react";
 import type { Company, ApprovalStatus } from "@/lib/types";
 import { postedAgo } from "@/lib/posted";
+import { formatDistanceToNow } from "date-fns";
+import { fr as frLocale } from "date-fns/locale";
+import { useL, useLocale, type Locale } from "@/lib/i18n";
+
+/** postedAgo in the reader's language ("il y a 2 heures"). */
+function agoIn(iso: string, locale: Locale) {
+  if (locale !== "fr") return postedAgo(iso);
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return formatDistanceToNow(d, { addSuffix: true, locale: frLocale });
+}
 
 export const Route = createFileRoute("/_authenticated/admin/")({
   component: () => <AdminHome view="dashboard" />,
@@ -40,6 +51,8 @@ export const Route = createFileRoute("/_authenticated/admin/")({
 
 /** Dashboard (/admin) and Clients (/admin/clients) share data and the New company dialog. */
 export function AdminHome({ view }: { view: "dashboard" | "clients" }) {
+  const L = useL();
+  const locale = useLocale();
   const navigate = useNavigate();
   const [companies, setCompanies] = useState<Company[]>([]);
   const [loading, setLoading] = useState(true);
@@ -112,7 +125,7 @@ export function AdminHome({ view }: { view: "dashboard" | "clients" }) {
       .from("companies")
       .select("*")
       .order("created_at", { ascending: false });
-    if (error) toastError(error);
+    if (error) toastError(error, locale);
     setCompanies((data ?? []) as Company[]);
     setLoading(false);
     void loadStats();
@@ -133,8 +146,15 @@ export function AdminHome({ view }: { view: "dashboard" | "clients" }) {
       .from("companies")
       .update({ archived_at: archived ? new Date().toISOString() : null })
       .eq("id", c.id);
-    if (error) return toastError(error);
-    toast.success(archived ? `${c.name} archived. Its room is free again.` : `${c.name} restored.`);
+    if (error) return toastError(error, locale);
+    toast.success(
+      archived
+        ? L(
+            `${c.name} archived. Its room is free again.`,
+            `${c.name} archivé. Son espace client est de nouveau libre.`,
+          )
+        : L(`${c.name} restored.`, `${c.name} restauré.`),
+    );
     await refreshWorkspace();
     await load();
   }
@@ -155,15 +175,21 @@ export function AdminHome({ view }: { view: "dashboard" | "clients" }) {
         .select()
         .single();
       if (error) throw error;
-      toast.success("Client created");
+      toast.success(L("Client created", "Client créé"));
       setShowNew(false);
       setForm({ slug: "", name: "", accent_color: "#0d0d0d", client_password: "" });
       await refreshWorkspace();
       await load();
     } catch (err) {
       const e = err as { code?: string; message?: string };
-      if (e.code === "23505") toast.error("That review link is taken. Pick another one.");
-      else toastError(err);
+      if (e.code === "23505")
+        toast.error(
+          L(
+            "That review link is taken. Pick another one.",
+            "Ce lien de validation est déjà pris. Choisissez-en un autre.",
+          ),
+        );
+      else toastError(err, locale);
     } finally {
       setBusy(false);
     }
@@ -198,46 +224,75 @@ export function AdminHome({ view }: { view: "dashboard" | "clients" }) {
             <>
               <div className="flex items-end justify-between gap-3">
                 <div>
-                  <h1 className="font-display text-[2rem] leading-tight">Clients</h1>
+                  <h1 className="font-display text-[2rem] leading-tight">
+                    {L("Clients", "Clients")}
+                  </h1>
                   <p className="mt-1 text-sm text-slate">
-                    {active.length} active {active.length === 1 ? "client" : "clients"}
-                    {ws?.usage.room_limit != null && ` · ${ws.usage.room_limit} rooms on your plan`}
+                    {L(
+                      `${active.length} active ${active.length === 1 ? "client" : "clients"}`,
+                      active.length === 1
+                        ? `${active.length} client actif`
+                        : `${active.length} clients actifs`,
+                    )}
+                    {ws?.usage.room_limit != null &&
+                      L(
+                        ` · ${ws.usage.room_limit} rooms on your plan`,
+                        ` · ${ws.usage.room_limit} ${ws.usage.room_limit === 1 ? "espace client inclus" : "espaces clients inclus"} dans votre abonnement`,
+                      )}
                   </p>
                 </div>
                 <button
                   onClick={openNew}
                   className={pillClass("ink", "md", "shrink-0")}
                   disabled={!ws?.isAdmin}
-                  title={ws?.isAdmin ? undefined : "Only owners and admins add clients"}
+                  title={
+                    ws?.isAdmin
+                      ? undefined
+                      : L(
+                          "Only owners and admins add clients",
+                          "Seuls les propriétaires et les admins peuvent ajouter des clients",
+                        )
+                  }
                 >
-                  <span className="tw-pill-label relative whitespace-nowrap">New client</span>
+                  <span className="tw-pill-label relative whitespace-nowrap">
+                    {L("New client", "Nouveau client")}
+                  </span>
                   <PillKnob tone="ink" size="md" icon={Plus} />
                 </button>
               </div>
 
               {loading ? (
-                <p className="mt-10 text-sm text-muted-foreground">Loading…</p>
+                <p className="mt-10 text-sm text-muted-foreground">
+                  {L("Loading…", "Chargement…")}
+                </p>
               ) : companies.length === 0 ? (
-                <EmptyState icon={Building2} title="No companies yet." className="mt-12">
-                  Create your first client workspace to start uploading content.
+                <EmptyState
+                  icon={Building2}
+                  title={L("No companies yet.", "Aucun client pour l’instant.")}
+                  className="mt-12"
+                >
+                  {L(
+                    "Create your first client workspace to start uploading content.",
+                    "Créez l’espace de votre premier client pour commencer à importer du contenu.",
+                  )}
                 </EmptyState>
               ) : (
                 <>
                   <div className="mt-8 flex flex-wrap items-center gap-3">
                     <label className="relative min-w-0 flex-1 sm:max-w-sm">
-                      <span className="sr-only">Search clients</span>
+                      <span className="sr-only">{L("Search clients", "Rechercher un client")}</span>
                       <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate" />
                       <input
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
-                        placeholder="Search clients"
+                        placeholder={L("Search clients", "Rechercher un client")}
                         className="tw-bare h-12 w-full rounded-full border border-[#E4E2DD] bg-white pl-11 pr-10 text-[15px] text-ink outline-none transition-[border-color,box-shadow] placeholder:text-slate focus:border-ink focus:shadow-[0_0_0_4px_rgba(34,34,34,0.06)]"
                       />
                       {query && (
                         <button
                           type="button"
                           onClick={() => setQuery("")}
-                          aria-label="Clear search"
+                          aria-label={L("Clear search", "Effacer la recherche")}
                           className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-slate hover:bg-canvas hover:text-ink"
                         >
                           <X className="h-4 w-4" />
@@ -245,17 +300,20 @@ export function AdminHome({ view }: { view: "dashboard" | "clients" }) {
                       )}
                     </label>
                     <span className="ml-auto rounded-full bg-canvas px-3 py-1.5 text-[13px] tabular-nums text-ink-2">
-                      {visible.length} of {companies.length}
+                      {L(
+                        `${visible.length} of ${companies.length}`,
+                        `${visible.length} sur ${companies.length}`,
+                      )}
                     </span>
                     <div
                       role="group"
-                      aria-label="Layout"
+                      aria-label={L("Layout", "Affichage")}
                       className="inline-flex rounded-full bg-[#EDEBE6] p-1"
                     >
                       {(
                         [
-                          ["grid", LayoutGrid, "Card view"],
-                          ["list", List, "List view"],
+                          ["grid", LayoutGrid, L("Card view", "Vue en cartes")],
+                          ["list", List, L("List view", "Vue en liste")],
                         ] as const
                       ).map(([id, Icon, label]) => (
                         <button
@@ -279,7 +337,10 @@ export function AdminHome({ view }: { view: "dashboard" | "clients" }) {
 
                   {visible.length === 0 ? (
                     <p className="mt-10 py-10 text-center text-sm text-muted-foreground">
-                      No client matches &ldquo;{query}&rdquo;.
+                      {L(
+                        <>No client matches &ldquo;{query}&rdquo;.</>,
+                        <>Aucun client ne correspond à « {query} ».</>,
+                      )}
                     </p>
                   ) : (
                     <ul
@@ -304,14 +365,25 @@ export function AdminHome({ view }: { view: "dashboard" | "clients" }) {
                   {ws && !ws.org.internal && (
                     <div className="mt-10 grid gap-4 rounded-[22px] border border-mist bg-white p-5 sm:grid-cols-[1fr_auto] sm:items-center">
                       <UsageMeter
-                        label="Client rooms on your plan"
+                        label={L(
+                          "Client rooms on your plan",
+                          "Espaces clients de votre abonnement",
+                        )}
                         used={active.length}
                         limit={ws.usage.room_limit}
                         hint={
                           pausedIds.size
-                            ? `${pausedIds.size} room${pausedIds.size === 1 ? " is" : "s are"} paused: archive a client or upgrade to reopen ${pausedIds.size === 1 ? "it" : "them"}.`
+                            ? L(
+                                `${pausedIds.size} room${pausedIds.size === 1 ? " is" : "s are"} paused: archive a client or upgrade to reopen ${pausedIds.size === 1 ? "it" : "them"}.`,
+                                pausedIds.size === 1
+                                  ? "1 espace client est en pause : archivez un client ou changez d’abonnement pour le rouvrir."
+                                  : `${pausedIds.size} espaces clients sont en pause : archivez un client ou changez d’abonnement pour les rouvrir.`,
+                              )
                             : roomsFull
-                              ? "Your plan is full. Archive a client you no longer work with, or add a room."
+                              ? L(
+                                  "Your plan is full. Archive a client you no longer work with, or add a room.",
+                                  "Votre abonnement est complet. Archivez un client avec qui vous ne travaillez plus, ou ajoutez un espace client.",
+                                )
                               : undefined
                         }
                       />
@@ -319,7 +391,7 @@ export function AdminHome({ view }: { view: "dashboard" | "clients" }) {
                         to="/admin/billing"
                         className="inline-flex h-11 items-center justify-center rounded-full border border-mist px-5 text-[14px] font-semibold text-ink transition-colors hover:border-ink"
                       >
-                        Plan and rooms
+                        {L("Plan and rooms", "Abonnement et espaces")}
                       </Link>
                     </div>
                   )}
@@ -327,7 +399,7 @@ export function AdminHome({ view }: { view: "dashboard" | "clients" }) {
                   {archived.length > 0 && (
                     <section className="mt-10">
                       <h2 className="text-[13px] font-semibold uppercase tracking-[0.08em] text-slate">
-                        Archived · {archived.length}
+                        {L("Archived", "Archivés")} · {archived.length}
                       </h2>
                       <ul className="mt-3 divide-y divide-mist overflow-hidden rounded-[18px] border border-mist bg-white">
                         {archived.map((c) => (
@@ -338,7 +410,7 @@ export function AdminHome({ view }: { view: "dashboard" | "clients" }) {
                                 {c.name}
                               </p>
                               <p className="truncate font-mono text-[12px] text-slate">
-                                /c/{c.slug} · link closed
+                                /c/{c.slug} · {L("link closed", "lien fermé")}
                               </p>
                             </div>
                             {ws?.isAdmin && (
@@ -346,7 +418,7 @@ export function AdminHome({ view }: { view: "dashboard" | "clients" }) {
                                 onClick={() => void setArchived(c, false)}
                                 className="h-9 rounded-full border border-mist px-4 text-[13px] font-semibold text-ink hover:border-ink"
                               >
-                                Restore
+                                {L("Restore", "Restaurer")}
                               </button>
                             )}
                           </li>
@@ -367,12 +439,12 @@ export function AdminHome({ view }: { view: "dashboard" | "clients" }) {
           locked={busy}
           size="sm"
           icon={IcWorkspace}
-          eyebrow="New client"
-          title="Create a workspace"
+          eyebrow={L("New client", "Nouveau client")}
+          title={L("Create a workspace", "Créer un espace")}
           footer={
             <>
               <button type="button" onClick={() => setShowNew(false)} className={M_SOFT}>
-                Cancel
+                {L("Cancel", "Annuler")}
               </button>
               <button
                 type="submit"
@@ -381,7 +453,7 @@ export function AdminHome({ view }: { view: "dashboard" | "clients" }) {
                 className={pillClass("coral", "md", "flex-1")}
               >
                 <span className="tw-pill-label relative whitespace-nowrap">
-                  {busy ? "Creating…" : "Create workspace"}
+                  {busy ? L("Creating…", "Création…") : L("Create workspace", "Créer l’espace")}
                 </span>
                 <PillKnob tone="coral" size="md" icon={Plus} busy={busy} />
               </button>
@@ -390,7 +462,7 @@ export function AdminHome({ view }: { view: "dashboard" | "clients" }) {
         >
           <form id="new-client" onSubmit={createCompany} className="space-y-4">
             <label className="block">
-              <span className={M_LABEL}>Brand name</span>
+              <span className={M_LABEL}>{L("Brand name", "Nom de la marque")}</span>
               <input
                 required
                 autoFocus
@@ -405,7 +477,7 @@ export function AdminHome({ view }: { view: "dashboard" | "clients" }) {
               />
             </label>
             <label className="block">
-              <span className={M_LABEL}>Review link</span>
+              <span className={M_LABEL}>{L("Review link", "Lien de validation")}</span>
               <span className="flex h-12 items-center rounded-[14px] border border-mist bg-[#FAFAF8] pl-3.5 transition-[border-color,box-shadow] focus-within:border-ink focus-within:bg-white focus-within:shadow-[0_0_0_4px_rgba(34,34,34,0.06)]">
                 <span className="font-mono text-[13px] text-slate">/c/</span>
                 <input
@@ -418,9 +490,11 @@ export function AdminHome({ view }: { view: "dashboard" | "clients" }) {
               </span>
             </label>
             <div className="flex items-center justify-between rounded-[14px] bg-canvas px-3.5 py-2.5">
-              <span className="text-[13px] font-medium text-ink-2">Accent colour</span>
+              <span className="text-[13px] font-medium text-ink-2">
+                {L("Accent colour", "Couleur d’accent")}
+              </span>
               <label className="relative h-8 w-14 cursor-pointer overflow-hidden rounded-full ring-1 ring-mist">
-                <span className="sr-only">Accent colour</span>
+                <span className="sr-only">{L("Accent colour", "Couleur d’accent")}</span>
                 <input
                   type="color"
                   value={form.accent_color}
@@ -430,16 +504,24 @@ export function AdminHome({ view }: { view: "dashboard" | "clients" }) {
               </label>
             </div>
             <label className="block">
-              <span className={M_LABEL}>Client password</span>
+              <span className={M_LABEL}>{L("Client password", "Mot de passe client")}</span>
               <input
                 value={form.client_password}
                 onChange={(e) => setForm({ ...form, client_password: e.target.value })}
-                placeholder="Room password"
+                placeholder={L("Room password", "Mot de passe de l’espace")}
                 className={cn(M_FIELD, "h-12")}
               />
               <span className="mt-1.5 block text-[12px] text-slate">
-                Share <span className="font-mono text-ink">/c/{form.slug || "slug"}</span> and this
-                password. Your client approves without an account.
+                {L(
+                  <>
+                    Share <span className="font-mono text-ink">/c/{form.slug || "slug"}</span> and
+                    this password. Your client approves without an account.
+                  </>,
+                  <>
+                    Partagez <span className="font-mono text-ink">/c/{form.slug || "slug"}</span> et
+                    ce mot de passe. Votre client valide sans créer de compte.
+                  </>,
+                )}
               </span>
             </label>
           </form>
@@ -522,27 +604,29 @@ function CompanyCard({
   const rate = total ? Math.round((approved / total) * 100) : 0;
   const R = 22;
   const C = 2 * Math.PI * R;
+  const L = useL();
+  const locale = useLocale();
 
   const quick = (
     <div className="flex items-center gap-1.5">
       {[
         {
-          label: "Calendar",
+          label: L("Calendar", "Calendrier"),
           icon: CalendarDays,
           node: (cls: string, kids: React.ReactNode) => (
             <Link
               to="/admin/calendar"
               search={{ company: c.slug }}
               className={cls}
-              title="Calendar"
-              aria-label={`${c.name} calendar`}
+              title={L("Calendar", "Calendrier")}
+              aria-label={L(`${c.name} calendar`, `Calendrier de ${c.name}`)}
             >
               {kids}
             </Link>
           ),
         },
         {
-          label: "Analytics",
+          label: L("Analytics", "Statistiques"),
           icon: BarChart3,
           node: (cls: string, kids: React.ReactNode) => (
             <Link
@@ -550,15 +634,15 @@ function CompanyCard({
               params={{ slug: c.slug }}
               search={{ tab: "analytics" }}
               className={cls}
-              title="Analytics"
-              aria-label={`${c.name} analytics`}
+              title={L("Analytics", "Statistiques")}
+              aria-label={L(`${c.name} analytics`, `Statistiques de ${c.name}`)}
             >
               {kids}
             </Link>
           ),
         },
         {
-          label: "Client view",
+          label: L("Client view", "Vue client"),
           icon: ExternalLink,
           node: (cls: string, kids: React.ReactNode) => (
             <a
@@ -566,8 +650,8 @@ function CompanyCard({
               target="_blank"
               rel="noreferrer"
               className={cls}
-              title="Client view"
-              aria-label={`${c.name} client view`}
+              title={L("Client view", "Vue client")}
+              aria-label={L(`${c.name} client view`, `Vue client de ${c.name}`)}
             >
               {kids}
             </a>
@@ -615,20 +699,32 @@ function CompanyCard({
               {c.name}
               {paused && (
                 <span className="ml-2 rounded-full bg-pending-soft px-2 py-0.5 align-middle font-sans text-[11px] font-semibold text-pending-ink">
-                  Paused
+                  {L("Paused", "En pause")}
                 </span>
               )}
             </div>
             <div className="font-mono text-xs text-slate">
               /c/{c.slug}
-              {stats?.lastPosted && <> · last posted {postedAgo(stats.lastPosted)}</>}
+              {stats?.lastPosted && (
+                <>
+                  {" "}
+                  ·{" "}
+                  {L(
+                    `last posted ${postedAgo(stats.lastPosted)}`,
+                    `dernière publication ${agoIn(stats.lastPosted, locale)}`,
+                  )}
+                </>
+              )}
             </div>
           </div>
         </Link>
         <div className="hidden w-48 md:block">
           {bar}
           <p className="mt-1.5 text-xs text-slate">
-            {approved} approved · {pending} waiting · {rejected} changes
+            {L(
+              `${approved} approved · ${pending} waiting · ${rejected} changes`,
+              `${approved} ${approved === 1 ? "validée" : "validées"} · ${pending} en attente · ${rejected} à modifier`,
+            )}
           </p>
         </div>
         {quick}
@@ -647,14 +743,17 @@ function CompanyCard({
                 {c.name}
                 {paused && (
                   <span className="ml-2 rounded-full bg-pending-soft px-2 py-0.5 align-middle font-sans text-[11px] font-semibold text-pending-ink">
-                    Paused
+                    {L("Paused", "En pause")}
                   </span>
                 )}
               </div>
               <div className="truncate font-mono text-xs text-slate">/c/{c.slug}</div>
             </div>
           </div>
-          <div className="relative h-14 w-14 shrink-0" title={`${rate}% approved`}>
+          <div
+            className="relative h-14 w-14 shrink-0"
+            title={L(`${rate}% approved`, `${rate} % validées`)}
+          >
             <svg viewBox="0 0 56 56" className="h-full w-full -rotate-90">
               <circle cx="28" cy="28" r={R} fill="none" stroke="#F6F5F2" strokeWidth="6" />
               <circle
@@ -678,10 +777,10 @@ function CompanyCard({
 
         <div className="mt-5 grid grid-cols-4 gap-2 text-center">
           {[
-            { n: approved, l: "Approved", c: "text-success-ink" },
-            { n: pending, l: "Waiting", c: "text-pending-ink" },
-            { n: rejected, l: "Changes", c: "text-coral-text" },
-            { n: posted, l: "Posted", c: "text-ink" },
+            { n: approved, l: L("Approved", "Validé"), c: "text-success-ink" },
+            { n: pending, l: L("Waiting", "En attente"), c: "text-pending-ink" },
+            { n: rejected, l: L("Changes", "Modifs"), c: "text-coral-text" },
+            { n: posted, l: L("Posted", "Publié"), c: "text-ink" },
           ].map((x) => (
             <div key={x.l} className="rounded-[14px] bg-canvas py-2.5">
               <p className={`font-display text-xl leading-none tabular-nums ${x.c}`}>{x.n}</p>
@@ -691,7 +790,12 @@ function CompanyCard({
         </div>
         <div className="mt-4">{bar}</div>
         <p className="mt-2 text-xs text-slate">
-          {stats?.lastPosted ? `Last posted ${postedAgo(stats.lastPosted)}` : "Nothing posted yet"}
+          {stats?.lastPosted
+            ? L(
+                `Last posted ${postedAgo(stats.lastPosted)}`,
+                `Dernière publication ${agoIn(stats.lastPosted, locale)}`,
+              )
+            : L("Nothing posted yet", "Rien de publié pour l’instant")}
         </p>
       </Link>
       <div className="flex items-center justify-between border-t border-mist px-5 py-3">
@@ -701,7 +805,8 @@ function CompanyCard({
           params={{ slug: c.slug }}
           className="inline-flex h-10 items-center gap-1.5 text-sm font-semibold text-ink transition-colors hover:text-coral-text"
         >
-          Open <span className="transition-transform group-hover:translate-x-0.5">→</span>
+          {L("Open", "Ouvrir")}{" "}
+          <span className="transition-transform group-hover:translate-x-0.5">→</span>
         </Link>
       </div>
       <span
