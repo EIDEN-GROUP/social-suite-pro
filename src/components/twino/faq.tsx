@@ -1,0 +1,71 @@
+import { Plus } from "lucide-react";
+import { Container } from "./shared";
+
+/** Shared with the pricing page, so both always say the same thing. */
+export const FAQ_ITEMS: [string, string][] = [
+  [
+    "What is a client room?",
+    "One client: their feed preview, posts, comments and a private review link. Clients never need an account.",
+  ],
+  [
+    "Do my clients need to install anything?",
+    "No. They open the link you send, enter the room password and review from their phone or computer.",
+  ],
+  [
+    "What happens when I downgrade or my trial ends?",
+    "Nothing is deleted. Your oldest rooms stay live up to the plan's limit and the newer ones pause until you upgrade or archive a client.",
+  ],
+  [
+    "Does an archived client count toward my plan?",
+    "No. Archiving keeps every post and closes the review link, and you can restore it when you have a free room.",
+  ],
+  [
+    "How do I pay?",
+    "You get an invoice with VAT from Twino and pay by bank transfer or another method listed on the invoice. Prices shown exclude VAT.",
+  ],
+  [
+    "Can my team work together?",
+    "Yes. Solo has one seat; Studio and above have unlimited teammates, with owner, admin and member roles.",
+  ],
+];
+
+export function Faq() {
+  return (
+    <section id="faq" aria-labelledby="faq-title" className="pb-24 pt-8 sm:pb-28">
+      <Container className="grid gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
+        <div className="lg:sticky lg:top-28 lg:self-start">
+          <h2
+            id="faq-title"
+            data-reveal="lines"
+            className="text-[2.1rem] font-bold leading-[1.02] tracking-[-0.04em] text-ink sm:text-[3rem]"
+          >
+            <span className="ln">
+              <span>Questions,</span>
+            </span>
+            <span className="ln">
+              <span className="text-coral-text">answered.</span>
+            </span>
+          </h2>
+          <p data-reveal className="mt-5 max-w-[360px] text-[16px] leading-relaxed text-ink-2">
+            The things agencies ask before they send their first review link.
+          </p>
+        </div>
+        <div data-reveal="up" className="divide-y divide-mist border-y border-mist">
+          {FAQ_ITEMS.map(([q, a], i) => (
+            <details key={q} className="group" open={i === 0}>
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-[17px] font-semibold text-ink [&::-webkit-details-marker]:hidden">
+                {q}
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-canvas transition-[transform,background-color] duration-300 group-open:rotate-45 group-open:bg-coral-soft group-hover:bg-mist">
+                  <Plus className="h-4 w-4" aria-hidden />
+                </span>
+              </summary>
+              <p className="-mt-1 max-w-[620px] pb-6 pr-14 text-[15px] leading-relaxed text-ink-2">
+                {a}
+              </p>
+            </details>
+          ))}
+        </div>
+      </Container>
+    </section>
+  );
+}

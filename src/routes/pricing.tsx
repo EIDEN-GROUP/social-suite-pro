@@ -8,6 +8,7 @@ import type { Plan } from "@/lib/workspace";
 import { Navbar } from "@/components/twino/navbar";
 import { Footer } from "@/components/twino/footer";
 import { CONTACT_EMAIL } from "@/components/twino/cta";
+import { FAQ_ITEMS } from "@/components/twino/faq";
 import { pillClass, PillKnob } from "@/components/twino/split-cta";
 
 const TITLE = "Pricing - Twino";
@@ -196,28 +197,7 @@ function PricingPage() {
         <section className="mx-auto mt-20 max-w-[820px]">
           <h2 className="font-display text-[2rem] tracking-[-0.03em]">Questions</h2>
           <dl className="mt-6 divide-y divide-mist border-y border-mist">
-            {[
-              [
-                "What is a client room?",
-                "One client: their feed preview, posts, comments and a private review link. Clients never need an account.",
-              ],
-              [
-                "What happens when I downgrade or my trial ends?",
-                "Nothing is deleted. Your oldest rooms stay live up to the plan's limit and the newer ones pause until you upgrade or archive a client.",
-              ],
-              [
-                "Does an archived client count toward my plan?",
-                "No. Archiving keeps every post and closes the review link, and you can restore it when you have a free room.",
-              ],
-              [
-                "How do I pay?",
-                "You get an invoice with VAT from Twino and pay by bank transfer or another method listed on the invoice. Prices shown exclude VAT.",
-              ],
-              [
-                "Can my team work together?",
-                "Yes. Solo has one seat; Studio and above have unlimited teammates, with owner, admin and member roles.",
-              ],
-            ].map(([q, a]) => (
+            {FAQ_ITEMS.map(([q, a]) => (
               <div key={q} className="py-5">
                 <dt className="text-[16px] font-semibold text-ink">{q}</dt>
                 <dd className="mt-1.5 text-[15px] leading-relaxed text-ink-2">{a}</dd>

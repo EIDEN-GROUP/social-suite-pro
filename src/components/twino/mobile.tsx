@@ -223,7 +223,7 @@ export function Mobile() {
 
       {/* Floating card, bottom right */}
       <a
-        href="#product"
+        href="/auth?mode=signup"
         className="tw-nudge group absolute bottom-6 right-4 hidden w-[340px] items-center gap-4 rounded-[18px] bg-white p-4 shadow-[var(--shadow-floating)] transition-transform duration-200 hover:-translate-y-0.5 lg:flex"
       >
         <span className="h-14 w-14 shrink-0 -rotate-12">

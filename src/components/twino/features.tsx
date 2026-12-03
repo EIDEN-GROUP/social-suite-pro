@@ -4,8 +4,6 @@ import {
   Check,
   Copy,
   Eye,
-  Images,
-  Layers,
   Link2,
   MapPin,
   MessageSquare,
@@ -23,7 +21,6 @@ import {
   StatusBadge,
   useInView,
   useReducedMotion,
-  type Shot,
 } from "./shared";
 
 /* ------------------------------------------------------------ loop helper */
@@ -69,104 +66,6 @@ function Cursor({ className, press }: { className?: string; press?: boolean }) {
 }
 
 const panel = "rounded-[18px] bg-white shadow-[var(--shadow-floating)]";
-
-/* ------------------------------------------------------------- 1 Preview */
-
-const VIEWS = ["instagram", "tiktok", "linkedin"] as const;
-const GRID: Shot[] = [
-  "atelier-portrait",
-  "atelier-window",
-  "atelier-rail",
-  "atlas-table",
-  "riad-arch",
-  "atlas-tea",
-];
-
-function PreviewDemo() {
-  const [ref, i] = useLoop(3, 2600, 0);
-  const v = VIEWS[i]!;
-  return (
-    <div ref={ref} className="relative w-full max-w-[420px]">
-      <div className="mb-3 flex justify-center gap-2">
-        {VIEWS.map((p) => (
-          <span
-            key={p}
-            className={cn(
-              "inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium transition-colors duration-300",
-              p === v ? "bg-white text-ink shadow-[var(--shadow-card)]" : "bg-white/50 text-ink-2",
-            )}
-          >
-            <PlatformIcon platform={p} className="h-3.5 w-3.5" />
-            {p === "instagram" ? "Instagram" : p === "tiktok" ? "TikTok" : "LinkedIn"}
-          </span>
-        ))}
-      </div>
-      <div className={cn(panel, "mx-auto h-[340px] w-[260px] overflow-hidden p-2")}>
-        <div key={v} className="tw-arrive h-full">
-          {v === "instagram" && (
-            <div>
-              <div className="flex items-center gap-2 px-1 py-2">
-                <span className="h-8 w-8 overflow-hidden rounded-full ring-2 ring-coral">
-                  <Photo shot="atelier-window" sizes="32px" alt="" />
-                </span>
-                <div className="leading-tight">
-                  <p className="text-[12px] font-semibold">atelier.nacre</p>
-                  <p className="text-[11px] text-slate">64 posts · 12.4k followers</p>
-                </div>
-              </div>
-              <div className="grid grid-cols-3 gap-[2px] overflow-hidden rounded-[8px]">
-                {GRID.map((s, k) => (
-                  <div key={s} className="relative aspect-square">
-                    <Photo shot={s} sizes="84px" alt="" />
-                    {k === 0 && (
-                      <span className="absolute inset-0 shadow-[inset_0_0_0_3px_var(--tw-coral)]" />
-                    )}
-                  </div>
-                ))}
-              </div>
-              <p className="mt-2 px-1 text-[11px] text-slate">
-                The coral post is the one in review.
-              </p>
-            </div>
-          )}
-          {v === "tiktok" && (
-            <div className="relative h-full overflow-hidden rounded-[12px] bg-ink">
-              <Photo shot="surf-rider" ratio="45" alt="" />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent p-3 pt-12 text-white">
-                <p className="text-[12px] font-semibold">@atelier.nacre</p>
-                <p className="mt-0.5 text-[11px] leading-snug">Summer frames, in motion.</p>
-              </div>
-            </div>
-          )}
-          {v === "linkedin" && (
-            <div className="p-1">
-              <div className="flex items-center gap-2 py-1">
-                <span className="h-8 w-8 overflow-hidden rounded-[6px]">
-                  <Photo shot="atelier-window" sizes="32px" alt="" />
-                </span>
-                <div className="leading-tight">
-                  <p className="text-[12px] font-semibold">Atelier Nacre</p>
-                  <p className="text-[11px] text-slate">Fashion studio · 2h</p>
-                </div>
-              </div>
-              <p className="mt-2 text-[12px] leading-snug">
-                We are hiring a pattern cutter for the spring collection.
-              </p>
-              <div className="mt-2 aspect-[1.91/1] overflow-hidden rounded-[6px]">
-                <Photo shot="atelier-rail" sizes="240px" alt="" />
-              </div>
-              <div className="mt-2 flex justify-around border-t border-mist pt-2 text-[11px] text-slate">
-                <span>Like</span>
-                <span>Comment</span>
-                <span>Share</span>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
 
 /* ------------------------------------------------------------ 2 Feedback */
 
@@ -365,7 +264,6 @@ type Item = {
   tone: Tone;
   line1: string;
   line2: string;
-  text: string;
   points: { icon: typeof Eye; text: React.ReactNode }[];
   demo: React.ReactNode;
   doodle: React.ReactNode;
@@ -390,26 +288,22 @@ function FeatureCard({
         ref={innerRef}
         id={item.id}
         className={cn(
-          "grid origin-top grid-cols-1 gap-3 rounded-[32px] p-3 will-change-transform lg:min-h-[560px] lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]",
+          "grid origin-top grid-cols-1 gap-3 rounded-[32px] p-3 will-change-transform lg:min-h-[440px] lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]",
           FRAME[item.tone],
         )}
       >
         <div
-          className={cn(
-            "flex flex-col rounded-[24px] bg-white p-7 sm:p-9 lg:p-11",
-            flip && "lg:order-2",
-          )}
+          className={cn("flex flex-col rounded-[24px] bg-white p-7 sm:p-9", flip && "lg:order-2")}
         >
           <p className="font-heading text-[12px] font-bold uppercase tracking-[0.14em] text-ink-2">
             {item.tag}
           </p>
-          <h3 className="mt-4 text-[2rem] font-bold leading-[1.04] tracking-[-0.04em] text-ink sm:text-[2.6rem]">
+          <h3 className="mt-4 text-[2rem] font-bold leading-[1.04] tracking-[-0.04em] text-ink sm:text-[2.3rem]">
             {item.line1}
             <br />
             {item.line2}
           </h3>
-          <p className="mt-4 max-w-[420px] text-[16px] leading-relaxed text-ink-2">{item.text}</p>
-          <ul className="mt-7 space-y-4">
+          <ul className="mt-7 space-y-3">
             {item.points.map((p, k) => (
               <li key={k} className="flex items-start gap-4">
                 <span
@@ -424,18 +318,18 @@ function FeatureCard({
               </li>
             ))}
           </ul>
-          <div className="mt-auto pt-8" />
+          <div className="mt-auto pt-6" />
           <a
-            href="#product"
+            href="/auth?mode=signup"
             className="tw-nudge inline-flex h-10 w-fit items-center gap-1.5 text-[16px] font-medium text-ink underline decoration-ink decoration-2 underline-offset-[7px] transition-colors hover:text-coral-text hover:decoration-coral"
           >
-            Try Twino <ArrowRight className="h-4 w-4" aria-hidden />
+            Start free <ArrowRight className="h-4 w-4" aria-hidden />
           </a>
         </div>
         <div
           aria-hidden
           className={cn(
-            "relative flex min-h-[420px] items-center justify-center px-4 py-12 sm:px-8",
+            "relative flex min-h-[340px] items-center justify-center px-4 py-8 sm:px-8",
             flip && "lg:order-1",
           )}
         >
@@ -487,46 +381,10 @@ export function Features() {
 
   const items: Item[] = [
     {
-      tag: "Preview",
-      tone: "coral",
-      line1: "Looks like",
-      line2: "the real thing.",
-      text: "Realistic previews for Instagram, TikTok, Facebook, LinkedIn and X, including posts, reels, stories and carousels.",
-      points: [
-        {
-          icon: Layers,
-          text: (
-            <>
-              Every platform in its <b>own layout</b>.
-            </>
-          ),
-        },
-        {
-          icon: Images,
-          text: (
-            <>
-              Posts, reels, stories and <b>carousels</b>.
-            </>
-          ),
-        },
-        {
-          icon: Eye,
-          text: (
-            <>
-              The client sees <b>exactly what goes live</b>.
-            </>
-          ),
-        },
-      ],
-      demo: <PreviewDemo />,
-      doodle: <></>,
-    },
-    {
       tag: "Feedback",
       tone: "blue",
       line1: "Feedback stays",
       line2: "where it belongs.",
-      text: "Comments are attached to the content, so feedback is clear, organised and easy to act on.",
       points: [
         {
           icon: MapPin,
@@ -561,7 +419,6 @@ export function Features() {
       tone: "green",
       line1: "Approval is",
       line2: "one tap away.",
-      text: "Approve or request changes with a single click. Clear decisions, clear status.",
       points: [
         {
           icon: MousePointerClick,
@@ -597,7 +454,6 @@ export function Features() {
       tone: "amber",
       line1: "Your clients don’t",
       line2: "need an account.",
-      text: "Send one private link and a room password. No sign-up, no app, no friction.",
       points: [
         {
           icon: Link2,
@@ -630,8 +486,8 @@ export function Features() {
   ];
 
   return (
-    <section id="features" aria-labelledby="features-title" className="pb-24 pt-24 sm:pt-32">
-      <Container className="mb-12 text-center sm:mb-16">
+    <section id="features" aria-labelledby="features-title" className="pb-20 pt-20 sm:pt-24">
+      <Container className="mb-10 text-center sm:mb-12">
         <h2
           id="features-title"
           data-reveal="lines"

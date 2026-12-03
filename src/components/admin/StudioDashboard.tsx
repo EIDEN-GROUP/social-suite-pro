@@ -52,12 +52,22 @@ const STATUS: Record<ApprovalStatus, { label: string; cls: string }> = {
 };
 const isYes = (s: ApprovalStatus) => s === "approved" || s === "posted";
 const ms = (iso: string | null) => (iso ? new Date(iso).getTime() : NaN);
+/** One fixed zone, so the server render and the browser agree on every date. */
+const TZ = "Africa/Casablanca";
 const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 const lastTouch = (r: Row) => r.posted_at ?? r.decided_at ?? r.created_at;
 const shortDate = (iso: string) =>
-  new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  new Date(iso).toLocaleDateString("en-GB", {
+    timeZone: TZ,
+    day: "numeric",
+    month: "short",
+  });
 const time = (iso: string) =>
-  new Date(iso).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  new Date(iso).toLocaleTimeString("en-GB", {
+    timeZone: TZ,
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 
 function useRows(demo?: Row[]) {
   const [rows, setRows] = useState<Row[]>(demo ?? []);
@@ -559,7 +569,8 @@ function seriesFor(rows: Row[], tab: Tab, year: number) {
   const weeks = 26;
   const a = Array(weeks).fill(0) as number[];
   const b = Array(weeks).fill(0) as number[];
-  const start = new Date(year, 0, 1).getTime();
+  // UTC, so the server and the browser cut the year into the same fortnights.
+  const start = Date.UTC(year, 0, 1);
   const put = (arr: number[], iso: string | null) => {
     if (!iso) return;
     const t = ms(iso);
@@ -619,7 +630,8 @@ function Activity({ rows, companies }: { rows: Row[]; companies: Company[] }) {
   const peak = b.reduce((best, v, i) => (v > (b[best] ?? 0) ? i : best), 0);
   const focus = hover ?? (b[peak]! > 0 ? peak : null);
   const weekLabel = (i: number) =>
-    new Date(start + i * 14 * DAY).toLocaleDateString(undefined, {
+    new Date(start + i * 14 * DAY).toLocaleDateString("en-GB", {
+      timeZone: "UTC",
       day: "2-digit",
       month: "short",
     });
@@ -712,7 +724,10 @@ function Activity({ rows, companies }: { rows: Row[]; companies: Company[] }) {
             const i = Math.round((m * (a.length - 1)) / 12);
             return (
               <text key={m} x={x(i)} y={H - 6} fontSize="11" fill="#8A8A86" textAnchor="start">
-                {new Date(year, m, 1).toLocaleDateString(undefined, { month: "short" })}
+                {new Date(year, m, 1).toLocaleDateString("en-GB", {
+                  timeZone: TZ,
+                  month: "short",
+                })}
               </text>
             );
           })}
@@ -822,7 +837,11 @@ function CalendarCard({ rows, byId }: { rows: Row[]; byId: Map<string, Company> 
             <ChevronLeft className="h-4 w-4" />
           </button>
           <p className="text-[15px] font-semibold text-ink">
-            {month.toLocaleDateString(undefined, { month: "long", year: "numeric" })}
+            {month.toLocaleDateString("en-GB", {
+              timeZone: TZ,
+              month: "long",
+              year: "numeric",
+            })}
           </p>
           <button
             onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}
@@ -880,7 +899,8 @@ function CalendarCard({ rows, byId }: { rows: Row[]; byId: Map<string, Company> 
         <p className="text-[15px] font-semibold text-ink">
           {dayKey(day) === dayKey(today)
             ? "Today"
-            : day.toLocaleDateString(undefined, {
+            : day.toLocaleDateString("en-GB", {
+                timeZone: TZ,
                 weekday: "long",
                 day: "numeric",
                 month: "short",

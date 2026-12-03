@@ -10,9 +10,13 @@ import { FinalCta } from "./cta";
 import { Pricing } from "./pricing";
 import type { PublicPricing } from "@/lib/pricing.functions";
 import { Footer } from "./footer";
+import { Faq } from "./faq";
 import { useReveals } from "./shared";
 
-/** Section order follows the approved landing mockup. */
+/**
+ * Story order: the problem, how Twino solves it, the product itself, the client's
+ * side, then detail, price, doubts answered, and the ask.
+ */
 export function TwinoMarketingPage({ pricing = null }: { pricing?: PublicPricing | null }) {
   useReveals();
   return (
@@ -27,12 +31,13 @@ export function TwinoMarketingPage({ pricing = null }: { pricing?: PublicPricing
       <main id="main">
         <Hero />
         <Problem />
-        <Workspace />
         <How />
+        <Workspace />
         <Mobile />
-        <Features />
         <Platforms />
+        <Features />
         <Pricing pricing={pricing} />
+        <Faq />
         <FinalCta />
       </main>
       <Footer />
