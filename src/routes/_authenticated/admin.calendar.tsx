@@ -215,7 +215,7 @@ function PostedCalendarPage() {
         <div className="px-4 pt-6 sm:px-6">
           {/* Toolbar */}
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
+            <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
               <div className="flex items-center gap-1">
                 <button
                   aria-label={L("Previous month", "Mois précédent")}
@@ -232,7 +232,7 @@ function PostedCalendarPage() {
                   <ChevronRight className="h-4 w-4" />
                 </button>
               </div>
-              <div className="leading-tight">
+              <div className="order-first w-full leading-tight sm:order-none sm:w-auto">
                 <h1 className="font-display text-[1.9rem] leading-none tracking-[-0.03em] text-ink sm:text-[2.3rem]">
                   {cap(fmtDate(month, locale, { month: "long" }))}{" "}
                   <span className="text-coral-text">{format(month, "yyyy")}</span>
@@ -250,7 +250,7 @@ function PostedCalendarPage() {
                   setMonth(startOfMonth(new Date()));
                   setSelectedDay(new Date());
                 }}
-                className="ml-1 h-10 rounded-full bg-coral-strong px-4 text-[14px] font-semibold text-white transition-colors hover:bg-coral-hover"
+                className="ml-auto h-10 rounded-full bg-coral-strong px-4 sm:ml-1 text-[14px] font-semibold text-white transition-colors hover:bg-coral-hover"
               >
                 {L("Today", "Aujourd’hui")}
               </button>

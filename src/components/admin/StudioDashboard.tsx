@@ -15,7 +15,8 @@ import { supabase } from "@/integrations/supabase/client";
 import type { ApprovalStatus, Company, Platform } from "@/lib/types";
 import { Media } from "@/components/Media";
 import { PlatformIcon } from "@/components/social/PlatformBadge";
-import { ArtSlot } from "@/components/twino/art";
+import { ArtSlot, artUrl } from "@/components/twino/art";
+import { IcLink } from "./StudioIcons";
 import { pillClass, PillKnob } from "@/components/twino/split-cta";
 import { CountUp } from "./CountUp";
 import { ClientDot, Dropdown } from "./Dropdown";
@@ -505,7 +506,67 @@ function RecentPosts({
         </div>
       </div>
 
-      <div className="mt-4 overflow-x-auto">
+      {/* Phone: one row per post, status always visible. */}
+      <ul className="mt-3 divide-y divide-[#F2F1EE] sm:hidden">
+        {loading ? (
+          [0, 1, 2].map((i) => (
+            <li key={i} className="py-2">
+              <span className="block h-12 animate-pulse rounded-[10px] bg-canvas" />
+            </li>
+          ))
+        ) : list.length === 0 ? (
+          <li className="py-8 text-center text-[14px] text-slate">
+            {L("Nothing happened in this period.", "Rien sur cette période.")}
+          </li>
+        ) : (
+          list.map((r) => {
+            const c = byId.get(r.company_id);
+            const row = (
+              <>
+                <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-[10px] bg-canvas">
+                  <Media post={r} className="h-full w-full object-cover" />
+                  <span className="absolute bottom-0.5 right-0.5 grid h-5 w-5 place-items-center rounded-full bg-white">
+                    <PlatformIcon platform={r.platform} className="h-3 w-3" />
+                  </span>
+                </span>
+                <span className="min-w-0 flex-1 leading-tight">
+                  <span className="block truncate text-[14px] font-medium text-ink">
+                    {r.caption?.split("\n")[0] || L("Untitled post", "Publication sans titre")}
+                  </span>
+                  <span className="mt-0.5 block truncate text-[12px] text-slate">
+                    {c?.name ?? "—"} · {shortDate(lastTouch(r), locale)}
+                  </span>
+                </span>
+                <span
+                  className={cn(
+                    "shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold",
+                    STATUS[r.status].cls,
+                  )}
+                >
+                  {L(STATUS[r.status].label, STATUS[r.status].fr)}
+                </span>
+              </>
+            );
+            return (
+              <li key={r.id}>
+                {c ? (
+                  <Link
+                    to="/admin/companies/$slug"
+                    params={{ slug: c.slug }}
+                    className="flex min-h-[60px] items-center gap-3 py-2.5"
+                  >
+                    {row}
+                  </Link>
+                ) : (
+                  <div className="flex min-h-[60px] items-center gap-3 py-2.5">{row}</div>
+                )}
+              </li>
+            );
+          })
+        )}
+      </ul>
+
+      <div className="mt-4 hidden overflow-x-auto sm:block">
         <table className="w-full min-w-[640px] text-left text-[14px]">
           <thead>
             <tr className="border-b border-[#ECEBE7] text-[12px] text-slate">
@@ -728,7 +789,7 @@ function Activity({ rows, companies }: { rows: Row[]; companies: Company[] }) {
         <div
           role="group"
           aria-label={tl("Chart", "Graphique")}
-          className="inline-flex rounded-full bg-canvas p-1"
+          className="grid w-full grid-cols-3 rounded-full bg-canvas p-1 sm:inline-flex sm:w-auto"
         >
           {(Object.keys(TABS) as Tab[]).map((t) => (
             <button
@@ -736,7 +797,7 @@ function Activity({ rows, companies }: { rows: Row[]; companies: Company[] }) {
               aria-pressed={tab === t}
               onClick={() => setTab(t)}
               className={cn(
-                "h-9 rounded-full px-4 text-[14px] font-medium transition-colors duration-200",
+                "h-9 min-w-0 truncate rounded-full px-2 text-[13px] font-medium transition-colors duration-200 sm:px-4 sm:text-[14px]",
                 tab === t ? "bg-coral-strong text-white" : "text-ink-2 hover:text-ink",
               )}
             >
@@ -1123,9 +1184,15 @@ function ShareCard({ companies }: { companies: Company[] }) {
   }
   return (
     <div className="relative overflow-hidden rounded-[20px] bg-[#FFE3D8] p-4 sm:p-5">
-      <div className="absolute right-4 top-4 h-14 w-14 overflow-hidden rounded-[14px] shadow-[var(--shadow-card)]">
-        <ArtSlot name="card-share" alt="" fallback={null} />
-      </div>
+      {artUrl("card-share") ? (
+        <div className="absolute right-4 top-4 h-14 w-14 overflow-hidden rounded-[14px] shadow-[var(--shadow-card)]">
+          <ArtSlot name="card-share" alt="" fallback={null} />
+        </div>
+      ) : (
+        <span className="absolute right-4 top-4 grid h-11 w-11 place-items-center rounded-full bg-white text-ink">
+          <IcLink className="h-5 w-5" />
+        </span>
+      )}
       <p className="relative text-[15px] font-semibold text-ink">
         {L("Share a review", "Partager une validation")}
       </p>

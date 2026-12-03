@@ -177,29 +177,21 @@ function BillingPage() {
         {/* usage */}
         <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <Meter
-            tone="#E4EEFB"
-            bar="#2F64B8"
             label={L("Client rooms", "Espaces clients")}
             used={usage.rooms_used}
             limit={usage.room_limit}
           />
           <Meter
-            tone="#FFF0C4"
-            bar="var(--color-pending-ink)"
             label={L("Team seats", "Places dans l’équipe")}
             used={usage.members}
             limit={plan.members}
           />
           <Meter
-            tone="#D8F1E2"
-            bar="var(--color-success-ink)"
             label={L("Posts in review this month", "Publications en validation ce mois-ci")}
             used={usage.posts_this_month}
             limit={plan.review_posts_month}
           />
           <Meter
-            tone="#F1F0EC"
-            bar="var(--color-ink)"
             label={L("Media storage", "Stockage des médias")}
             used={usage.storage_bytes}
             limit={storageLimit}
@@ -611,18 +603,14 @@ function BillingPage() {
   );
 }
 
-/** A usage tile: big number, limit and a bar in the tile's own colour. */
+/** A usage tile: what is used, out of what. The bar only appears when there is a limit to fill. */
 function Meter({
-  tone,
-  bar,
   label,
   used,
   limit,
   format = (n: number) => String(n),
   note,
 }: {
-  tone: string;
-  bar: string;
   label: string;
   used: number;
   limit: number | null | undefined;
@@ -633,26 +621,33 @@ function Meter({
   const pct = limit ? Math.min(100, (used / limit) * 100) : null;
   const near = pct != null && pct >= 90;
   return (
-    <div className="flex flex-col rounded-[24px] p-5" style={{ background: tone }}>
-      <p className="text-[13px] text-ink-2">{label}</p>
+    <div className="flex flex-col rounded-[24px] border border-mist bg-white p-5">
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-[13px] text-ink-2">{label}</p>
+        {limit == null && (
+          <span className="shrink-0 rounded-full bg-canvas px-2.5 py-1 text-[11px] font-medium text-ink-2">
+            {L("Unlimited", "Illimité")}
+          </span>
+        )}
+      </div>
       <p className="mt-2 font-display text-[2rem] leading-none tracking-[-0.04em] text-ink tabular-nums">
         {format(used)}
-        <span className="text-[15px] tracking-normal text-ink/45">
-          {" "}
-          / {limit != null ? format(limit) : L("unlimited", "illimité")}
-        </span>
+        {limit != null && (
+          <span className="text-[15px] tracking-normal text-slate"> / {format(limit)}</span>
+        )}
       </p>
-      <span className="mt-4 block h-2 overflow-hidden rounded-full bg-white/70">
-        <span
-          className="block h-full rounded-full transition-[width] duration-700"
-          style={{
-            width: `${pct ?? 100}%`,
-            background: near ? "var(--color-coral-strong)" : bar,
-            opacity: pct == null ? 0.25 : 1,
-          }}
-        />
-      </span>
-      {note && <p className="mt-2 text-[12px] text-ink-2">{note}</p>}
+      {pct != null && (
+        <span className="mt-4 block h-1.5 overflow-hidden rounded-full bg-canvas">
+          <span
+            className={cn(
+              "block h-full rounded-full transition-[width] duration-700",
+              near ? "bg-coral-strong" : "bg-ink",
+            )}
+            style={{ width: `${Math.max(pct, 2)}%` }}
+          />
+        </span>
+      )}
+      {note && <p className="mt-auto pt-3 text-[12px] text-slate">{note}</p>}
       {near && (
         <p className="mt-2 text-[12px] font-medium text-coral-text">
           {L("Almost at your limit.", "Limite presque atteinte.")}

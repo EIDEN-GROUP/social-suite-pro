@@ -227,6 +227,54 @@ const FR_PLAN_MESSAGES: [RegExp, (m: RegExpMatchArray) => string][] = [
   ],
 ];
 
+/** Server messages a person can see, in French. Keys are the exact English text. */
+const FR_SERVER_MESSAGES: Record<string, string> = {
+  "Session expired. Please sign in again.": "Votre session a expiré. Reconnectez-vous.",
+  Unauthorized: "Votre session a expiré. Reconnectez-vous.",
+  Forbidden: "Vous n’avez pas accès à cette page.",
+  "Account not found.": "Compte introuvable.",
+  "Workspace not found.": "Espace de travail introuvable.",
+  "You are not part of a workspace yet.": "Vous ne faites encore partie d’aucun espace de travail.",
+  "Only workspace owners and admins can do that.":
+    "Seuls les propriétaires et les admins de l’espace peuvent faire cela.",
+  "This workspace is locked until the account is settled.":
+    "Cet espace est verrouillé jusqu’au règlement du compte.",
+  "That post is not part of this workspace.": "Cette publication n’appartient pas à cet espace.",
+  "Post not found.": "Publication introuvable.",
+  "Client not found.": "Client introuvable.",
+  "Social account not found.": "Compte social introuvable.",
+  "That account does not belong to this client.": "Ce compte n’appartient pas à ce client.",
+  "This post is not approved - it cannot be published.":
+    "Cette publication n’est pas validée\u00a0: elle ne peut pas être publiée.",
+  "This post is already published.": "Cette publication est déjà en ligne.",
+  "This job is already published.": "Cette publication est déjà en ligne.",
+  "This job is already processing.": "Cette publication est déjà en cours d’envoi.",
+  "Publishing job not found.": "Publication programmée introuvable.",
+  "Job not found.": "Publication programmée introuvable.",
+  "Publishing starts on the Solo plan.":
+    "La publication est disponible à partir de la formule Solo.",
+  "Posting to X needs the X add-on (49 MAD per account a month).":
+    "Publier sur X nécessite l’option X (49 MAD par compte et par mois).",
+  "A comment is required when rejecting a post.":
+    "Ajoutez un commentaire pour demander des modifications.",
+  "Comments are not switched on yet for this studio.":
+    "Les commentaires ne sont pas encore activés pour ce studio.",
+  "This client room is paused. Archive another client or upgrade to reopen it.":
+    "Cet espace client est en pause. Archivez un autre client ou changez de formule pour le rouvrir.",
+  "Wrong password, or that workspace doesn't exist.":
+    "Mot de passe incorrect, ou cet espace n’existe pas.",
+  "The studio account already exists. Please sign in.": "Ce compte existe déjà. Connectez-vous.",
+  "This user is already a superadmin.": "Cet utilisateur est déjà superadmin.",
+  "Invoice not found.": "Facture introuvable.",
+  "Invoice not found for this workspace.": "Facture introuvable pour cet espace.",
+  "Only open invoices take payments.": "Seules les factures ouvertes peuvent recevoir un paiement.",
+  "The invoice total must be above zero.": "Le total de la facture doit être supérieur à zéro.",
+  "This invoice has payments. Record a refund instead of voiding it.":
+    "Cette facture a déjà des paiements. Enregistrez un remboursement plutôt que de l’annuler.",
+  "Connections aren't configured (missing API key).":
+    "Les connexions ne sont pas encore configurées.",
+};
+
 /** Strips internal codes from an error message for display (in French when asked). */
 export function friendlyError(err: unknown, locale: Locale = "en"): string {
   const p = planError(err);
@@ -239,7 +287,9 @@ export function friendlyError(err: unknown, locale: Locale = "en"): string {
     }
     return p.message;
   }
-  return err instanceof Error ? err.message : String((err as { message?: string })?.message ?? err);
+  const msg =
+    err instanceof Error ? err.message : String((err as { message?: string })?.message ?? err);
+  return locale === "fr" ? (FR_SERVER_MESSAGES[msg] ?? msg) : msg;
 }
 
 export const formatBytes = (n: number, locale: Locale = "en") => {

@@ -84,11 +84,13 @@ export async function requireMember(
 ): Promise<Member> {
   const { userId } = await requireUser();
   const db = await admin();
-  const { data: m } = await db
+  const { data: m, error: memberError } = await db
     .from("organization_members")
     .select("organization_id, role")
     .eq("user_id", userId)
     .maybeSingle();
+  // A failed lookup is not "no workspace": say what happened instead of misleading the user.
+  if (memberError) throw new Error(memberError.message);
   if (!m) throw new Error("You are not part of a workspace yet.");
   const role = m.role as OrgRole;
   if (opts.minRole && RANK[role] < RANK[opts.minRole]) {

@@ -674,7 +674,7 @@ function ConnectPage() {
                                     `Refresh ${a.display_name}`,
                                     `Actualiser ${a.display_name}`,
                                   )}
-                                  className="inline-flex items-center gap-1 rounded-sm border editorial-rule px-2.5 py-1.5 text-xs hover:bg-foreground/5 disabled:opacity-40"
+                                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-mist bg-white px-3.5 text-[13px] font-medium text-ink-2 transition-colors hover:border-ink/30 hover:text-ink disabled:opacity-40"
                                 >
                                   {busyAccount === a.id ? (
                                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -692,7 +692,7 @@ function ConnectPage() {
                                       `Reconnect ${a.display_name}`,
                                       `Reconnecter ${a.display_name}`,
                                     )}
-                                    className="inline-flex items-center gap-1 rounded-sm border editorial-rule px-2.5 py-1.5 text-xs hover:bg-foreground/5 disabled:opacity-40"
+                                    className="inline-flex h-9 items-center gap-1.5 rounded-full border border-mist bg-white px-3.5 text-[13px] font-medium text-ink-2 transition-colors hover:border-ink/30 hover:text-ink disabled:opacity-40"
                                   >
                                     <Plug className="h-3.5 w-3.5" /> {L("Reconnect", "Reconnecter")}
                                   </button>
@@ -705,7 +705,7 @@ function ConnectPage() {
                                     `Disconnect ${a.display_name}`,
                                     `Déconnecter ${a.display_name}`,
                                   )}
-                                  className="inline-flex items-center gap-1 rounded-sm border border-rose-300 px-2.5 py-1.5 text-xs text-rose-600 hover:bg-rose-50 disabled:opacity-40"
+                                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-danger-ink/25 bg-white px-3.5 text-[13px] font-medium text-danger-ink transition-colors hover:bg-danger-soft disabled:opacity-40"
                                 >
                                   <Unplug className="h-3.5 w-3.5" />{" "}
                                   {L("Disconnect", "Déconnecter")}
@@ -737,7 +737,7 @@ function ConnectPage() {
                             `Sync ${p.label} accounts`,
                             `Synchroniser les comptes ${p.label}`,
                           )}
-                          className="inline-flex items-center gap-1.5 self-start rounded-sm border editorial-rule px-2.5 py-1.5 text-xs hover:bg-foreground/5 disabled:opacity-40"
+                          className="inline-flex h-10 items-center gap-2 self-start rounded-full border border-mist bg-white px-4 text-[13px] font-medium text-ink-2 transition-colors hover:border-ink/30 hover:text-ink disabled:opacity-40"
                         >
                           {busyPlatform === p.id ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />

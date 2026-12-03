@@ -548,14 +548,14 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="text-xs uppercase tracking-widest text-muted-foreground">{label}</span>
+      <span className="text-[13px] font-medium text-ink">{label}</span>
       <input
         type={type}
         value={value}
         required={required}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 w-full border-b editorial-rule bg-transparent py-2 outline-none focus:border-foreground"
+        className="mt-1.5 h-11 w-full rounded-[12px] border border-mist bg-[#FAFAF8] px-3.5 text-[14px] text-ink outline-none transition-colors placeholder:text-slate focus:border-ink focus:bg-white"
       />
     </label>
   );

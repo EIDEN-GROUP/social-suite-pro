@@ -454,10 +454,10 @@ function CompanyAdmin() {
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 onClick={copyClientLink}
-                className={pillClass("coral", "md", "flex-1 sm:flex-none")}
+                className={pillClass("coral", "md", "w-full sm:w-auto")}
               >
                 <span className="tw-pill-label relative whitespace-nowrap">
                   {L(
@@ -1017,7 +1017,7 @@ function CompanyAdmin() {
 }
 
 const ROUND =
-  "grid h-12 w-12 place-items-center rounded-full border border-mist bg-white text-ink-2 transition-[background-color,color,transform,border-color] duration-200 hover:-translate-y-0.5 hover:text-ink active:scale-95";
+  "grid h-12 w-12 shrink-0 place-items-center rounded-full border border-mist bg-white text-ink-2 transition-[background-color,color,transform,border-color] duration-200 hover:-translate-y-0.5 hover:text-ink active:scale-95";
 
 function RoundAction({
   label,
@@ -1092,7 +1092,7 @@ function Segmented<T extends string>({
     <div
       role="group"
       aria-label={label}
-      className="inline-flex max-w-full flex-wrap gap-1 rounded-full bg-[#EDEBE6] p-1"
+      className="inline-flex max-w-full gap-1 overflow-x-auto rounded-full bg-[#EDEBE6] p-1 [scrollbar-width:none]"
     >
       {options.map((o) => {
         const on = value === o.id;
@@ -1103,8 +1103,8 @@ function Segmented<T extends string>({
             aria-pressed={on}
             onClick={() => onChange(o.id)}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-full font-medium transition-[background-color,color,box-shadow] duration-200",
-              small ? "h-8 px-3 text-[13px]" : "h-10 px-4 text-[14px]",
+              "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full font-medium transition-[background-color,color,box-shadow] duration-200",
+              small ? "h-8 px-3 text-[13px]" : "h-10 px-3 text-[14px] sm:px-4",
               on
                 ? "bg-white text-ink shadow-[0_2px_10px_-3px_rgba(34,34,34,0.25)]"
                 : "text-ink-2 hover:text-ink",

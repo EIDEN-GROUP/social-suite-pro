@@ -411,7 +411,11 @@ function Row({ o }: { o: PlatformOrg }) {
             ({L("was", "avant")} {o.plan_code})
           </span>
         )}
-        {o.founding && <span className="ml-1 text-coral-text">★</span>}
+        {o.founding && (
+          <span className="ml-1.5 rounded-full bg-coral-soft px-2 py-0.5 text-[11px] font-semibold text-coral-text">
+            {L("Founding", "Fondateur")}
+          </span>
+        )}
       </td>
       <td className="px-3 py-3">
         <span

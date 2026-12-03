@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { Heart, MessageCircle } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { toastError } from "@/components/admin/PlanGate";
@@ -12,18 +11,19 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { ArrowUpRight } from "lucide-react";
 import {
-  AlertTriangle,
-  ArrowUpRight,
-  BarChart3,
-  CalendarClock,
-  CheckCircle2,
-  Clock,
-  Send,
-  UploadCloud,
-  Users,
-  type LucideIcon,
-} from "lucide-react";
+  IcAlert,
+  IcApproved,
+  IcCalendar,
+  IcChart,
+  IcChat,
+  IcClients,
+  IcClock,
+  IcHeart,
+  IcPublishing,
+  IcUpload,
+} from "@/components/admin/StudioIcons";
 import { cn } from "@/lib/utils";
 import { IconBox, type IconTone } from "@/components/admin/IconBox";
 import { CountUp } from "@/components/admin/CountUp";
@@ -127,22 +127,22 @@ export function ClientAnalytics({ company }: { company: Company }) {
       {/* Stat cards */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-6">
         <Stat
-          icon={UploadCloud}
+          icon={IcUpload}
           tone="mist"
           label={L("Content pieces", "Contenus")}
           value={totals.posts}
           hint={L("across all platforms", "toutes plateformes")}
         />
         <Stat
-          icon={Clock}
-          tone="warning"
+          icon={IcClock}
+          tone="mist"
           label={L("Waiting for review", "En attente de validation")}
           value={totals.pending}
           hint={L("with the client", "chez le client")}
         />
         <Stat
-          icon={CheckCircle2}
-          tone="success"
+          icon={IcApproved}
+          tone="mist"
           label={L("Approval rate", "Taux de validation")}
           value={totals.approvalRate}
           suffix="%"
@@ -152,8 +152,8 @@ export function ClientAnalytics({ company }: { company: Company }) {
           )}
         />
         <Stat
-          icon={CalendarClock}
-          tone="info"
+          icon={IcCalendar}
+          tone="mist"
           label={L("Published from Twino", "Publiés depuis Twino")}
           value={totals.publishedFromSite}
           hint={
@@ -168,15 +168,15 @@ export function ClientAnalytics({ company }: { company: Company }) {
           }
         />
         <Stat
-          icon={Users}
-          tone="coral"
+          icon={IcClients}
+          tone="mist"
           label={L("Audience", "Audience")}
           text={formatNum(totals.audience)}
           hint={L("followers, where available", "abonnés, si disponible")}
         />
         <Stat
-          icon={Send}
-          tone={totals.failed > 0 ? "danger" : "success"}
+          icon={totals.failed > 0 ? IcAlert : IcPublishing}
+          tone={totals.failed > 0 ? "danger" : "mist"}
           label={L("Publish success", "Publications réussies")}
           value={totals.publishSuccessRate}
           suffix="%"
@@ -190,7 +190,7 @@ export function ClientAnalytics({ company }: { company: Company }) {
 
       {!hasAny ? (
         <div className={cn(CARD, "flex flex-col items-center px-6 py-14 text-center")}>
-          <IconBox icon={BarChart3} tone="coral" size="lg" />
+          <IconBox icon={IcChart} tone="coral" size="lg" />
           <p className="mt-4 font-display text-xl text-ink">
             {L("No activity yet", "Pas encore d’activité")}
           </p>
@@ -406,7 +406,7 @@ export function ClientAnalytics({ company }: { company: Company }) {
                       )}
                       {p.failed > 0 && (
                         <span className="ml-1 inline-flex items-center gap-0.5 text-danger-ink">
-                          <AlertTriangle className="h-3 w-3" /> {p.failed}
+                          <IcAlert className="h-3.5 w-3.5" /> {p.failed}
                         </span>
                       )}
                     </p>
@@ -488,14 +488,12 @@ export function ClientAnalytics({ company }: { company: Company }) {
                         {r.publishedAt && <span>{timeAgo(r.publishedAt, locale)}</span>}
                         {r.engagement?.likes != null && (
                           <span className="inline-flex items-center gap-1">
-                            <Heart className="h-3 w-3" aria-hidden />{" "}
-                            {formatNum(r.engagement.likes)}
+                            <IcHeart className="h-3.5 w-3.5" /> {formatNum(r.engagement.likes)}
                           </span>
                         )}
                         {r.engagement?.comments != null && (
                           <span className="inline-flex items-center gap-1">
-                            <MessageCircle className="h-3 w-3" aria-hidden />{" "}
-                            {formatNum(r.engagement.comments)}
+                            <IcChat className="h-3.5 w-3.5" /> {formatNum(r.engagement.comments)}
                           </span>
                         )}
                         {r.engagement?.reach != null && (
@@ -632,7 +630,7 @@ function Stat({
   hint,
   tone,
 }: {
-  icon: LucideIcon;
+  icon: React.ComponentType<{ className?: string }>;
   label: string;
   value?: number;
   text?: string;

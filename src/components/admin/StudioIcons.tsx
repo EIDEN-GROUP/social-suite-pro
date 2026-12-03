@@ -427,3 +427,51 @@ export function IcEye({ className, off }: P & { off?: boolean }) {
     </Svg>
   );
 }
+
+export function IcUpload({ className }: P) {
+  return (
+    <Svg className={className}>
+      <path
+        d="M7 18.5H6a3.5 3.5 0 0 1-.6-6.9 5.5 5.5 0 0 1 10.7-1.4A4 4 0 1 1 17.5 18.5H17"
+        {...S}
+      />
+      <g className="si-pop">
+        <path d="M12 11.5 8.8 15h2.2v5.5h2V15h2.2Z" fill={C} />
+      </g>
+    </Svg>
+  );
+}
+
+export function IcClock({ className }: P) {
+  return (
+    <Svg className={className}>
+      <circle cx="12" cy="12" r="8.5" {...S} />
+      <path d="M12 3.5A8.5 8.5 0 0 1 20.5 12H12Z" fill={C} opacity={0.9} />
+      <path d="M12 7.5V12l3 2" {...S} strokeWidth={2.2} />
+    </Svg>
+  );
+}
+
+export function IcChart({ className }: P) {
+  return (
+    <Svg className={className}>
+      <path d="M3.5 20.5h17" {...S} />
+      <rect x="5" y="12" width="3.5" height="6" rx="1.2" {...S} />
+      <rect x="10.25" y="7.5" width="3.5" height="10.5" rx="1.2" {...S} />
+      <g className="si-pop">
+        <rect x="15.5" y="4" width="3.5" height="14" rx="1.2" fill={C} />
+      </g>
+    </Svg>
+  );
+}
+
+export function IcHeart({ className }: P) {
+  return (
+    <Svg className={className}>
+      <path
+        d="M12 20s-7.5-4.4-7.5-10A4.2 4.2 0 0 1 12 7.6 4.2 4.2 0 0 1 19.5 10c0 5.6-7.5 10-7.5 10Z"
+        fill={C}
+      />
+    </Svg>
+  );
+}
