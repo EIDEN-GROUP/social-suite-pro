@@ -65,7 +65,7 @@ export const Route = createFileRoute("/_authenticated/admin/calendar")({
   component: PostedCalendarPage,
 });
 
-type CompanyLite = Pick<Company, "id" | "slug" | "name" | "accent_color">;
+type CompanyLite = Pick<Company, "id" | "slug" | "name" | "accent_color" | "profile_pic_url">;
 type PostedPost = Post & { posted_at: string };
 
 const PLATFORM_DOT: Record<Platform, string> = {
@@ -101,7 +101,10 @@ function PostedCalendarPage() {
   useEffect(() => {
     (async () => {
       const [{ data: cs }, { data: ps }] = await Promise.all([
-        supabase.from("companies").select("id, slug, name, accent_color").order("name"),
+        supabase
+          .from("companies")
+          .select("id, slug, name, accent_color, profile_pic_url")
+          .order("name"),
         supabase
           .from("posts")
           .select("*")
@@ -273,12 +276,7 @@ function PostedCalendarPage() {
                     ...companies.map((c) => ({
                       value: c.id,
                       label: c.name,
-                      icon: (
-                        <ClientDot
-                          name={c.name}
-                          pic={(c as { profile_pic_url?: string | null }).profile_pic_url}
-                        />
-                      ),
+                      icon: <ClientDot name={c.name} pic={c.profile_pic_url} />,
                     })),
                   ]}
                 />
