@@ -29,7 +29,7 @@ export const readLangCookie = createIsomorphicFn()
   });
 
 /** Marketing pages whose language is set by the address alone. */
-export const SITE_PAGES = ["/", "/pricing"];
+export const SITE_PAGES = ["/", "/pricing", "/terms", "/privacy"];
 
 export function localeFor(pathname: string): Locale {
   if (pathname === "/fr" || pathname.startsWith("/fr/")) return "fr";
@@ -76,6 +76,6 @@ export function sitePath(locale: Locale, path: string) {
   if (locale !== "fr") return path;
   if (path === "/") return "/fr";
   if (path.startsWith("/#")) return `/fr${path.slice(1)}`;
-  if (path === "/pricing" || path.startsWith("/pricing")) return `/fr${path}`;
+  if (/^\/(pricing|terms|privacy)(?=[/?#]|$)/.test(path)) return `/fr${path}`;
   return path;
 }

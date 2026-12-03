@@ -92,6 +92,7 @@ function Col({ col }: { col: Column }) {
 
 export function Footer() {
   const L = useL();
+  const locale = useLocale();
   const year = new Date().getFullYear();
   return (
     <footer className="mt-16 border-t border-mist bg-white">
@@ -131,6 +132,18 @@ export function Footer() {
         <div className="mt-14 flex flex-col-reverse items-start justify-between gap-4 border-t border-mist pt-6 sm:flex-row sm:items-center">
           <p className="text-[14px] text-slate">
             © {year} Twino. {L("All rights reserved.", "Tous droits réservés.")}
+            <span className="mx-2 text-mist" aria-hidden>
+              |
+            </span>
+            <a href={sitePath(locale, "/terms")} className="transition-colors hover:text-ink">
+              {L("Terms", "CGU")}
+            </a>
+            <span className="mx-2 text-mist" aria-hidden>
+              |
+            </span>
+            <a href={sitePath(locale, "/privacy")} className="transition-colors hover:text-ink">
+              {L("Privacy", "Confidentialité")}
+            </a>
           </p>
           <div className="flex items-center gap-2">
             <LangSwitch />

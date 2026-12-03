@@ -1,5 +1,7 @@
 import type { Locale } from "./i18n";
 
+export type MarketingPath = "/" | "/pricing" | "/terms" | "/privacy";
+
 const SITE = "https://simulator.eiden-group.com";
 
 const COPY: Record<string, Record<Locale, { title: string; desc: string }>> = {
@@ -23,10 +25,30 @@ const COPY: Record<string, Record<Locale, { title: string; desc: string }>> = {
       desc: "Des formules par espace client pour les agences et les freelances. Commencez gratuitement, essayez Studio 14 jours. Prix en MAD ou en euros, HT.",
     },
   },
+  "/terms": {
+    en: {
+      title: "Terms of service - Twino",
+      desc: "The terms that apply to the Twino website, app and client rooms.",
+    },
+    fr: {
+      title: "Conditions générales d’utilisation - Twino",
+      desc: "Les conditions qui s’appliquent au site Twino, à l’application et aux espaces client.",
+    },
+  },
+  "/privacy": {
+    en: {
+      title: "Privacy policy - Twino",
+      desc: "What personal data Twino handles, why, who sees it and how to use your rights under Moroccan law 09-08.",
+    },
+    fr: {
+      title: "Politique de confidentialité - Twino",
+      desc: "Les données personnelles traitées par Twino, pourquoi, qui y a accès et comment exercer vos droits (loi 09-08).",
+    },
+  },
 };
 
 /** Title, description and hreflang links for a marketing page in one language. */
-export function marketingHead(locale: Locale, path: "/" | "/pricing") {
+export function marketingHead(locale: Locale, path: MarketingPath) {
   const { title, desc } = COPY[path]![locale];
   const en = `${SITE}${path}`;
   const fr = `${SITE}/fr${path === "/" ? "" : path}`;

@@ -13,13 +13,17 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as PricingRouteImport } from './routes/pricing'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
 import { Route as CSlugRouteImport } from './routes/c.$slug'
 import { Route as DemoStudioRouteImport } from './routes/demo.studio'
 import { Route as FrIndexRouteImport } from './routes/fr.index'
 import { Route as FrPricingRouteImport } from './routes/fr.pricing'
+import { Route as FrPrivacyRouteImport } from './routes/fr.privacy'
+import { Route as FrTermsRouteImport } from './routes/fr.terms'
 import { Route as JoinTokenRouteImport } from './routes/join.$token'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
 import { Route as AuthenticatedAdminBillingRouteImport } from './routes/_authenticated/admin.billing'
@@ -60,9 +64,19 @@ const PricingRoute = PricingRouteImport.update({
   path: '/pricing',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
@@ -93,6 +107,16 @@ const FrIndexRoute = FrIndexRouteImport.update({
 const FrPricingRoute = FrPricingRouteImport.update({
   id: '/fr/pricing',
   path: '/fr/pricing',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FrPrivacyRoute = FrPrivacyRouteImport.update({
+  id: '/fr/privacy',
+  path: '/fr/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FrTermsRoute = FrTermsRouteImport.update({
+  id: '/fr/terms',
+  path: '/fr/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const JoinTokenRoute = JoinTokenRouteImport.update({
@@ -213,12 +237,16 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/pricing': typeof PricingRoute
+  '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/c/$slug': typeof CSlugRoute
   '/demo/studio': typeof DemoStudioRoute
   '/fr/pricing': typeof FrPricingRoute
+  '/fr/privacy': typeof FrPrivacyRoute
+  '/fr/terms': typeof FrTermsRoute
   '/join/$token': typeof JoinTokenRoute
   '/fr/': typeof FrIndexRoute
   '/admin/billing': typeof AuthenticatedAdminBillingRoute
@@ -245,11 +273,15 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/pricing': typeof PricingRoute
+  '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/terms': typeof TermsRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/c/$slug': typeof CSlugRoute
   '/demo/studio': typeof DemoStudioRoute
   '/fr/pricing': typeof FrPricingRoute
+  '/fr/privacy': typeof FrPrivacyRoute
+  '/fr/terms': typeof FrTermsRoute
   '/join/$token': typeof JoinTokenRoute
   '/fr': typeof FrIndexRoute
   '/admin/billing': typeof AuthenticatedAdminBillingRoute
@@ -278,12 +310,16 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/pricing': typeof PricingRoute
+  '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/terms': typeof TermsRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
   '/c/$slug': typeof CSlugRoute
   '/demo/studio': typeof DemoStudioRoute
   '/fr/pricing': typeof FrPricingRoute
+  '/fr/privacy': typeof FrPrivacyRoute
+  '/fr/terms': typeof FrTermsRoute
   '/join/$token': typeof JoinTokenRoute
   '/fr/': typeof FrIndexRoute
   '/_authenticated/admin/billing': typeof AuthenticatedAdminBillingRoute
@@ -312,12 +348,16 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/pricing'
+    | '/privacy'
     | '/reset-password'
+    | '/terms'
     | '/admin'
     | '/onboarding'
     | '/c/$slug'
     | '/demo/studio'
     | '/fr/pricing'
+    | '/fr/privacy'
+    | '/fr/terms'
     | '/join/$token'
     | '/fr/'
     | '/admin/billing'
@@ -344,11 +384,15 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/pricing'
+    | '/privacy'
     | '/reset-password'
+    | '/terms'
     | '/onboarding'
     | '/c/$slug'
     | '/demo/studio'
     | '/fr/pricing'
+    | '/fr/privacy'
+    | '/fr/terms'
     | '/join/$token'
     | '/fr'
     | '/admin/billing'
@@ -376,12 +420,16 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/auth'
     | '/pricing'
+    | '/privacy'
     | '/reset-password'
+    | '/terms'
     | '/_authenticated/admin'
     | '/_authenticated/onboarding'
     | '/c/$slug'
     | '/demo/studio'
     | '/fr/pricing'
+    | '/fr/privacy'
+    | '/fr/terms'
     | '/join/$token'
     | '/fr/'
     | '/_authenticated/admin/billing'
@@ -410,10 +458,14 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   PricingRoute: typeof PricingRoute
+  PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  TermsRoute: typeof TermsRoute
   CSlugRoute: typeof CSlugRoute
   DemoStudioRoute: typeof DemoStudioRoute
   FrPricingRoute: typeof FrPricingRoute
+  FrPrivacyRoute: typeof FrPrivacyRoute
+  FrTermsRoute: typeof FrTermsRoute
   JoinTokenRoute: typeof JoinTokenRoute
   FrIndexRoute: typeof FrIndexRoute
   ApiComposioWebhookRoute: typeof ApiComposioWebhookRoute
@@ -450,11 +502,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PricingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reset-password': {
       id: '/reset-password'
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin': {
@@ -497,6 +563,20 @@ declare module '@tanstack/react-router' {
       path: '/fr/pricing'
       fullPath: '/fr/pricing'
       preLoaderRoute: typeof FrPricingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/fr/privacy': {
+      id: '/fr/privacy'
+      path: '/fr/privacy'
+      fullPath: '/fr/privacy'
+      preLoaderRoute: typeof FrPrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/fr/terms': {
+      id: '/fr/terms'
+      path: '/fr/terms'
+      fullPath: '/fr/terms'
+      preLoaderRoute: typeof FrTermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/join/$token': {
@@ -704,10 +784,14 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   PricingRoute: PricingRoute,
+  PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  TermsRoute: TermsRoute,
   CSlugRoute: CSlugRoute,
   DemoStudioRoute: DemoStudioRoute,
   FrPricingRoute: FrPricingRoute,
+  FrPrivacyRoute: FrPrivacyRoute,
+  FrTermsRoute: FrTermsRoute,
   JoinTokenRoute: JoinTokenRoute,
   FrIndexRoute: FrIndexRoute,
   ApiComposioWebhookRoute: ApiComposioWebhookRoute,

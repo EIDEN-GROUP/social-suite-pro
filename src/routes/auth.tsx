@@ -464,6 +464,32 @@ function AuthPage() {
                   )}
                 </span>
               </button>
+              {signup && (
+                <p className="text-center text-[13px] leading-relaxed text-slate">
+                  {L(
+                    "By creating an account, you accept the",
+                    "En créant un compte, vous acceptez les",
+                  )}{" "}
+                  <a
+                    href={sitePath(locale, "/terms")}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-ink-2 underline decoration-mist underline-offset-2 hover:text-ink"
+                  >
+                    {L("terms of service", "conditions générales d’utilisation")}
+                  </a>{" "}
+                  {L("and the", "et la")}{" "}
+                  <a
+                    href={sitePath(locale, "/privacy")}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-ink-2 underline decoration-mist underline-offset-2 hover:text-ink"
+                  >
+                    {L("privacy policy", "politique de confidentialité")}
+                  </a>
+                  .
+                </p>
+              )}
             </form>
           )}
 
