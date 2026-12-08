@@ -1,6 +1,6 @@
 ---
 name: paddle-webhooks
-description: Receive and verify Paddle webhooks in a Next.js Route Handler — signature verification, idempotency, retry semantics, and local testing.
+description: Receive and verify Paddle webhooks in a Next.js Route Handler - signature verification, idempotency, retry semantics, and local testing.
 ---
 
 # Receive Paddle webhooks securely in Next.js
@@ -11,15 +11,15 @@ Use this skill when building the server-side endpoint that receives Paddle webho
 
 This skill is the foundation for almost every server-side Paddle integration. Pair with:
 
-- `subscription-sync` — turn webhook events into rows in your database.
-- `sandbox-testing` — drive your endpoint with the webhook simulator.
-- `checkout-web` — the client-side counterpart that triggers the events you'll receive here.
+- `subscription-sync` - turn webhook events into rows in your database.
+- `sandbox-testing` - drive your endpoint with the webhook simulator.
+- `checkout-web` - the client-side counterpart that triggers the events you'll receive here.
 
 ## The delivery contract
 
 Every design choice in this skill follows from these facts about how Paddle delivers webhooks. Read this section first; everything else is mechanics.
 
-- **Only `2xx` within 5 seconds is "delivered."** Any other response — `400`, `401`, `500`, `503`, a redirect, a connection timeout — is treated as a failed delivery and gets retried. There is no status code that means "stop retrying" on the integrator side. Paddle retries any non-2xx response.
+- **Only `2xx` within 5 seconds is "delivered."** Any other response - `400`, `401`, `500`, `503`, a redirect, a connection timeout - is treated as a failed delivery and gets retried. There is no status code that means "stop retrying" on the integrator side. Paddle retries any non-2xx response.
 - **Retry schedule.** Paddle retries on an exponential backoff schedule. Sandbox: 3 attempts in total, all within about two minutes. Live: up to 60 attempts in total over about two days. Connection timeouts count toward the same budget as non-2xx responses. Don't make your handler depend on exact retry timing.
 - **Same `event.eventId` on every retry.** Paddle re-sends the identical payload (modulo a fresh signature timestamp) until you 2xx or the retry budget is exhausted. That id is your dedup key.
 - **No ordering guarantee.** A retry or replay can arrive after a newer event. Store `event.occurredAt` and only apply an event that's newer than the last one you applied (Step 5).
@@ -34,7 +34,7 @@ Every design choice in this skill follows from these facts about how Paddle deli
 
 You need:
 
-- A Paddle account with a configured product and price (sandbox is fine for development) — see `catalog-setup` if you don't have one yet.
+- A Paddle account with a configured product and price (sandbox is fine for development) - see `catalog-setup` if you don't have one yet.
 - A publicly reachable URL for your dev environment if you want real Paddle events to hit local code (see "Local testing" below).
 - Three environment variables:
 
@@ -54,7 +54,7 @@ npm install @paddle/paddle-node-sdk
 
 ## Step 1: Create a notification destination
 
-A notification destination tells Paddle "send these events to this URL." Each destination has its own secret — sandbox and production should be separate destinations with separate secrets, never shared.
+A notification destination tells Paddle "send these events to this URL." Each destination has its own secret - sandbox and production should be separate destinations with separate secrets, never shared.
 
 1. In the Paddle dashboard, go to **Paddle > Events > Notifications**.
 2. Click **New destination**.
@@ -132,7 +132,7 @@ export function getPaddleInstance() {
 
 ## Step 3: Write the Route Handler
 
-Two rules. Pre-validate inputs you can check cheaply (return `400`). Wrap everything else in a single try/catch that returns a non-2xx on any throw — including signature failures — so Paddle retries. Any non-2xx works (this skill uses `500`; `401` is equally valid); the only response that loses the event is a `2xx`.
+Two rules. Pre-validate inputs you can check cheaply (return `400`). Wrap everything else in a single try/catch that returns a non-2xx on any throw - including signature failures - so Paddle retries. Any non-2xx works (this skill uses `500`; `401` is equally valid); the only response that loses the event is a `2xx`.
 
 ```ts
 // app/api/webhook/route.ts
@@ -146,7 +146,7 @@ export async function POST(request: NextRequest) {
   const secret = process.env.PADDLE_NOTIFICATION_WEBHOOK_SECRET ?? "";
 
   // Pre-validation: a request with no signature header or empty body
-  // can't be verified or processed. 400 is fine here — Paddle will still
+  // can't be verified or processed. 400 is fine here - Paddle will still
   // retry, but that's okay; this is a "you sent us nothing" case.
   if (!signature || !rawBody) {
     return Response.json(
@@ -172,10 +172,10 @@ export async function POST(request: NextRequest) {
     return Response.json({ received: true });
   } catch (e) {
     console.error("Webhook error:", e);
-    // Any non-2xx tells Paddle to retry — 401 and 500 are equally fine here;
+    // Any non-2xx tells Paddle to retry - 401 and 500 are equally fine here;
     // only a 2xx would mark the event delivered and lose it. A thrown
     // unmarshal could be a tampered request OR a rotated secret that hasn't
-    // been redeployed — they're indistinguishable, so retrying recovers the
+    // been redeployed - they're indistinguishable, so retrying recovers the
     // second case automatically and the first is harmless. We return 500.
     return Response.json({ error: "Internal error" }, { status: 500 });
   }
@@ -188,7 +188,7 @@ export async function POST(request: NextRequest) {
 2. Throws if the signature is invalid, the timestamp is too old, or the payload is malformed.
 3. Returns a typed `EventEntity` with the deserialized payload.
 
-Why a single catch returning one non-2xx, even for signature failures? A thrown `unmarshal` doesn't tell you _why_ it threw — a tampered request, a wrong/rotated secret, an expired timestamp, and a malformed event all surface as the same generic error. Every non-2xx is retried on the same budget, so `401` and `500` are equally event-safe: a rotated secret recovers automatically once you redeploy, whichever you pick. Don't try to split them (`401` for "forged", `500` for "transient") — you can't tell those cases apart, so choose one non-2xx and use it for the whole catch. The only choice that loses events is returning `2xx` on a failure.
+Why a single catch returning one non-2xx, even for signature failures? A thrown `unmarshal` doesn't tell you _why_ it threw - a tampered request, a wrong/rotated secret, an expired timestamp, and a malformed event all surface as the same generic error. Every non-2xx is retried on the same budget, so `401` and `500` are equally event-safe: a rotated secret recovers automatically once you redeploy, whichever you pick. Don't try to split them (`401` for "forged", `500` for "transient") - you can't tell those cases apart, so choose one non-2xx and use it for the whole catch. The only choice that loses events is returning `2xx` on a failure.
 
 ## Step 4: Route the event to handlers
 
@@ -287,11 +287,11 @@ async function handleSubscription(
 }
 ```
 
-`last_event_at` is a `TIMESTAMPTZ` column; `event.occurredAt` is an ISO 8601 string. Compare against when the event happened, not when you received it. Duplicate and late deliveries then change nothing, with no extra bookkeeping. Most webhook work fits this shape — subscription state, customer records, transaction records all have stable Paddle ids you can key on. See `subscription-sync` for a Supabase version.
+`last_event_at` is a `TIMESTAMPTZ` column; `event.occurredAt` is an ISO 8601 string. Compare against when the event happened, not when you received it. Duplicate and late deliveries then change nothing, with no extra bookkeeping. Most webhook work fits this shape - subscription state, customer records, transaction records all have stable Paddle ids you can key on. See `subscription-sync` for a Supabase version.
 
 ### When UPSERT isn't enough: an event-id ledger
 
-Some side effects aren't naturally idempotent — sending a receipt email, granting one-time credits, calling a third-party API that bills per request. For those, dedupe explicitly on `event.eventId`:
+Some side effects aren't naturally idempotent - sending a receipt email, granting one-time credits, calling a third-party API that bills per request. For those, dedupe explicitly on `event.eventId`:
 
 ```ts
 import { db } from "@/lib/db";
@@ -300,7 +300,7 @@ export async function processEvent(event: EventEntity) {
   const seen = await db.processedWebhooks.findUnique({
     where: { eventId: event.eventId },
   });
-  if (seen) return; // Already handled — return 200 from the route.
+  if (seen) return; // Already handled - return 200 from the route.
 
   await db.$transaction(async (tx) => {
     await routeEvent(event, tx);
@@ -320,7 +320,7 @@ CREATE TABLE processed_webhooks (
 
 Use the ledger only when UPSERT-shaping doesn't cover the side effect. For most subscription/customer/transaction sync work, the guarded UPSERT is enough.
 
-## Step 6: Acknowledge fast — queue heavy work
+## Step 6: Acknowledge fast - queue heavy work
 
 The 5-second timeout is real. If your handler takes longer, Paddle treats it as a connection timeout, marks the delivery as timed out, and counts the attempt against your retry budget.
 
@@ -328,7 +328,7 @@ Pattern:
 
 1. Verify the signature.
 2. Record `event.eventId` (or upsert the resource synchronously if it's cheap).
-3. Push anything heavier — sending emails, calling third-party APIs, fetching from `paddle.transactions.list()`, generating PDFs — onto a background queue.
+3. Push anything heavier - sending emails, calling third-party APIs, fetching from `paddle.transactions.list()`, generating PDFs - onto a background queue.
 4. Return `200`.
 
 Concretely: don't run `paddle.transactions.list()` inline inside a webhook handler. Don't send an email inline. Don't call Stripe or any other third-party from inside the route handler. Verify, queue, ack.
@@ -359,17 +359,17 @@ See `sandbox-testing` for the full sandbox + simulator workflow.
 
 ## Common pitfalls
 
-- **Returning `2xx` on a failed verification.** This is the one status mistake that loses events: Paddle considers only 2xx responses as delivered, so a `2xx` on a failed `unmarshal` marks the event delivered and it's never retried. Every non-2xx — `400`, `401`, `500`, `503` — is retried on the same budget, so returning `401` on a signature failure does **not** lose events (a rotated secret still gets the full retry window to recover). The only status that stops retries from the integrator side is `2xx`. If you have actual abuse to fend off, do it at the edge with rate limits, not inside the handler.
-- **Splitting the catch into "signature failure → 401" and "handler error → 500."** `unmarshal` throws indistinguishably for a tampered request, a wrong/rotated secret, an expired timestamp, and a malformed event, so the split is illusory — you can't actually tell which case you're in. Pick one non-2xx and use it for the whole catch. One catch, one status, one operational story.
+- **Returning `2xx` on a failed verification.** This is the one status mistake that loses events: Paddle considers only 2xx responses as delivered, so a `2xx` on a failed `unmarshal` marks the event delivered and it's never retried. Every non-2xx - `400`, `401`, `500`, `503` - is retried on the same budget, so returning `401` on a signature failure does **not** lose events (a rotated secret still gets the full retry window to recover). The only status that stops retries from the integrator side is `2xx`. If you have actual abuse to fend off, do it at the edge with rate limits, not inside the handler.
+- **Splitting the catch into "signature failure → 401" and "handler error → 500."** `unmarshal` throws indistinguishably for a tampered request, a wrong/rotated secret, an expired timestamp, and a malformed event, so the split is illusory - you can't actually tell which case you're in. Pick one non-2xx and use it for the whole catch. One catch, one status, one operational story.
 - **Parsing the body before verification.** If you read JSON with `request.json()`, then re-serialize to verify, the byte sequence won't match what Paddle signed. Always use `await request.text()` and pass the raw string to `unmarshal()`.
-- **Wrong secret.** Each notification destination has its own secret. Mixing the sandbox secret with a production destination (or vice versa) results in `unmarshal` throwing on every delivery. `PADDLE_NOTIFICATION_WEBHOOK_SECRET` must match the destination you're targeting — and is _not_ the same value as `PADDLE_API_KEY`.
+- **Wrong secret.** Each notification destination has its own secret. Mixing the sandbox secret with a production destination (or vice versa) results in `unmarshal` throwing on every delivery. `PADDLE_NOTIFICATION_WEBHOOK_SECRET` must match the destination you're targeting - and is _not_ the same value as `PADDLE_API_KEY`.
 - **Slow handlers.** 30 seconds of work in the route handler will time out at 5 seconds, count as a failed delivery, and burn a retry attempt. Verify, queue, ack.
 - **Treating webhooks as ordered.** They aren't. `subscription.updated` can arrive before the corresponding `subscription.created` if the first delivery is being retried, and a retried or replayed older event can land after a newer one. A plain UPSERT lets that older event overwrite newer state. Store `event.occurredAt` and only apply newer events (Step 5); dedupe on `event.eventId` for side effects.
 - **Missing events after extended downtime.** Live delivery attempts stop after about two days (sandbox: about two minutes). After that, replay failed notifications (up to about 90 days old) from **Paddle > Events > Notifications** or with `client.notifications.replay`, list missed events with `GET /events` (`from`/`to`), or query the API for current state.
 - **Clock skew.** The SDK rejects a signature whose `ts` is more than 5 seconds old, so a server clock that runs ahead makes every `unmarshal` throw. Keep server clocks in sync (NTP).
 - **IP allowlisting.** If your firewall only admits known sources, allowlist the addresses from `GET /ips`. Sandbox and live return different lists, so fetch each from its own API base URL. Still verify signatures.
 - **Forgetting to subscribe to the right events.** A destination only sends what you've ticked in the dashboard. Adding a new handler in code without ticking the matching event will leave it silently never firing.
-- **Body parsing on Pages Router.** Pages Router examples disabled `bodyParser` to access the raw body. App Router Route Handlers don't need this — `request.text()` always returns raw bytes.
+- **Body parsing on Pages Router.** Pages Router examples disabled `bodyParser` to access the raw body. App Router Route Handlers don't need this - `request.text()` always returns raw bytes.
 
 ## Verify the integration
 
@@ -394,4 +394,4 @@ See `sandbox-testing` for the full sandbox + simulator workflow.
 - [Test webhooks with the simulator](https://developer.paddle.com/webhooks/simulator/test-webhooks.md)
 - [Subscription event reference](https://developer.paddle.com/webhooks/subscriptions/subscription-created.md)
 - [Node SDK reference](https://developer.paddle.com/sdks/libraries/node.md)
-- Reference implementation: [paddle-nextjs-starter-kit](https://github.com/PaddleHQ/paddle-nextjs-starter-kit) — see `src/app/api/webhook/route.ts` and `src/utils/paddle/process-webhook.ts`.
+- Reference implementation: [paddle-nextjs-starter-kit](https://github.com/PaddleHQ/paddle-nextjs-starter-kit) - see `src/app/api/webhook/route.ts` and `src/utils/paddle/process-webhook.ts`.

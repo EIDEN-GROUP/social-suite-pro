@@ -13,7 +13,7 @@ Created through the `paddle-live` MCP after write access was granted.
 
 **Solo one-time prepaid:** `pri_01m9b1zht1fz07s3ce17v61sce` (€24, no renewal)
 
-**Discount:** `TWINOTEST1` — 95.84% off, one-off, restricted to the Solo
+**Discount:** `TWINOTEST1` - 95.84% off, one-off, restricted to the Solo
 one-time price, usage limit 5, active. At checkout this makes the one-time Solo
 charge **€1.00** (verified in sandbox).
 
@@ -22,24 +22,24 @@ charge **€1.00** (verified in sandbox).
 - Live client token: written to `.env.live`.
 - Live webhook destination: `https://twino.eiden-group.com/api/paddle/webhook`
   (`ntfset_01m9b200heptp76s28bfxnswqz`), secret written to `.env.live`.
-- Live default payment link: **not set** — requires an approved domain.
+- Live default payment link: **not set** - requires an approved domain.
 - Live API key: **still required** in `.env.live` for the customer portal
   (`customer_portal_session.write`; read/write subscription permissions help too).
 
 ## Remaining blockers to a real €1 payment
 
-1. **Supabase migration** — run
+1. **Supabase migration** - run
    `supabase/migrations/20261208010000_paddle_prepaid.sql` so the one-time
    `transaction.completed` webhook can grant Solo for 30 days.
-2. **Website approval** — submit `twino.eiden-group.com` under
+2. **Website approval** - submit `twino.eiden-group.com` under
    **Paddle > My account > Settings > Website approval**. It is not in the
    checkout-domains list yet.
-3. **Onboarding verification** — live status is still `pending`; complete KYC/KYB
+3. **Onboarding verification** - live status is still `pending`; complete KYC/KYB
    in the Paddle dashboard.
-4. **Deploy** — the code (legal pages, checkout, webhook) must run on the
+4. **Deploy** - the code (legal pages, checkout, webhook) must run on the
    approved domain. Live checkout will not run on localhost or Tailscale.
-5. **Live API key** — add it to `.env.live` yourself and to the deployment env.
-6. **Set default payment link** — after approval, set it to
+5. **Live API key** - add it to `.env.live` yourself and to the deployment env.
+6. **Set default payment link** - after approval, set it to
    `https://twino.eiden-group.com` (I can do this through `paddle-live`).
-7. **€1 test** — then pay once with the real card. The card is charged €1.00 and
+7. **€1 test** - then pay once with the real card. The card is charged €1.00 and
    the workspace gets Solo for 30 days, with no subscription and no renewal.

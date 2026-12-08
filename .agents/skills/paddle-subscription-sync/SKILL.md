@@ -1,15 +1,15 @@
 ---
 name: paddle-subscription-sync
-description: Mirror Paddle subscription and customer state into your database via webhooks — schema, upsert pattern, status semantics, scheduled changes, and access gating.
+description: Mirror Paddle subscription and customer state into your database via webhooks - schema, upsert pattern, status semantics, scheduled changes, and access gating.
 ---
 
 # Sync Paddle subscription state into your database
 
 ## When to use this skill
 
-Use this skill when you need a local copy of Paddle subscription and customer state — typically to gate features by subscription status, render account pages without round-tripping to the Paddle API, and report on revenue. This skill defines the table schema, the events to subscribe to, the upsert pattern, how to map your app's users to Paddle customers, status semantics, and how to handle scheduled changes (pauses, cancels effective at end of period).
+Use this skill when you need a local copy of Paddle subscription and customer state - typically to gate features by subscription status, render account pages without round-tripping to the Paddle API, and report on revenue. This skill defines the table schema, the events to subscribe to, the upsert pattern, how to map your app's users to Paddle customers, status semantics, and how to handle scheduled changes (pauses, cancels effective at end of period).
 
-This skill assumes you already receive verified webhooks. If you don't, do `webhooks` first — that skill covers the route handler and signature verification. The code here lives inside the event handler functions that skill creates.
+This skill assumes you already receive verified webhooks. If you don't, do `webhooks` first - that skill covers the route handler and signature verification. The code here lives inside the event handler functions that skill creates.
 
 ## Prerequisites
 
@@ -23,7 +23,7 @@ This skill assumes you already receive verified webhooks. If you don't, do `webh
 
 ## Why mirror state at all?
 
-You could call the Paddle API every time you need to know "is this user on the Pro plan?" — but that's slow compared to checking your own DB.
+You could call the Paddle API every time you need to know "is this user on the Pro plan?" - but that's slow compared to checking your own DB.
 
 Mirroring means: webhooks are the source of truth that updates your DB; your app reads its own DB; the API is reserved for write actions (cancel, update, refund) where you need an immediate response.
 
@@ -141,7 +141,7 @@ export async function createClient() {
 ```
 
 ```ts
-// utils/supabase/server-internal.ts — service role, no user session. Server-only.
+// utils/supabase/server-internal.ts - service role, no user session. Server-only.
 import { createServerClient } from "@supabase/ssr";
 
 export async function createClient() {
@@ -272,7 +272,7 @@ export async function saveCustomer(
 
 A few notes:
 
-- The webhook handler must use a Supabase client with the **service role key** (`createAdminClient`), not the anon key — webhooks don't run as a logged-in user, and your RLS policies will block writes from anon. Keep the service-role client in its own file (`server-internal.ts`) so it's never imported into client code.
+- The webhook handler must use a Supabase client with the **service role key** (`createAdminClient`), not the anon key - webhooks don't run as a logged-in user, and your RLS policies will block writes from anon. Keep the service-role client in its own file (`server-internal.ts`) so it's never imported into client code.
 - Ordering: a retried or replayed older event can arrive after a newer one. Because the functions only write when `occurredAt` is newer than `last_event_at`, late and repeated deliveries change nothing. Keep deduping on `event.eventId` for side effects that aren't state writes, like sending emails (see `webhooks`).
 - The `items` array can have multiple line items for hybrid subscriptions. The example only stores the first; for multi-item subscriptions, store the whole array as JSONB.
 
@@ -288,7 +288,7 @@ A few notes:
 | `paused`   | Subscription is paused; no billing, no service.                                                                | No (typically)               |
 | `canceled` | Cancellation has taken effect.                                                                                 | No                           |
 
-`canceled` is the **terminal state** — it means the subscription has actually ended. If a user cancels but their billing period hasn't run out yet, the status doesn't change (it stays `active`, `trialing` or `past_due`) and `scheduled_change_action` is `cancel`. The status only flips to `canceled` when `scheduled_change_effective_at` arrives.
+`canceled` is the **terminal state** - it means the subscription has actually ended. If a user cancels but their billing period hasn't run out yet, the status doesn't change (it stays `active`, `trialing` or `past_due`) and `scheduled_change_action` is `cancel`. The status only flips to `canceled` when `scheduled_change_effective_at` arrives.
 
 A reasonable access gate:
 
@@ -318,7 +318,7 @@ When a user cancels mid-period, or schedules a pause, Paddle sends a `subscripti
 }
 ```
 
-The status doesn't change (here `active`; it can also be `trialing` or `past_due`) — they keep service until `effective_at`. Then Paddle sends another event flipping status to `canceled` (or `paused`) and clearing `scheduled_change`. A paused subscription with a resume date has a `resume` scheduled change.
+The status doesn't change (here `active`; it can also be `trialing` or `past_due`) - they keep service until `effective_at`. Then Paddle sends another event flipping status to `canceled` (or `paused`) and clearing `scheduled_change`. A paused subscription with a resume date has a `resume` scheduled change.
 
 Store `scheduled_change.action` and `scheduled_change.effective_at` as `scheduled_change_action` and `scheduled_change_effective_at`. In your UI, the action decides the message, like "Your subscription will cancel on May 12" instead of "Subscribe". Here's a typical pattern:
 
@@ -404,7 +404,7 @@ async (client) => {
 
 Listing customers returns only `active` ones by default; include `archived` so older subscriptions still find their customer row. Page through `client.subscriptions.list()` the same way (`page.subscriptions`); it returns every status by default.
 
-**The 50-call cap matters here.** With `per_page: 200` that's a ceiling of ~10,000 customers per `execute` invocation. If the user's account fits in one execute, this is fine. If not, split across multiple `execute` calls — pass the last seen ID back in as the starting `after` cursor each time — or fall back to the SDK job below, which has no such cap.
+**The 50-call cap matters here.** With `per_page: 200` that's a ceiling of ~10,000 customers per `execute` invocation. If the user's account fits in one execute, this is fine. If not, split across multiple `execute` calls - pass the last seen ID back in as the starting `after` cursor each time - or fall back to the SDK job below, which has no such cap.
 
 Otherwise (or for larger backfills), use the SDK. Writing through the same `saveCustomer`/`saveSubscription` helpers keeps the ordering guard: each entity's `updatedAt` stands in for the event time, so the job never overwrites a newer webhook write. Run it inside your Next.js app so it reuses those helpers, for example as a cron-triggered Route Handler:
 
@@ -441,14 +441,14 @@ Run it once before flipping access gating to read from your DB. Then keep runnin
 - **Treating `canceled` as "just hit cancel".** It's the terminal state. The "user pressed cancel" event is `subscription.updated` with a non-null `scheduled_change.action: 'cancel'`, unless you allow users to cancel immediately. Don't revoke access until status flips to `canceled`.
 - **Reading status from a stale row.** If your handler is queued (which it should be for slow ops), the DB row is updated _after_ the queue worker runs. Latency between webhook receipt and row update is typically sub-second, but if you need read-after-write within the route handler itself, do the upsert synchronously.
 - **Storing only one item from `subscription.items`.** If you sell hybrid plans (a base subscription + addons), store the whole array. Otherwise the UI shows the first item only.
-- **No backfill before flipping reads to your DB.** Existing customers will look like "no subscription" until their next webhook — which might be when they cancel. Always backfill first, then keep reconciling on a schedule.
+- **No backfill before flipping reads to your DB.** Existing customers will look like "no subscription" until their next webhook - which might be when they cancel. Always backfill first, then keep reconciling on a schedule.
 - **Forgetting `customer.updated`.** If a customer changes their email in Paddle, you won't be able to look them up via `getCustomerId` until you sync the new email. Subscribe to `customer.updated` from day one.
 - **Out-of-order events.** Paddle doesn't guarantee delivery order. `subscription.updated` can arrive before its `subscription.created`, and a retried or replayed older event can land after a newer one. A plain UPSERT lets that older event overwrite newer state. Write through the `last_event_at` guard above, and dedupe side effects on `event.eventId`.
 
 ## Verify the integration
 
 1. Create a sandbox subscription via your checkout flow, passing your user ID in `customData`.
-2. Check your `customers` and `subscriptions` tables — both should have the new rows within a second of `checkout.completed`, with `user_id` set on the subscription.
+2. Check your `customers` and `subscriptions` tables - both should have the new rows within a second of `checkout.completed`, with `user_id` set on the subscription.
 3. Cancel the subscription via your customer portal.
 4. Confirm the `subscriptions` row keeps its status (`active`, or `trialing` during a trial) with `scheduled_change_action: 'cancel'` and `scheduled_change_effective_at` set.
 5. There's no test clock in sandbox, so don't wait for the period to end. Either cancel a sandbox subscription with `effective_from: "immediately"` (see `subscription-cancel`), or run a simulator `subscription_cancellation` scenario (see `sandbox-testing`); it defaults to effective immediately. The simulator only sends webhooks, so enter your sandbox subscription's ID to get its real IDs in the payloads, and use a destination with **Usage type** `Simulation` or `Both`. Confirm the row flips to `canceled` and the scheduled change columns clear.
@@ -459,4 +459,4 @@ Run it once before flipping access gating to read from your DB. Then keep runnin
 - [Provision access via webhooks](https://developer.paddle.com/build/subscriptions/provision-access-webhooks.md)
 - [Cancel subscriptions](https://developer.paddle.com/build/subscriptions/cancel-subscriptions.md)
 - [Pause subscriptions](https://developer.paddle.com/build/subscriptions/pause-subscriptions.md)
-- Reference implementation: [paddle-nextjs-starter-kit](https://github.com/PaddleHQ/paddle-nextjs-starter-kit) — see `src/utils/paddle/process-webhook.ts` and `src/utils/paddle/get-customer-id.ts`.
+- Reference implementation: [paddle-nextjs-starter-kit](https://github.com/PaddleHQ/paddle-nextjs-starter-kit) - see `src/utils/paddle/process-webhook.ts` and `src/utils/paddle/get-customer-id.ts`.

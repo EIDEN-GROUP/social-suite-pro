@@ -410,33 +410,33 @@ function PublishingDetail() {
             <dl className="mt-4 grid gap-3 sm:grid-cols-2">
               {(
                 [
-                  ["Client", L("Client", "Client"), company?.name ?? "—"],
+                  ["Client", L("Client", "Client"), company?.name ?? "-"],
                   [
                     "Account",
                     L("Account", "Compte"),
                     account
                       ? `${account.display_name}${account.username ? ` @${account.username}` : ""}`
-                      : "—",
+                      : "-",
                   ],
                   [
                     "Approval",
                     L("Approval", "Validation"),
-                    post?.status ? L(post.status, APPROVAL_FR[post.status] ?? post.status) : "—",
+                    post?.status ? L(post.status, APPROVAL_FR[post.status] ?? post.status) : "-",
                   ],
                   [
                     "Approved version",
                     L("Approved version", "Version validée"),
-                    String(job.approved_content_version ?? "—"),
+                    String(job.approved_content_version ?? "-"),
                   ],
                   [
                     "Approved at",
                     L("Approved at", "Validé le"),
-                    post?.decided_at ? formatPostedAt(post.decided_at, locale) : "—",
+                    post?.decided_at ? formatPostedAt(post.decided_at, locale) : "-",
                   ],
                   [
                     "Published at",
                     L("Published at", "Publié le"),
-                    published?.published_at ? formatPostedAt(published.published_at, locale) : "—",
+                    published?.published_at ? formatPostedAt(published.published_at, locale) : "-",
                   ],
                 ] as const
               ).map(([k, label, v]) => (

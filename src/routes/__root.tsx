@@ -16,6 +16,7 @@ import touchIconUrl from "@/assets/twino/apple-touch-icon.png";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { LocaleProvider, localeFor, sitePath } from "@/lib/i18n";
+import { OG_IMAGE, jsonLdScripts, organizationSchema, webSiteSchema } from "@/lib/schema";
 
 /* Art is optional: drop lost.webp / broken.webp into src/assets/twino/art and it shows up. */
 const ART = import.meta.glob<string>("../assets/twino/art/{lost,broken}.webp", {
@@ -202,10 +203,24 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { name: "viewport", content: "width=device-width, initial-scale=1" },
         { title },
         { name: "description", content: desc },
+        {
+          name: "robots",
+          content: "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+        },
+        { name: "author", content: "EIDEN GROUP" },
+        { name: "application-name", content: "Twino" },
+        { name: "apple-mobile-web-app-title", content: "Twino" },
+        { name: "format-detection", content: "telephone=no" },
+        { name: "theme-color", content: "#FBFAF8" },
         { property: "og:title", content: title },
         { property: "og:description", content: desc },
         { property: "og:type", content: "website" },
-        { name: "twitter:card", content: "summary" },
+        { property: "og:site_name", content: "Twino" },
+        { property: "og:image", content: OG_IMAGE },
+        { property: "og:image:alt", content: "Twino, the social media approval studio" },
+        { property: "og:locale", content: fr ? "fr_FR" : "en_GB" },
+        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:image", content: OG_IMAGE },
       ],
       links: [
         {
@@ -221,6 +236,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           href: "https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Bebas+Neue&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=Inter:wght@300;400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap",
         },
       ],
+      scripts: jsonLdScripts(organizationSchema(), webSiteSchema(match.context.locale)),
     };
   },
   shellComponent: RootShell,

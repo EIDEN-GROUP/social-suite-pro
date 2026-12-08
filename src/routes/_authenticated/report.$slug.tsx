@@ -214,7 +214,7 @@ function ReportPage() {
               {L("Average time to approval", "Délai moyen de validation")}
             </span>
             <span className="font-semibold text-ink">
-              {r.avgHours != null ? fmtTurn(r.avgHours) : "—"}
+              {r.avgHours != null ? fmtTurn(r.avgHours) : "-"}
             </span>
           </p>
           <p>

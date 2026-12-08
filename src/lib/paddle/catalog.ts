@@ -58,7 +58,7 @@ export const PADDLE_CLIENT_TOKEN = env.VITE_PADDLE_CLIENT_TOKEN || "";
 export const PADDLE_ENVIRONMENT: "sandbox" | "production" =
   env.VITE_PADDLE_ENV === "production" ? "production" : "sandbox";
 
-/** Prices in EUR, excl. VAT — mirrors `plans.price_eur` in Supabase. */
+/** Prices in EUR, excl. VAT - mirrors `plans.price_eur` in Supabase. */
 export const PADDLE_BASE_EUR: Record<PaidPlanCode, number> = {
   solo: 24,
   studio: 79,

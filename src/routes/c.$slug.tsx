@@ -30,6 +30,7 @@ export const Route = createFileRoute("/c/$slug")({
       {
         title: readLangCookie() === "fr" ? "À valider - Twino" : "For your approval - Twino",
       },
+      { name: "robots", content: "noindex, nofollow" },
     ],
   }),
   component: ClientRoom,

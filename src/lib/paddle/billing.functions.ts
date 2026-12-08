@@ -5,7 +5,7 @@ import { getPaddle } from "@/lib/paddle/paddle.server";
 
 /**
  * Mint a fresh Paddle customer portal URL. The customer ID is resolved from
- * the signed-in workspace — never accepted from the browser. The URL is
+ * the signed-in workspace - never accepted from the browser. The URL is
  * temporary and must not be cached.
  */
 export const paddlePortalUrl = createServerFn({ method: "POST" }).handler(

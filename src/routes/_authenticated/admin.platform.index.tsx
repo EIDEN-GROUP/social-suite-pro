@@ -440,14 +440,14 @@ function Row({ o }: { o: PlatformOrg }) {
       <td className="px-3 py-3 text-right font-mono tabular-nums">{o.rooms}</td>
       <td className="px-3 py-3 text-right font-mono tabular-nums">{o.members}</td>
       <td className="px-3 py-3 text-right font-mono tabular-nums">{o.posts_month}</td>
-      <td className="px-3 py-3 text-right font-mono tabular-nums">{o.mrr ? mad(o.mrr) : "—"}</td>
+      <td className="px-3 py-3 text-right font-mono tabular-nums">{o.mrr ? mad(o.mrr) : "-"}</td>
       <td
         className={cn(
           "px-3 py-3 text-right font-mono tabular-nums",
           o.overdue && "font-semibold text-danger-ink",
         )}
       >
-        {o.balance ? mad(o.balance) : "—"}
+        {o.balance ? mad(o.balance) : "-"}
         {o.overdue && <p className="font-sans text-[11px]">{L("overdue", "en retard")}</p>}
       </td>
     </tr>

@@ -6,7 +6,7 @@ import { verifyPaddleWebhook } from "@/lib/paddle/verify-webhook.server";
 /**
  * Paddle notification destination. Paddle only counts a 2xx returned within
  * 5 seconds as delivered; everything else is retried. Never parse the body
- * before verifying — the signature covers the exact raw bytes.
+ * before verifying - the signature covers the exact raw bytes.
  */
 export const Route = createFileRoute("/api/paddle/webhook")({
   server: {

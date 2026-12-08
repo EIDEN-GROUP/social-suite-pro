@@ -109,7 +109,7 @@ export const createSuperadmin = createServerFn({ method: "POST" })
     const existing = users?.users.find((u) => u.email === data.email);
 
     if (existing) {
-      // User exists — just ensure the superadmin role is present
+      // User exists - just ensure the superadmin role is present
       const { data: hasRole } = await supabaseAdmin
         .from("user_roles")
         .select("id")

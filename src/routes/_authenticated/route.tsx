@@ -5,6 +5,7 @@ import { loadWorkspace } from "@/lib/workspace";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
+  head: () => ({ meta: [{ name: "robots", content: "noindex, nofollow" }] }),
   beforeLoad: async ({ location }) => {
     // Use getSession() (local + auto-refreshes an expired access token via the
     // refresh token) rather than getUser() (server validation that fails the

@@ -16,7 +16,7 @@ export const Route = createFileRoute("/reset-password")({
             ? "Choisir un nouveau mot de passe - Twino"
             : "Choose a new password - Twino",
       },
-      { name: "robots", content: "noindex" },
+      { name: "robots", content: "noindex, nofollow" },
     ],
   }),
   component: ResetPasswordPage,

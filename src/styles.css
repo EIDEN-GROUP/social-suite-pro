@@ -368,7 +368,7 @@
 }
 
 /* ============================================================
-   Lunja client login — atelier loop + Swiss/Mondrian grid
+   Lunja client login - atelier loop + Swiss/Mondrian grid
    A self-contained, warm "design practice" identity for the
    client approval room. Scoped under `.lunja-auth` so none of
    it leaks into the rest of the app.
@@ -514,7 +514,7 @@
 }
 
 /* ============================================================
-   Studio client login — shared split-screen sign-in used by
+   Studio client login - shared split-screen sign-in used by
    every non-Lunja company. Scoped under `.studio-auth`.
    ============================================================ */
 .studio-auth {
@@ -609,7 +609,7 @@
   will-change: transform, opacity;
 }
 
-/* Emoji "sticker" on each post — a soft wobble so content feels alive. */
+/* Emoji "sticker" on each post - a soft wobble so content feels alive. */
 @keyframes studioWobble {
   0%,
   100% {
@@ -671,7 +671,7 @@
   .lj-scene:first-of-type {
     opacity: 1;
   }
-  /* Stickers fade in via animation — keep them visible when motion is off. */
+  /* Stickers fade in via animation - keep them visible when motion is off. */
   .studio-pop {
     opacity: 1 !important;
   }

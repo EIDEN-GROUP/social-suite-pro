@@ -1,22 +1,22 @@
 ---
 name: paddle-usage-based-billing
-description: Add Paddle usage-based billing (early access) to a Next.js app — early access check, usage balance units, meters, price allowances, usage events, balance gating, and `usage_balance.depleted`, using the Paddle API directly.
+description: Add Paddle usage-based billing (early access) to a Next.js app - early access check, usage balance units, meters, price allowances, usage events, balance gating, and `usage_balance.depleted`, using the Paddle API directly.
 ---
 
 # Add usage-based billing to a Next.js app (early access)
 
 ## When to use this skill
 
-Use this skill when the user wants subscription plans that include prepaid usage — like 10,000 API calls, 1 million tokens, or 500 document exports a month — and wants to report usage to Paddle and restrict features when customers run out.
+Use this skill when the user wants subscription plans that include prepaid usage - like 10,000 API calls, 1 million tokens, or 500 document exports a month - and wants to report usage to Paddle and restrict features when customers run out.
 
 Pair with:
 
-- `catalog-setup` — create the product. Create prices with allowances using this skill's API helper instead of its seed script, and don't reuse its trial price: prices with allowances can't have a trial period.
-- `checkout-web` — customers subscribe to a plan with an allowance using a normal checkout.
-- `subscription-sync` — map your users to Paddle customer IDs, which usage events need.
-- `webhooks` — receive and verify `usage_balance.depleted`, and queue work instead of doing it in the handler.
-- `subscription-update` — plan changes. This skill overrides its proration defaults (see "Renewals and plan changes").
-- `sandbox-testing` — test cards and checkout in a sandbox account.
+- `catalog-setup` - create the product. Create prices with allowances using this skill's API helper instead of its seed script, and don't reuse its trial price: prices with allowances can't have a trial period.
+- `checkout-web` - customers subscribe to a plan with an allowance using a normal checkout.
+- `subscription-sync` - map your users to Paddle customer IDs, which usage events need.
+- `webhooks` - receive and verify `usage_balance.depleted`, and queue work instead of doing it in the handler.
+- `subscription-update` - plan changes. This skill overrides its proration defaults (see "Renewals and plan changes").
+- `sandbox-testing` - test cards and checkout in a sandbox account.
 
 ## Early access (beta) status and tooling
 
@@ -264,7 +264,7 @@ main().catch((error) => {
 });
 ```
 
-- **`action`** must match `^[a-z][a-z0-9_]*$` and be 2–64 characters. `rate` is a decimal string greater than zero, and `aggregation` defaults to `sum`, the only option during early access (beta).
+- **`action`** must match `^[a-z][a-z0-9_]*$` and be 2-64 characters. `rate` is a decimal string greater than zero, and `aggregation` defaults to `sum`, the only option during early access (beta).
 - **Meters are hard to change.** You can't change `usage_balance_unit_id` or `aggregation`, and two meters can't share the same `action` and unit (`meter_action_usage_balance_unit_duplicate`), even if one is archived. There's no delete: archive with `PATCH` and `status: "archived"`, though archived meters still draw down usage balances.
 - **Changing `rate` or `action` only affects new usage.** Paddle doesn't recalculate usage it already recorded. After you change `action`, events sent with the old action no longer draw down this meter's unit, so update `usage-config.ts` at the same time.
 - **Allowances need a recurring price without a trial** (`price_allowance_not_allowed_for_trial_price`, `price_allowance_not_allowed_for_one_off_price`). A price can have up to 20, one for each unit, and Paddle multiplies each by the item quantity. An `amount` of `"0"` gives an empty balance, so all usage is recorded as overage.
@@ -272,7 +272,7 @@ main().catch((error) => {
 
 ## Step 4: Confirm the usage balance after checkout
 
-Open a checkout for the price as normal — see `checkout-web`. Subscriptions and transactions with these prices must be collected automatically. Manually-collected (invoiced) ones are rejected.
+Open a checkout for the price as normal - see `checkout-web`. Subscriptions and transactions with these prices must be collected automatically. Manually-collected (invoiced) ones are rejected.
 
 These prices can't have trials, so `subscription.created` arrives with `status: active`. That's your signal that Paddle is creating the usage balance. It happens in the background, so don't poll for it inside the webhook handler. Queue a job (see `webhooks`), and have the job check with backoff:
 
@@ -536,9 +536,9 @@ Not available during early access (beta), so don't build for them: trials, one-t
 
 ## Related docs
 
-- [Set up usage-based billing](https://developer.paddle.com/build/usage-based-billing.md) — the end-to-end tutorial, early access limitations, and the form to apply for access.
-- [Meters](https://developer.paddle.com/api-reference/meters), [Usage balance units](https://developer.paddle.com/api-reference/usage-balance-units), [Usage balances](https://developer.paddle.com/api-reference/usage-balances), and [Usage events](https://developer.paddle.com/api-reference/usage-events) — API reference.
-- [`usage_balance.depleted`](https://developer.paddle.com/webhooks/usage-balances/usage-balance-depleted) — webhook reference.
+- [Set up usage-based billing](https://developer.paddle.com/build/usage-based-billing.md) - the end-to-end tutorial, early access limitations, and the form to apply for access.
+- [Meters](https://developer.paddle.com/api-reference/meters), [Usage balance units](https://developer.paddle.com/api-reference/usage-balance-units), [Usage balances](https://developer.paddle.com/api-reference/usage-balances), and [Usage events](https://developer.paddle.com/api-reference/usage-events) - API reference.
+- [`usage_balance.depleted`](https://developer.paddle.com/webhooks/usage-balances/usage-balance-depleted) - webhook reference.
 - [API key permissions](https://developer.paddle.com/api-reference/about/permissions.md)
 - [Rate limiting](https://developer.paddle.com/api-reference/about/rate-limiting.md)
 - [Signature verification](https://developer.paddle.com/webhooks/about/signature-verification.md)

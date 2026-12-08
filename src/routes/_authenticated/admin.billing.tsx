@@ -856,7 +856,7 @@ function CheckoutModal({
         </p>
         {PADDLE_ENVIRONMENT === "sandbox" && (
           <p className="rounded-full bg-pending-soft px-3 py-1.5 text-center text-[12px] font-medium text-pending-ink">
-            {L("Sandbox mode — no real money", "Mode test — aucun paiement réel")}
+            {L("Sandbox mode - no real money", "Mode test - aucun paiement réel")}
           </p>
         )}
       </div>

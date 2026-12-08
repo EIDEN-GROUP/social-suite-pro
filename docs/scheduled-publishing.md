@@ -38,11 +38,11 @@ configured, and `401` on a missing/incorrect token. It claims due jobs with
 ## Timing expectations
 
 - Immediate publish: instant.
-- Scheduled publish on GitHub Actions: fires within roughly 5–15 minutes of the
+- Scheduled publish on GitHub Actions: fires within roughly 5-15 minutes of the
   target time (GitHub's scheduler has a 5-minute floor and can be delayed).
 - If you need **1-minute precision**, point a free external scheduler
   (e.g. cron-job.org, Upstash QStash) at the same URL with the same
-  `Authorization: Bearer <CRON_SECRET>` header — no code changes required.
+  `Authorization: Bearer <CRON_SECRET>` header - no code changes required.
 
 ## Notes
 

@@ -9,7 +9,7 @@ import { sitePath, useL, useLocale } from "@/lib/i18n";
 export const Route = createFileRoute("/join/$token")({
   ssr: false,
   head: () => ({
-    meta: [{ title: "Join your team - Twino" }, { name: "robots", content: "noindex" }],
+    meta: [{ title: "Join your team - Twino" }, { name: "robots", content: "noindex, nofollow" }],
   }),
   component: JoinPage,
 });

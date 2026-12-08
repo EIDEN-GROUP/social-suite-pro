@@ -1,15 +1,15 @@
 ---
 name: paddle-sandbox-testing
-description: Test a Paddle integration end-to-end using the sandbox environment, test cards, the webhook simulator, and local tunnels — without taking real money.
+description: Test a Paddle integration end-to-end using the sandbox environment, test cards, the webhook simulator, and local tunnels - without taking real money.
 ---
 
 # Test a Paddle integration in the sandbox
 
 ## When to use this skill
 
-Use this skill when verifying a Paddle integration before going live — running real-looking checkouts, triggering webhook events, and exercising subscription state changes without taking real money. Covers sandbox configuration, test card numbers, the webhook simulator (single events and scenarios), local development with public tunnels, and the differences between sandbox and live behavior that bite people in production.
+Use this skill when verifying a Paddle integration before going live - running real-looking checkouts, triggering webhook events, and exercising subscription state changes without taking real money. Covers sandbox configuration, test card numbers, the webhook simulator (single events and scenarios), local development with public tunnels, and the differences between sandbox and live behavior that bite people in production.
 
-This skill is the safety net for everything else. Apply it alongside `checkout-web`, `webhooks`, and `subscription-sync` whenever you ship — sandbox testing is the cheapest way to catch integration bugs.
+This skill is the safety net for everything else. Apply it alongside `checkout-web`, `webhooks`, and `subscription-sync` whenever you ship - sandbox testing is the cheapest way to catch integration bugs.
 
 ## Sandbox vs production at a glance
 
@@ -24,34 +24,34 @@ Paddle gives you two completely separate environments:
 | Client tokens                 | Separate set                          | Separate set               |
 | Notification destinations     | Separate set                          | Separate set               |
 | Checkout and account settings | Separate set                          | Separate set               |
-| Products / prices / customers | Separate (none synced)                | —                          |
+| Products / prices / customers | Separate (none synced)                | -                          |
 | Cards accepted                | Test cards only (real cards rejected) | Real cards                 |
 | Refunds                       | Approved automatically (~10 minutes)  | Most reviewed by Paddle    |
 | Tax                           | Calculated but not collected          | Real tax handling          |
 | Domain approval               | No approval required (any domain)     | Manual approval per domain |
 
-**Nothing crosses between them.** A sandbox `pri_01h...` does not exist in production. Notification destinations are separate. Customers are separate. This is intentional — it makes "test in sandbox, then promote to live" the safe default.
+**Nothing crosses between them.** A sandbox `pri_01h...` does not exist in production. Notification destinations are separate. Customers are separate. This is intentional - it makes "test in sandbox, then promote to live" the safe default.
 
 ## Step 1: Configure sandbox
 
 Sign up for the sandbox at [sandbox-login.paddle.com/signup](https://sandbox-login.paddle.com/signup) (separate signup from production). Then:
 
-1. Set up at least one **product** with one **price** — see `catalog-setup` if you haven't done this yet.
+1. Set up at least one **product** with one **price** - see `catalog-setup` if you haven't done this yet.
 2. Go to **Paddle > My account > Settings > Authentication** and create:
    - A **client-side token** (on the **Client-side tokens** tab) for use in `Paddle.js`.
    - A **server-side API key** (on the **API keys** tab) for the Node SDK. Give it the permissions this skill's API and MCP calls use: `notification_simulation.write` and `notification_simulation.read` (simulator), `notification.read` and `notification.write` (notification logs and replays), `client_token.write` if you create client-side tokens by API, and `checkout_settings.write` to check and set the default payment link. To use the Paddle CLI with this key, ask the user to log it in to sandbox themselves: `paddle login --environment sandbox --api-key …`.
-3. Check the sandbox default payment link is set — checkout won't open without one. If a Paddle MCP server is available, call `client.settings.checkoutUrl.get()` (`GET /settings/checkout-url`) on `paddle-sandbox`; a `null` `default_url` means it isn't set. Use a page on the user's own domain, not `localhost`. Sandbox doesn't need an approved domain. If the update returns `checkout_url_domain_not_approved`, add the domain under **Paddle > My account > Settings > Website approval**, where sandbox approves it straight away, and try again. Ask the user for the URL before setting it with `client.settings.checkoutUrl.update({ default_url: "https://example.com/checkout" })`. With the Paddle CLI, use `paddle --environment sandbox settings checkout-url get` and `… settings checkout-url update --json '{"default_url": "…"}'`. Or have them set it under **Paddle > Checkout > Checkout configuration**.
+3. Check the sandbox default payment link is set - checkout won't open without one. If a Paddle MCP server is available, call `client.settings.checkoutUrl.get()` (`GET /settings/checkout-url`) on `paddle-sandbox`; a `null` `default_url` means it isn't set. Use a page on the user's own domain, not `localhost`. Sandbox doesn't need an approved domain. If the update returns `checkout_url_domain_not_approved`, add the domain under **Paddle > My account > Settings > Website approval**, where sandbox approves it straight away, and try again. Ask the user for the URL before setting it with `client.settings.checkoutUrl.update({ default_url: "https://example.com/checkout" })`. With the Paddle CLI, use `paddle --environment sandbox settings checkout-url get` and `… settings checkout-url update --json '{"default_url": "…"}'`. Or have them set it under **Paddle > Checkout > Checkout configuration**.
 4. Note the IDs and set them in your local env:
 
 ```bash
-# .env.local — sandbox values
+# .env.local - sandbox values
 NEXT_PUBLIC_PADDLE_ENV=sandbox
 NEXT_PUBLIC_PADDLE_CLIENT_TOKEN=test_...
 PADDLE_API_KEY=pdl_sdbx_apikey_...
 PADDLE_NOTIFICATION_WEBHOOK_SECRET=pdl_ntfset_...
 ```
 
-The `PADDLE_API_KEY` for sandbox is prefixed `pdl_sdbx_apikey_` — production keys are prefixed `pdl_live_apikey_`. Glance at the prefix anytime you're not sure which environment you're hitting.
+The `PADDLE_API_KEY` for sandbox is prefixed `pdl_sdbx_apikey_` - production keys are prefixed `pdl_live_apikey_`. Glance at the prefix anytime you're not sure which environment you're hitting.
 
 ## Step 2: Use test cards
 
@@ -81,21 +81,21 @@ Full list at [developer.paddle.com/sdks/sandbox#test-cards](https://developer.pa
 
 The simulator sends **fake-but-correctly-signed** webhook events to one of your notification destinations without going through a real flow. Simulated events don't change any real data in your account. Two modes:
 
-**Single event.** Pick one event type (e.g. `subscription.canceled`) — the simulation `type` is the event name. Edit the JSON payload or let Paddle fill in a demo example, then run it. Paddle signs it with the destination's secret and POSTs it to the destination's URL. Use this to test specific handlers in isolation — e.g. "what does my UI do when `subscription.paused` arrives?"
+**Single event.** Pick one event type (e.g. `subscription.canceled`) - the simulation `type` is the event name. Edit the JSON payload or let Paddle fill in a demo example, then run it. Paddle signs it with the destination's secret and POSTs it to the destination's URL. Use this to test specific handlers in isolation - e.g. "what does my UI do when `subscription.paused` arrives?"
 
 **Scenario.** A pre-defined sequence of events that mirrors a real flow:
 
 | Scenario `type`             | Events (default options)                                                                                                                                                                                                                                                         |
 | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `subscription_creation`     | `transaction.created`, `customer.created`, `address.created`, `transaction.ready`, `transaction.paid`, `subscription.created`, `subscription.activated` (or `subscription.trialing`), `transaction.completed`, `payment_method.saved` — with `transaction.updated` between steps |
+| `subscription_creation`     | `transaction.created`, `customer.created`, `address.created`, `transaction.ready`, `transaction.paid`, `subscription.created`, `subscription.activated` (or `subscription.trialing`), `transaction.completed`, `payment_method.saved` - with `transaction.updated` between steps |
 | `subscription_renewal`      | `subscription.updated`, `transaction.created`, `transaction.billed`, `transaction.updated`, `transaction.paid`, `transaction.updated`, `transaction.completed`                                                                                                                   |
 | `subscription_pause`        | `subscription.updated`, `subscription.paused`                                                                                                                                                                                                                                    |
 | `subscription_resume`       | `subscription.updated`, `subscription.resumed`, `transaction.created`, `transaction.billed`, then the same payment events as a renewal                                                                                                                                           |
 | `subscription_cancellation` | `subscription.updated`, `subscription.canceled`                                                                                                                                                                                                                                  |
 
-Options change the sequence. Pause and cancellation default to `effective_from: "immediately"`; `"next_billing_period"` adds a `subscription.updated` with `scheduled_change` first. Renewal and resume take a `payment_outcome` — `"failed"` swaps the payment events for `transaction.payment_failed`, `transaction.past_due` and `subscription.past_due`. Add real sandbox entities (e.g. a `subscription_id`) to fill payloads with their details; the entities themselves aren't changed, but the API key needs read permission for them (e.g. `subscription.read`).
+Options change the sequence. Pause and cancellation default to `effective_from: "immediately"`; `"next_billing_period"` adds a `subscription.updated` with `scheduled_change` first. Renewal and resume take a `payment_outcome` - `"failed"` swaps the payment events for `transaction.payment_failed`, `transaction.past_due` and `subscription.past_due`. Add real sandbox entities (e.g. a `subscription_id`) to fill payloads with their details; the entities themselves aren't changed, but the API key needs read permission for them (e.g. `subscription.read`).
 
-Find the simulator at **Paddle > Events > Simulations**. If a Paddle MCP server is available to you, you can drive the simulator programmatically inside one `execute` call instead of using the dashboard — create the simulation, then create a run against it:
+Find the simulator at **Paddle > Events > Simulations**. If a Paddle MCP server is available to you, you can drive the simulator programmatically inside one `execute` call instead of using the dashboard - create the simulation, then create a run against it:
 
 <!-- prettier-ignore -->
 ```js
@@ -111,7 +111,7 @@ async (client) => {
 }
 ```
 
-Note `client.simulations.runs.create` is nested under `simulations` (not a top-level `client.simulationRuns`), and the simulation ID is a positional path param. Scenario options go in `config`, keyed by the scenario type — e.g. `config: { subscription_cancellation: { entities: { subscription_id: "sub_..." }, options: { effective_from: "next_billing_period" } } }`.
+Note `client.simulations.runs.create` is nested under `simulations` (not a top-level `client.simulationRuns`), and the simulation ID is a positional path param. Scenario options go in `config`, keyed by the scenario type - e.g. `config: { subscription_cancellation: { entities: { subscription_id: "sub_..." }, options: { effective_from: "next_billing_period" } } }`.
 
 > The Paddle MCP exposes three tools per server (`search`, `execute`, `report_missing_tool`). Workflow: call `search` to confirm the exact method name and parameter shapes, then call `execute` with an async function that calls `client.<resource>.<operation>(...)`. **Method paths are camelCase** (`client.clientTokens.create`, `client.pricingPreview.preview`). **Body params and response fields are snake_case** (`tax_category`, `product_id`, `unit_price`, `currency_code`). List methods return `{ pagination: { hasMore, estimatedTotal }, <resource>: [...] }`, not `data`. The array's key is the resource's API path segment, so it's kebab-case where the method path is camelCase: `(await client.products.list()).products`, `(await client.clientTokens.list())["client-tokens"]`. Page with `{ after: "<last_id>" }` while `pagination.hasMore` is true, not `.next()`. Lists that aren't paginated, like `client.currencies.list()`, return a plain array. Single-entity methods return the entity. Chain multi-step workflows inside one `execute`; variables don't persist between calls. Hard caps: 50 API calls per execute, 30s timeout, and 32,000 characters of code.
 
@@ -137,9 +137,9 @@ To use the simulator:
 5. (Optional) Configure your simulation (e.g. set the payment outcome to `failed` to simulate a failed payment).
 6. Run it. Watch your local server logs.
 
-The destination must have **Usage type** "Simulation" or "Both" (`traffic_source: "simulation"` or `"all"`) — "Platform" destinations can't be used. It must also be active and subscribed to each event type in the simulation; any event it can't receive is marked `aborted` and not sent. A "Simulation" destination gets no real events, so use "Both" for a local destination you also use for real checkouts.
+The destination must have **Usage type** "Simulation" or "Both" (`traffic_source: "simulation"` or `"all"`) - "Platform" destinations can't be used. It must also be active and subscribed to each event type in the simulation; any event it can't receive is marked `aborted` and not sent. A "Simulation" destination gets no real events, so use "Both" for a local destination you also use for real checkouts.
 
-Each simulated event gets **one delivery attempt, with no retries**. Check results on the run in **Paddle > Events > Simulations**, or with `client.simulations.runsEvents.list(simulationId, runId)` — each event has a `status` (`success`, `failed`, `aborted`, `pending`) plus the request and response. Resend one with `client.simulations.runsEvents.replay(simulationId, runId, eventId)`. With the CLI, use `paddle simulation-run-events list <simulation_id> <run_id>` and `paddle simulation-run-events replay <simulation_id> <run_id> <event_id>`.
+Each simulated event gets **one delivery attempt, with no retries**. Check results on the run in **Paddle > Events > Simulations**, or with `client.simulations.runsEvents.list(simulationId, runId)` - each event has a `status` (`success`, `failed`, `aborted`, `pending`) plus the request and response. Resend one with `client.simulations.runsEvents.replay(simulationId, runId, eventId)`. With the CLI, use `paddle simulation-run-events list <simulation_id> <run_id>` and `paddle simulation-run-events replay <simulation_id> <run_id> <event_id>`.
 
 The signature on a simulated event uses the **destination's secret**, so your normal verification code works without changes. If verification fails, the secret you've set in `PADDLE_NOTIFICATION_WEBHOOK_SECRET` doesn't match the destination you're simulating against.
 
@@ -180,7 +180,7 @@ hookdeck listen 3000 paddle --path /api/webhook
 Here's the loop for verifying a fresh integration:
 
 1. **Tunnel** localhost: `hookdeck listen 3000 paddle --path /api/webhook`.
-2. **Point the sandbox destination** at the tunnel's source URL (once — it doesn't change between restarts).
+2. **Point the sandbox destination** at the tunnel's source URL (once - it doesn't change between restarts).
 3. **Open** your pricing page → click Subscribe.
 4. **Pay** with `4242 4242 4242 4242`.
 5. **Confirm**:
@@ -190,7 +190,7 @@ Here's the loop for verifying a fresh integration:
    - The dashboard shows the transaction under **Transactions**.
 6. **Cancel** the subscription, one of two ways:
    - **Real:** cancel the sandbox subscription you just created, using the API or the customer portal (see `subscription-cancel`).
-   - **Simulated:** run a `subscription_cancellation` simulation with that subscription's ID in `entities.subscription_id` and `effective_from: "next_billing_period"`. This only sends events whose payloads use the subscription's details — the real subscription stays active, so your DB and Paddle will disagree afterwards.
+   - **Simulated:** run a `subscription_cancellation` simulation with that subscription's ID in `entities.subscription_id` and `effective_from: "next_billing_period"`. This only sends events whose payloads use the subscription's details - the real subscription stays active, so your DB and Paddle will disagree afterwards.
 7. **Confirm**:
    - Real, `effective_from: "next_billing_period"`: a `subscription.updated` event arrives with `scheduled_change.action: "cancel"` and status still `active`. `subscription.canceled` only arrives when the billing period ends.
    - Real, `effective_from: "immediately"`: a `subscription.canceled` event arrives with status `canceled`; your row should flip to `canceled`.
@@ -202,8 +202,8 @@ These behave differently in sandbox and live.
 
 | **Behavior**                      | **Sandbox**                                                                                                                                                                                                       | **Live**                                                                                                                                                                                | **Why it matters**                                                                                                                                        |
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Adjustments (refunds/credits)** | Refunds are created `pending_approval` and approved automatically within about 10 minutes. Credits are `approved` straight away.                                                                                  | Most refunds stay `pending_approval` until Paddle reviews them. Credits are `approved` straight away.                                                                                   | Don't treat a refund as done on `adjustment.created` — handle `adjustment.updated` moving `status` from `pending_approval` to `approved` (or `rejected`). |
-| **Webhook retries**               | 3 attempts in total, all within about two minutes                                                                                                                                                                 | Up to 60 attempts in total over about two days                                                                                                                                          | A failing sandbox handler gets no more attempts after about two minutes — fix it, then replay the event. Don't write tests that rely on exact timing.     |
+| **Adjustments (refunds/credits)** | Refunds are created `pending_approval` and approved automatically within about 10 minutes. Credits are `approved` straight away.                                                                                  | Most refunds stay `pending_approval` until Paddle reviews them. Credits are `approved` straight away.                                                                                   | Don't treat a refund as done on `adjustment.created` - handle `adjustment.updated` moving `status` from `pending_approval` to `approved` (or `rejected`). |
+| **Webhook retries**               | 3 attempts in total, all within about two minutes                                                                                                                                                                 | Up to 60 attempts in total over about two days                                                                                                                                          | A failing sandbox handler gets no more attempts after about two minutes - fix it, then replay the event. Don't write tests that rely on exact timing.     |
 | **Payouts**                       | No payouts                                                                                                                                                                                                        | Real money to your bank                                                                                                                                                                 | Test payout webhook handling against simulated payouts only.                                                                                              |
 | **Domain approval**               | Checkout opens on any page, including `localhost`, and domains are approved as soon as you add them. The default payment link doesn't need an approved domain, but use a page on your own domain, not `localhost` | Approve each domain in **Paddle > My account > Settings > Website approval**. Your default payment link (**Paddle > Checkout > Checkout configuration**) must be on an approved domain. | Forgetting domain approval means production checkout fails to load. Check each domain's `status` with `GET /checkout-domains`.                            |
 | **Checkout "test mode" flag**     | Shown on checkouts                                                                                                                                                                                                | Not shown                                                                                                                                                                               | A quick visual check of which environment a checkout is using.                                                                                            |
@@ -219,7 +219,7 @@ These behave differently in sandbox and live.
 - **Testing with a real card "just to be sure"**. Sandbox rejects them. Production accepts them and charges them.
 - **Not testing the failure path.** Use `4000 0000 0000 0002` to confirm `checkout.payment.failed` handling, then use the simulator to test a failed subscription renewal (`payment_outcome: "failed"`).
 - **Using the same notification destination secret in code for both environments.** They are not the same. Each environment, each destination, has its own secret.
-- **Testing only the happy path.** Real users may hit weird states — declined cards, expired trials, immediate cancellations. Use the simulator to fire each edge case and watch your code respond.
+- **Testing only the happy path.** Real users may hit weird states - declined cards, expired trials, immediate cancellations. Use the simulator to fire each edge case and watch your code respond.
 
 ## Related docs
 

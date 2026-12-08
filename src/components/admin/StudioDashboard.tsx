@@ -343,7 +343,7 @@ function Kpi({
                 className="text-slate"
                 title={L("No decisions yet", "Aucune décision pour l’instant")}
               >
-                –
+                -
               </span>
             ) : (
               <CountUp value={value} suffix={suffix} />
@@ -534,7 +534,7 @@ function RecentPosts({
                     {r.caption?.split("\n")[0] || L("Untitled post", "Publication sans titre")}
                   </span>
                   <span className="mt-0.5 block truncate text-[12px] text-slate">
-                    {c?.name ?? "—"} · {shortDate(lastTouch(r), locale)}
+                    {c?.name ?? "-"} · {shortDate(lastTouch(r), locale)}
                   </span>
                 </span>
                 <span
@@ -631,7 +631,7 @@ function RecentPosts({
                       </span>
                     </td>
                     <td className="max-w-[140px] truncate py-3 pr-4 text-ink-2">
-                      {c?.name ?? "—"}
+                      {c?.name ?? "-"}
                     </td>
                     <td className="whitespace-nowrap py-3 pr-4 tabular-nums text-ink-2">
                       {shortDate(lastTouch(r), locale)}

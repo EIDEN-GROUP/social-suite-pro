@@ -28,6 +28,7 @@ export const Route = createFileRoute("/auth")({
     return {
       meta: [
         { title: fr ? "Connexion - Twino" : "Sign in - Twino" },
+        { name: "robots", content: "noindex, nofollow" },
         {
           name: "description",
           content: fr

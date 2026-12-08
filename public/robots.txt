@@ -1,10 +1,105 @@
+# Public marketing, legal and pricing pages are open. App and private review
+# pages are closed. AI and answer-engine crawlers follow the same rules.
+
 User-agent: *
 Allow: /
 Disallow: /admin
 Disallow: /api
 Disallow: /c/
 Disallow: /join/
+Disallow: /onboarding
+Disallow: /reset-password
+Disallow: /invoice/
+
+User-agent: GPTBot
+Allow: /
+Disallow: /admin
+Disallow: /api
+Disallow: /c/
+Disallow: /join/
+Disallow: /onboarding
+Disallow: /reset-password
+Disallow: /invoice/
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /admin
+Disallow: /api
+Disallow: /c/
+Disallow: /join/
+Disallow: /onboarding
+Disallow: /reset-password
+Disallow: /invoice/
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /admin
+Disallow: /api
+Disallow: /c/
+Disallow: /join/
+Disallow: /onboarding
+Disallow: /reset-password
+Disallow: /invoice/
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /admin
+Disallow: /api
+Disallow: /c/
+Disallow: /join/
+Disallow: /onboarding
+Disallow: /reset-password
+Disallow: /invoice/
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /admin
+Disallow: /api
+Disallow: /c/
+Disallow: /join/
+Disallow: /onboarding
+Disallow: /reset-password
+Disallow: /invoice/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /admin
+Disallow: /api
+Disallow: /c/
+Disallow: /join/
+Disallow: /onboarding
+Disallow: /reset-password
+Disallow: /invoice/
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /admin
+Disallow: /api
+Disallow: /c/
+Disallow: /join/
+Disallow: /onboarding
+Disallow: /reset-password
+Disallow: /invoice/
+
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /admin
+Disallow: /api
+Disallow: /c/
+Disallow: /join/
+Disallow: /onboarding
+Disallow: /reset-password
+Disallow: /invoice/
+
+User-agent: CCBot
+Allow: /
+Disallow: /admin
+Disallow: /api
+Disallow: /c/
+Disallow: /join/
+Disallow: /onboarding
 Disallow: /reset-password
 Disallow: /invoice/
 
 Sitemap: https://twino.eiden-group.com/sitemap.xml
+# AI summary: https://twino.eiden-group.com/llms.txt

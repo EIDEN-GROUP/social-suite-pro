@@ -58,7 +58,7 @@ for (const plan of PLANS) {
     product = await paddle.products.create({
       name: productName,
       taxCategory: "saas",
-      description: `Twino ${plan.name} workspace — pay per client room.`,
+      description: `Twino ${plan.name} workspace - pay per client room.`,
     });
     console.log(`Created product: ${productName}`);
   } else {
@@ -80,7 +80,7 @@ for (const plan of PLANS) {
       (await paddle.prices.create({
         productId: product.id,
         name,
-        description: `Twino ${plan.name} ${cycle} — EUR, excl. VAT`,
+        description: `Twino ${plan.name} ${cycle} - EUR, excl. VAT`,
         unitPrice: { amount, currencyCode: "EUR" },
         billingCycle:
           cycle === "monthly"
@@ -98,7 +98,7 @@ for (const plan of PLANS) {
       (await paddle.prices.create({
         productId: product.id,
         name: "One month prepaid",
-        description: "Twino Solo — one month prepaid, no renewal",
+        description: "Twino Solo - one month prepaid, no renewal",
         unitPrice: { amount: String(plan.eur * 100), currencyCode: "EUR" },
       }));
     updates.VITE_PADDLE_PRICE_SOLO_ONETIME = oneTime.id;
@@ -108,7 +108,7 @@ for (const plan of PLANS) {
     const discounts = await paddle.discounts.list().next();
     if (!discounts.some((discount) => discount.code === code)) {
       await paddle.discounts.create({
-        description: `Solo one-time test — ${percent}% off`,
+        description: `Solo one-time test - ${percent}% off`,
         type: "percentage",
         amount: percent,
         code,

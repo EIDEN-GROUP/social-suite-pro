@@ -1,6 +1,6 @@
 ---
 name: paddle-subscription-cancel
-description: Cancel a Paddle subscription from a Next.js Server Action — auth, ownership check, safe `effectiveFrom` default, revalidation, and the `canceled` vs `scheduledChange` distinction.
+description: Cancel a Paddle subscription from a Next.js Server Action - auth, ownership check, safe `effectiveFrom` default, revalidation, and the `canceled` vs `scheduledChange` distinction.
 ---
 
 # Cancel a Paddle subscription from Next.js
@@ -11,7 +11,7 @@ Use this skill when building the "Cancel subscription" button (or equivalent) on
 
 This is the _initiating_ side of subscription cancellation. Pair it with:
 
-- `subscription-sync` for the _receiving_ side — your webhook handler will get a `subscription.updated` event reflecting the schedule change, then `subscription.updated` and `subscription.canceled` events when the period actually ends.
+- `subscription-sync` for the _receiving_ side - your webhook handler will get a `subscription.updated` event reflecting the schedule change, then `subscription.updated` and `subscription.canceled` events when the period actually ends.
 - `webhooks` if you haven't set up the webhook endpoint yet.
 
 Don't need your own cancel button? Two alternatives:
@@ -22,7 +22,7 @@ Don't need your own cancel button? Two alternatives:
 ## Prerequisites
 
 - A working Paddle account with at least one active subscription (sandbox is fine).
-- Server-side `PADDLE_API_KEY` available — this action runs in a Server Action, never in the browser. The key needs the `subscription.write` permission (used for `cancel` and `update`).
+- Server-side `PADDLE_API_KEY` available - this action runs in a Server Action, never in the browser. The key needs the `subscription.write` permission (used for `cancel` and `update`).
 - A `customers` table and a `subscriptions` table mirrored from webhooks (see `subscription-sync`). You need to know which Paddle customer the authenticated user is, and which subscription they're trying to cancel.
 - An auth system. The examples use Supabase, but any session-based auth works.
 
@@ -40,7 +40,7 @@ SUPABASE_SERVICE_ROLE_KEY=...              # or SUPABASE_SECRET_KEY (new opaque 
 The action uses two server-side Supabase clients. These match the [Paddle Next.js starter kit](https://github.com/PaddleHQ/paddle-nextjs-starter-kit); if your project already has equivalent helpers, use those instead.
 
 ```ts
-// src/utils/supabase/server.ts — the signed-in user's session (anon key + cookies)
+// src/utils/supabase/server.ts - the signed-in user's session (anon key + cookies)
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 
@@ -71,7 +71,7 @@ export async function createClient() {
 ```
 
 ```ts
-// src/utils/supabase/server-internal.ts — service role, no user session. Server-only.
+// src/utils/supabase/server-internal.ts - service role, no user session. Server-only.
 import { createServerClient } from "@supabase/ssr";
 
 export async function createClient() {
@@ -85,7 +85,7 @@ export async function createClient() {
 }
 ```
 
-The service-role client bypasses RLS, so only use it on the server, after you've checked who the user is. It deliberately skips cookies, so it never picks up a signed-in user's session. If you write your own helpers, don't name the wrapper `createServerClient` — that's the `@supabase/ssr` function it calls.
+The service-role client bypasses RLS, so only use it on the server, after you've checked who the user is. It deliberately skips cookies, so it never picks up a signed-in user's session. If you write your own helpers, don't name the wrapper `createServerClient` - that's the `@supabase/ssr` function it calls.
 
 ## How `paddle.subscriptions.cancel` works
 
@@ -99,7 +99,7 @@ const subscription = await paddle.subscriptions.cancel(subscriptionId, {
 
 | Value                 | Meaning                                                                                                                                                                                                                                      | When to use                                                                                             |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `next_billing_period` | Cancellation is **scheduled** for the end of the current billing period. The status stays what it was (`active`, `trialing`, or `past_due`) until then; `scheduledChange` is set with `action: "cancel"`, and `nextBilledAt` becomes `null`. | Default for a generic "Cancel subscription" button — the user paid for the period, let them keep it.    |
+| `next_billing_period` | Cancellation is **scheduled** for the end of the current billing period. The status stays what it was (`active`, `trialing`, or `past_due`) until then; `scheduledChange` is set with `action: "cancel"`, and `nextBilledAt` becomes `null`. | Default for a generic "Cancel subscription" button - the user paid for the period, let them keep it.    |
 | `immediately`         | Cancellation takes effect **right now**. Paddle doesn't refund or credit anything; it cancels any unpaid transactions on automatically-collected subscriptions.                                                                              | Rare. Surprises users if used as the default. For "cancel and refund", also create a refund adjustment. |
 
 If you only want the user to be able to cancel at the end of the period (the typical UX), pass `'next_billing_period'` and don't expose `'immediately'` at all.
@@ -158,7 +158,7 @@ export async function cancelSubscription(subscriptionId: string) {
   }
 
   // 3. Cancel via the Paddle Node SDK. Schedule for end-of-period (the safe
-  //    default for a generic Cancel button — the user keeps service through
+  //    default for a generic Cancel button - the user keeps service through
   //    what they've already paid for). Paused subscriptions can only be
   //    canceled immediately.
   const effectiveFrom =
@@ -175,7 +175,7 @@ export async function cancelSubscription(subscriptionId: string) {
     // 4. Refresh any cached UI that depends on subscription state.
     revalidatePath("/dashboard/subscriptions");
 
-    // 5. Return a slim DTO. Don't return the raw Subscription object —
+    // 5. Return a slim DTO. Don't return the raw Subscription object -
     //    it's large and leaks Paddle internal fields.
     return {
       success: true,
@@ -202,7 +202,7 @@ Until the period ends, the user can change their mind. Remove the scheduled chan
 ```ts
 // src/actions/subscription.ts (same file as cancelSubscription)
 export async function undoCancelSubscription(subscriptionId: string) {
-  // 1–2. Run the same auth and ownership checks as cancelSubscription.
+  // 1-2. Run the same auth and ownership checks as cancelSubscription.
 
   try {
     const paddle = getPaddleInstance();
@@ -238,13 +238,13 @@ Your access-gating logic should read from the _mirrored_ row, not from anything 
 ## Common pitfalls
 
 - **No ownership check.** Trusting the `subscriptionId` from the action input lets any authenticated user cancel any subscription whose ID they can guess or scrape. The check has to compare the authenticated user's `customer_id` against the subscription's `customer_id`.
-- **No auth check.** Even worse than the previous one — anyone (including unauthenticated requests) could cancel any subscription. Server Actions can be invoked from anywhere; never assume "no UI = no access."
+- **No auth check.** Even worse than the previous one - anyone (including unauthenticated requests) could cancel any subscription. Server Actions can be invoked from anywhere; never assume "no UI = no access."
 - **Defaulting to `effectiveFrom: 'immediately'`.** The user pressed "Cancel," not "Cancel right now." Immediate cancellation removes their access right away, with no refund. Use `'next_billing_period'` unless your UX explicitly asks the user "do you want to cancel immediately?"
-- **Treating the SDK's return as the new permanent state.** The cancel call returns the _current_ subscription with the schedule attached. The status is unchanged (`active`, `trialing`, or `past_due`). If your UI shows "Subscription status: {return.status}" that's correct — but if you optimistically show "Canceled," the user will see contradictory information when the page refreshes from the mirror.
+- **Treating the SDK's return as the new permanent state.** The cancel call returns the _current_ subscription with the schedule attached. The status is unchanged (`active`, `trialing`, or `past_due`). If your UI shows "Subscription status: {return.status}" that's correct - but if you optimistically show "Canceled," the user will see contradictory information when the page refreshes from the mirror.
 - **Missing `revalidatePath`.** Server Components reading from your DB mirror won't re-fetch on their own. After the cancel succeeds, call `revalidatePath` (or `revalidateTag`) for the affected route(s). Without it, the user clicks Cancel and the UI keeps showing "active" until they hit refresh.
 - **Returning the raw `Subscription`.** The SDK's `Subscription` instance is ~30 fields including internal Paddle metadata. The client only needs to know "did it work" and maybe "when does it actually end." Slim it to a DTO.
 - **Confusing `canceled` and `scheduledChange.action: 'cancel'`.** `canceled` is the _terminal_ state, set after the period ends. `scheduledChange.action: 'cancel'` is the "user pressed cancel, ending soon" state. Access-gating should only revoke on the former, not the latter.
-- **No customer record yet.** If a brand-new user (no checkout completed) somehow triggers the cancel action, there's no `customer_id` to look up. Handle the `customerRow == null` case explicitly — return an error rather than letting `null` flow into the comparison.
+- **No customer record yet.** If a brand-new user (no checkout completed) somehow triggers the cancel action, there's no `customer_id` to look up. Handle the `customerRow == null` case explicitly - return an error rather than letting `null` flow into the comparison.
 
 ## Verify the integration
 
@@ -264,4 +264,4 @@ Your access-gating logic should read from the _mirrored_ row, not from anything 
 - [Cancel a subscription - API](https://developer.paddle.com/api-reference/subscriptions/cancel-subscription.md)
 - [Create an adjustment - API](https://developer.paddle.com/api-reference/adjustments/create-adjustment.md) (for refunds)
 - [Paddle.Retain.initCancellationFlow()](https://developer.paddle.com/paddle-js/methods/paddle-retain-initcancellationflow.md)
-- Reference implementation: [paddle-nextjs-starter-kit](https://github.com/PaddleHQ/paddle-nextjs-starter-kit) — see `src/app/dashboard/subscriptions/actions.ts`.
+- Reference implementation: [paddle-nextjs-starter-kit](https://github.com/PaddleHQ/paddle-nextjs-starter-kit) - see `src/app/dashboard/subscriptions/actions.ts`.

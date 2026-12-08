@@ -28,13 +28,13 @@ Admin -> Connect (our UI)
 
 ## Safety
 
-- **Client isolation** — the provider user id is namespaced per client
+- **Client isolation** - the provider user id is namespaced per client
   (`client_<companyId>`); every read is scoped to that user.
-- **Callback ownership** — `verifyReturnedConnection` rejects a returned
+- **Callback ownership** - `verifyReturnedConnection` rejects a returned
   `connected_account_id` that isn’t in this client’s namespace.
-- **No token exposure** — tokens stay server-side; reads are redacted by the
+- **No token exposure** - tokens stay server-side; reads are redacted by the
   provider.
-- **Disconnect** — deletes the remote account and marks the row `disconnected`
+- **Disconnect** - deletes the remote account and marks the row `disconnected`
   so a later sync can’t resurrect it.
 
 ## Testing

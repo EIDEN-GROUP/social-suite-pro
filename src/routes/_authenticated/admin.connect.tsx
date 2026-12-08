@@ -224,7 +224,7 @@ function ConnectPage() {
       setReturnNotice({
         kind: "info",
         text: L(
-          "Authorization was cancelled or didn't finish — nothing was connected. Try again.",
+          "Authorization was cancelled or didn't finish - nothing was connected. Try again.",
           "L’autorisation a été annulée ou n’a pas abouti. Aucun compte n’a été connecté. Réessayez.",
         ),
       });
@@ -248,7 +248,7 @@ function ConnectPage() {
       const tid = toast.loading(L("Confirming the connection...", "Confirmation de la connexion…"));
       try {
         // Ownership: anything that appears here came from list(cid), which is
-        // scoped to this client's provider user id — so its presence in this
+        // scoped to this client's provider user id - so its presence in this
         // client's namespace is the ownership proof. The former per-id "verify"
         // never ran (the callback does not carry connected_account_id).
         const before = await list({ data: { companyId: cid } });
@@ -269,7 +269,7 @@ function ConnectPage() {
           toast.info(
             res.upserted > 0
               ? L(
-                  "Connection finished — existing accounts were refreshed. Nothing new was added.",
+                  "Connection finished - existing accounts were refreshed. Nothing new was added.",
                   "Connexion terminée. Les comptes existants ont été actualisés, aucun nouveau compte ajouté.",
                 )
               : L(
@@ -281,7 +281,7 @@ function ConnectPage() {
         } else if (gained.length === 1) {
           const g = gained[0];
           const label = PLATFORMS.find((p) => p.id === g.platform)?.label ?? g.platform;
-          const who = g.username ? ` — @${g.username}` : ` — ${g.display_name}`;
+          const who = g.username ? ` - @${g.username}` : ` - ${g.display_name}`;
           if (g.status === "connected")
             toast.success(L(`${label} connected${who}`, `${label} connecté${who}`), { id: tid });
           else
@@ -605,7 +605,7 @@ function ConnectPage() {
                               ? L("Select a client first.", "Choisissez d’abord un client.")
                               : notConfigured
                                 ? L(
-                                    "Not available yet — an administrator needs to finish setup.",
+                                    "Not available yet - an administrator needs to finish setup.",
                                     "Pas encore disponible : un administrateur doit terminer la configuration.",
                                   )
                                 : L("Turned off for this client.", "Désactivé pour ce client.")}

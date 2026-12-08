@@ -1,15 +1,24 @@
 import type { Locale } from "./i18n";
+import {
+  OG_IMAGE,
+  breadcrumbSchema,
+  faqPageSchema,
+  jsonLdScripts,
+  productSchema,
+  softwareApplicationSchema,
+  webPageSchema,
+} from "./schema";
 
 const SITE = "https://twino.eiden-group.com";
 
 const COPY: Record<string, Record<Locale, { title: string; desc: string }>> = {
   "/": {
     en: {
-      title: "Twino — The work is ready. Get it approved.",
+      title: "Twino - The work is ready. Get it approved.",
       desc: "Stage your client's feed, preview it as it will appear, and get approval from one link. No client account.",
     },
     fr: {
-      title: "Twino — Le contenu est prêt. Faites-le valider.",
+      title: "Twino - Le contenu est prêt. Faites-le valider.",
       desc: "Montrez à vos clients leur feed tel qu’il sera publié et obtenez leur validation depuis un seul lien. Sans compte client.",
     },
   },
@@ -63,21 +72,50 @@ export function marketingHead(
   const { title, desc } = COPY[path]![locale];
   const en = `${SITE}${path}`;
   const fr = `${SITE}/fr${path === "/" ? "" : path}`;
+  const url = locale === "fr" ? fr : en;
+  const isLegal = path === "/terms" || path === "/privacy" || path === "/refund";
+  const schemas = isLegal
+    ? [
+        webPageSchema({ locale, path, title, description: desc }),
+        breadcrumbSchema(locale, path, title.replace(" - Twino", "")),
+      ]
+    : [
+        softwareApplicationSchema(locale),
+        faqPageSchema(locale),
+        ...(path === "/pricing" ? [productSchema(locale)] : []),
+      ];
+
   return {
     meta: [
       { title },
       { name: "description", content: desc },
+      {
+        name: "robots",
+        content: "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+      },
+      { name: "author", content: "EIDEN GROUP" },
+      { name: "application-name", content: "Twino" },
+      { name: "theme-color", content: "#FBFAF8" },
       { property: "og:title", content: title },
       { property: "og:description", content: desc },
-      { property: "og:type", content: "website" },
+      { property: "og:type", content: isLegal ? "article" : "website" },
+      { property: "og:url", content: url },
+      { property: "og:site_name", content: "Twino" },
+      { property: "og:image", content: OG_IMAGE },
+      { property: "og:image:alt", content: "Twino, the social media approval studio" },
       { property: "og:locale", content: locale === "fr" ? "fr_FR" : "en_GB" },
+      { property: "og:locale:alternate", content: locale === "fr" ? "en_GB" : "fr_FR" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: title },
+      { name: "twitter:description", content: desc },
+      { name: "twitter:image", content: OG_IMAGE },
     ],
     links: [
-      { rel: "canonical", href: locale === "fr" ? fr : en },
+      { rel: "canonical", href: url },
       { rel: "alternate", hrefLang: "en", href: en },
       { rel: "alternate", hrefLang: "fr", href: fr },
       { rel: "alternate", hrefLang: "x-default", href: en },
     ],
+    scripts: jsonLdScripts(...schemas),
   };
 }

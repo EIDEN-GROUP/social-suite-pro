@@ -147,21 +147,21 @@ function InvoicePage() {
             <div className="bg-white p-4">
               <dt className="text-[12px] text-slate">{L("Issue date", "Date d’émission")}</dt>
               <dd className="mt-0.5 font-semibold tabular-nums">
-                {i.issued_at ? day(i.issued_at) : "—"}
+                {i.issued_at ? day(i.issued_at) : "-"}
               </dd>
             </div>
             <div className="bg-white p-4">
               <dt className="text-[12px] text-slate">{L("Due date", "Échéance")}</dt>
               <dd className="mt-0.5 font-semibold tabular-nums">
-                {i.due_at ? day(i.due_at) : "—"}
+                {i.due_at ? day(i.due_at) : "-"}
               </dd>
             </div>
             <div className="col-span-2 bg-white p-4 sm:col-span-1">
               <dt className="text-[12px] text-slate">{L("Period", "Période")}</dt>
               <dd className="mt-0.5 font-semibold tabular-nums">
                 {i.period_start && i.period_end
-                  ? `${day(i.period_start)} – ${day(i.period_end)}`
-                  : "—"}
+                  ? `${day(i.period_start)} - ${day(i.period_end)}`
+                  : "-"}
               </dd>
             </div>
           </dl>

@@ -1,4 +1,4 @@
-# Paddle Billing setup — Twino
+# Paddle Billing setup - Twino
 
 Everything in this document is local-only. Nothing is committed or pushed, and
 the existing Vercel deployment is untouched.
@@ -42,7 +42,7 @@ the existing Vercel deployment is untouched.
 | Env template                       | `.env.example`, local `.env` / `.env.live` (gitignored)           |
 
 Paddle fast paths (payment methods, plan changes, cancel) are available through
-the hosted **customer portal** button — no custom cancel/update actions were
+the hosted **customer portal** button - no custom cancel/update actions were
 added yet. Manual MAD invoicing is still available as "Ask for an invoice".
 
 ## 3. Prepare the local environment
@@ -58,11 +58,11 @@ npm install --legacy-peer-deps   # already done
 Fill the ignored `.env` with your own Supabase values and, from the
 **[sandbox dashboard](https://sandbox-vendors.paddle.com/)**:
 
-- `PADDLE_API_KEY` — API key with at minimum `product.write`, `price.write`,
+- `PADDLE_API_KEY` - API key with at minimum `product.write`, `price.write`,
   `client_token.write`, `notification_setting.write`, `customer_portal_session.write`,
   `subscription.read/write`. **Sandbox keys start with `pdl_sdbx_`.**
-- `VITE_PADDLE_CLIENT_TOKEN` — can be left blank; the setup script creates one.
-- `PADDLE_WEBHOOK_SECRET` — can be left blank; the setup script creates the
+- `VITE_PADDLE_CLIENT_TOKEN` - can be left blank; the setup script creates one.
+- `PADDLE_WEBHOOK_SECRET` - can be left blank; the setup script creates the
   destination and prints it.
 
 Never paste keys into chat or commit `.env`.
@@ -153,7 +153,7 @@ session. Verify with `opencode mcp list`.
    The workspace should move to the paid plan, and billing should show
    **Manage subscription (Paddle)**.
 
-5. Negative checks: tamper with the webhook secret and replay an event — the
+5. Negative checks: tamper with the webhook secret and replay an event - the
    route must return non-2xx so Paddle retries; with no signature it must
    return 400. Check rejection cards (`4000 0000 0000 0002`).
 6. Open **Manage subscription** to change payment method or cancel; the
@@ -178,7 +178,7 @@ session. Verify with `opencode mcp list`.
 The app supports an env-gated prepaid path for exactly this case:
 
 - `PADDLE_CREATE_PREPAID_TEST=1` makes `npm run paddle:setup` create a one-time
-  **Solo — One month prepaid** price and a Solo-only discount code
+  **Solo - One month prepaid** price and a Solo-only discount code
   (`TWINOTEST1`, 95.84% off, one-off, usage limit 5).
 - `VITE_PADDLE_ONETIME_SOLO=1` makes the Solo card button use the one-time
   price; the modal says “One month, prepaid”, no auto-renew.
@@ -219,13 +219,13 @@ these are the external steps:
 6. **Deploy this code to the approved domain** (the local Tailscale hostname is
    not a live checkout domain). Point the live default payment link at the
    approved domain.
-7. **€1 Solo test.** Do not republish Solo at €1 — a price mismatch fails
+7. **€1 Solo test.** Do not republish Solo at €1 - a price mismatch fails
    website review. Instead create a live discount code for Solo monthly, e.g.
    `TWINO1EUR` at 95.84% off for one billing period, then pay with a real card
    from an approved domain. Cancel the subscription and archive the discount
    afterwards. I can create that discount through `paddle-live` once OAuth is
    connected.
-8. Allowlist Paddle's current live IPs from `https://api.paddle.com/ips` — but
+8. Allowlist Paddle's current live IPs from `https://api.paddle.com/ips` - but
    keep signature verification; IP allowlisting is not a substitute.
 9. Re-run `paddle-onboarding` against `paddle-live` and the go-live checklist.
 
@@ -236,6 +236,6 @@ these are the external steps:
 - [Verify webhook signatures](https://developer.paddle.com/webhooks/about/signature-verification)
 - [Provision access from webhooks](https://developer.paddle.com/build/subscriptions/provision-access-webhooks)
 - [Customer portal](https://developer.paddle.com/concepts/sell/customer-portal)
-- [Supported currencies](https://developer.paddle.com/concepts/sell/supported-currencies) — no MAD
+- [Supported currencies](https://developer.paddle.com/concepts/sell/supported-currencies) - no MAD
 - [Sandbox and test cards](https://developer.paddle.com/sdks/sandbox)
 - [Paddle MCP install guide](https://developer.paddle.com/sdks/ai/paddle-mcp)

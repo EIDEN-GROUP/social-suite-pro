@@ -1,6 +1,6 @@
 ---
 name: paddle-migrate-lemon-squeezy
-description: Move a Lemon Squeezy integration to Paddle Billing — audit the codebase, inventory the store read-only, map variants to Paddle products and prices, map webhooks and custom data, rebuild license keys, and prepare the subscriber file for a Paddle-assisted migration.
+description: Move a Lemon Squeezy integration to Paddle Billing - audit the codebase, inventory the store read-only, map variants to Paddle products and prices, map webhooks and custom data, rebuild license keys, and prepare the subscriber file for a Paddle-assisted migration.
 ---
 
 # Migrate from Lemon Squeezy to Paddle
@@ -13,13 +13,13 @@ The guide [Migrate from Lemon Squeezy to Paddle](https://developer.paddle.com/mi
 
 Pair with:
 
-- `catalog-setup` — creates the Paddle products and prices this skill proposes (Step 3).
-- `checkout-web` — replaces Lemon.js and checkout links (Step 4).
-- `webhooks` and `subscription-sync` — the endpoint and database mirror that replace the Lemon Squeezy handlers (Step 4). This skill adds Lemon Squeezy ID columns to the `subscription-sync` schema.
-- `subscription-update` and `subscription-cancel` — replace plan changes and cancellations made through the Lemon Squeezy API.
-- `customer-portal` — replaces the signed `urls.customer_portal` and `urls.update_payment_method` links.
-- `usage-based-billing` — if any variant is usage-based.
-- `sandbox-testing` — tests everything before cutover.
+- `catalog-setup` - creates the Paddle products and prices this skill proposes (Step 3).
+- `checkout-web` - replaces Lemon.js and checkout links (Step 4).
+- `webhooks` and `subscription-sync` - the endpoint and database mirror that replace the Lemon Squeezy handlers (Step 4). This skill adds Lemon Squeezy ID columns to the `subscription-sync` schema.
+- `subscription-update` and `subscription-cancel` - replace plan changes and cancellations made through the Lemon Squeezy API.
+- `customer-portal` - replaces the signed `urls.customer_portal` and `urls.update_payment_method` links.
+- `usage-based-billing` - if any variant is usage-based.
+- `sandbox-testing` - tests everything before cutover.
 
 ## Read this first
 
