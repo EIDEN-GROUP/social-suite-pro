@@ -6,15 +6,15 @@ import type { Locale } from "@/lib/i18n";
 /** Demo studio data for the homepage: four clients and a year of posts. Never saved anywhere. */
 const pic = (s: Shot) => imgUrl(`${s}-sq`) ?? null;
 export const DEMO_COMPANIES = [
-  { id: "c1", slug: "maison-atlas", name: "Maison Atlas", profile_pic_url: pic("atlas-tea") },
+  { id: "c1", slug: "maison-ambre", name: "Maison Ambre", profile_pic_url: pic("atlas-tea") },
   {
     id: "c2",
     slug: "atelier-nacre",
     name: "Atelier Nacre",
     profile_pic_url: pic("atelier-portrait"),
   },
-  { id: "c3", slug: "riad-zitoun", name: "Riad Zitoun", profile_pic_url: pic("riad-pool") },
-  { id: "c4", slug: "surf-taghazout", name: "Surf Taghazout", profile_pic_url: pic("surf-wave") },
+  { id: "c3", slug: "studio-safran", name: "Studio Safran", profile_pic_url: pic("riad-pool") },
+  { id: "c4", slug: "noor-eyewear", name: "Noor Eyewear", profile_pic_url: pic("surf-wave") },
 ] as unknown as Company[];
 
 const SHOTS: Shot[] = [

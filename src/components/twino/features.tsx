@@ -105,7 +105,7 @@ function FeedbackDemo() {
         {i >= 4 && (
           <div className={cn(panel, "tw-arrive p-3")}>
             <p className="text-[12px]">
-              <span className="font-semibold">Mehdi</span>{" "}
+              <span className="font-semibold">Imane</span>{" "}
               <span className="text-slate">{L("agency", "agence")}</span>
             </p>
             <p className="mt-1 text-[13px] leading-snug">
@@ -135,7 +135,7 @@ function ApprovalDemo() {
       <div className={cn(panel, "relative overflow-hidden p-3")}>
         <div className="flex items-center justify-between px-1 pb-2">
           <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold">
-            <PlatformIcon platform="instagram" className="h-3.5 w-3.5" /> riad.zitoun
+            <PlatformIcon platform="instagram" className="h-3.5 w-3.5" /> studio.safran
           </span>
           <StatusBadge status={approved ? "approved" : "review"} />
         </div>
@@ -197,7 +197,7 @@ function ShareDemo() {
         </p>
         <div className="mt-3 flex items-center gap-1.5 rounded-[10px] border border-mist py-1 pl-2.5 pr-1">
           <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-ink-2">
-            twino.ma/review/riad-zitoun
+            twino.ma/review/studio-safran
           </span>
           <Copy className="h-4 w-4 shrink-0 text-ink-2" />
         </div>
@@ -229,7 +229,7 @@ function ShareDemo() {
         )}
       >
         <div className="overflow-hidden rounded-[19px] bg-white">
-          <p className="px-2 py-1.5 text-[10px] font-semibold">riad.zitoun · 3 posts</p>
+          <p className="px-2 py-1.5 text-[10px] font-semibold">studio.safran · 3 posts</p>
           <div className="aspect-square">
             <Photo shot="riad-arch" sizes="120px" alt="" />
           </div>
