@@ -111,6 +111,8 @@ const AUDIENCE = [
 
 type MenuId = "product" | "agencies" | null;
 
+const MENU_WIDTH = { product: 620, agencies: 560 } as const;
+
 export function Navbar() {
   const L = useL();
   const locale = useLocale();
@@ -126,6 +128,8 @@ export function Navbar() {
     on: false,
   });
   const closeTimer = useRef<number>(0);
+  // Left edge of the open dropdown, in px from the bar's left edge.
+  const [menuX, setMenuX] = useState(0);
 
   useEffect(() => {
     const on = () => {
@@ -175,7 +179,16 @@ export function Navbar() {
   useLayoutEffect(() => {
     if (!menu) return;
     const t = navRef.current?.querySelector<HTMLElement>(`[data-menu="${menu}"]`);
-    if (t) movePill(t);
+    if (!t) return;
+    movePill(t);
+    // Drop the menu under its own trigger, kept inside the bar.
+    const bar = barRef.current;
+    if (!bar) return;
+    const b = bar.getBoundingClientRect();
+    const r = t.getBoundingClientRect();
+    const w = MENU_WIDTH[menu];
+    const gap = 12;
+    setMenuX(Math.max(gap, Math.min(r.left - b.left - gap, b.width - w - gap)));
   }, [menu]);
 
   const openMenu = (m: MenuId) => {
@@ -342,7 +355,8 @@ export function Navbar() {
           <div
             id="menu-product"
             onMouseEnter={() => openMenu("product")}
-            className="tw-menu absolute left-1/2 top-full z-10 mt-2 hidden w-[620px] -translate-x-1/2 rounded-[24px] border border-mist bg-white p-3 shadow-[var(--shadow-floating)] lg:block"
+            style={{ left: menuX, width: MENU_WIDTH.product }}
+            className="tw-menu absolute top-full z-10 mt-2 hidden rounded-[24px] border border-mist bg-white p-3 shadow-[var(--shadow-floating)] lg:block"
           >
             <p className="px-3 pb-2 pt-1.5 text-[14px] font-medium text-slate">
               {L("Everything a sign-off needs", "Tout ce qu’il faut pour valider")}
@@ -382,7 +396,8 @@ export function Navbar() {
           <div
             id="menu-agencies"
             onMouseEnter={() => openMenu("agencies")}
-            className="tw-menu absolute left-1/2 top-full z-10 mt-2 hidden w-[560px] -translate-x-1/2 rounded-[24px] border border-mist bg-white p-3 shadow-[var(--shadow-floating)] lg:block"
+            style={{ left: menuX, width: MENU_WIDTH.agencies }}
+            className="tw-menu absolute top-full z-10 mt-2 hidden rounded-[24px] border border-mist bg-white p-3 shadow-[var(--shadow-floating)] lg:block"
           >
             <p className="px-3 pb-2 pt-1.5 text-[14px] font-medium text-slate">
               {L("Made for the people who make the work", "Pensé pour celles et ceux qui créent")}

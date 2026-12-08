@@ -383,8 +383,9 @@ export function ApprovalRoom({
       {/* ---------- Header ---------- */}
       <header
         className={cn(
-          "z-40 h-16 shrink-0 border-b border-[#ECEBE7] bg-white",
-          !embedded && "lg:sticky lg:top-0",
+          "h-16 shrink-0 border-b border-[#ECEBE7] bg-white",
+          // No z-index in the homepage demo: as a flex item it would paint over the site's navbar menus.
+          !embedded && "z-40 lg:sticky lg:top-0",
         )}
       >
         <div className="mx-auto flex h-full max-w-[1560px] items-center justify-between gap-3 px-4 sm:px-6">
