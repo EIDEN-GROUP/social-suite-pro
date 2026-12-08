@@ -13,13 +13,19 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as PricingRouteImport } from './routes/pricing'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as RefundRouteImport } from './routes/refund'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
 import { Route as CSlugRouteImport } from './routes/c.$slug'
 import { Route as DemoStudioRouteImport } from './routes/demo.studio'
 import { Route as FrIndexRouteImport } from './routes/fr.index'
 import { Route as FrPricingRouteImport } from './routes/fr.pricing'
+import { Route as FrPrivacyRouteImport } from './routes/fr.privacy'
+import { Route as FrRefundRouteImport } from './routes/fr.refund'
+import { Route as FrTermsRouteImport } from './routes/fr.terms'
 import { Route as JoinTokenRouteImport } from './routes/join.$token'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
 import { Route as AuthenticatedAdminBillingRouteImport } from './routes/_authenticated/admin.billing'
@@ -35,6 +41,7 @@ import { Route as AuthenticatedInvoiceIdRouteImport } from './routes/_authentica
 import { Route as AuthenticatedReportSlugRouteImport } from './routes/_authenticated/report.$slug'
 import { Route as ApiComposioWebhookRouteImport } from './routes/api/composio/webhook'
 import { Route as ApiCronPublishRouteImport } from './routes/api/cron/publish'
+import { Route as ApiPaddleWebhookRouteImport } from './routes/api/paddle/webhook'
 import { Route as AuthenticatedAdminCompaniesSlugRouteImport } from './routes/_authenticated/admin.companies.$slug'
 import { Route as AuthenticatedAdminPlatformIndexRouteImport } from './routes/_authenticated/admin.platform.index'
 import { Route as AuthenticatedAdminPlatformOrgIdRouteImport } from './routes/_authenticated/admin.platform.$orgId'
@@ -60,9 +67,24 @@ const PricingRoute = PricingRouteImport.update({
   path: '/pricing',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RefundRoute = RefundRouteImport.update({
+  id: '/refund',
+  path: '/refund',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
@@ -93,6 +115,21 @@ const FrIndexRoute = FrIndexRouteImport.update({
 const FrPricingRoute = FrPricingRouteImport.update({
   id: '/fr/pricing',
   path: '/fr/pricing',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FrPrivacyRoute = FrPrivacyRouteImport.update({
+  id: '/fr/privacy',
+  path: '/fr/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FrRefundRoute = FrRefundRouteImport.update({
+  id: '/fr/refund',
+  path: '/fr/refund',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FrTermsRoute = FrTermsRouteImport.update({
+  id: '/fr/terms',
+  path: '/fr/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const JoinTokenRoute = JoinTokenRouteImport.update({
@@ -178,6 +215,11 @@ const ApiCronPublishRoute = ApiCronPublishRouteImport.update({
   path: '/api/cron/publish',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPaddleWebhookRoute = ApiPaddleWebhookRouteImport.update({
+  id: '/api/paddle/webhook',
+  path: '/api/paddle/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedAdminCompaniesSlugRoute =
   AuthenticatedAdminCompaniesSlugRouteImport.update({
     id: '/companies/$slug',
@@ -213,12 +255,18 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/pricing': typeof PricingRoute
+  '/privacy': typeof PrivacyRoute
+  '/refund': typeof RefundRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/c/$slug': typeof CSlugRoute
   '/demo/studio': typeof DemoStudioRoute
   '/fr/pricing': typeof FrPricingRoute
+  '/fr/privacy': typeof FrPrivacyRoute
+  '/fr/refund': typeof FrRefundRoute
+  '/fr/terms': typeof FrTermsRoute
   '/join/$token': typeof JoinTokenRoute
   '/fr/': typeof FrIndexRoute
   '/admin/billing': typeof AuthenticatedAdminBillingRoute
@@ -234,6 +282,7 @@ export interface FileRoutesByFullPath {
   '/report/$slug': typeof AuthenticatedReportSlugRoute
   '/api/composio/webhook': typeof ApiComposioWebhookRoute
   '/api/cron/publish': typeof ApiCronPublishRoute
+  '/api/paddle/webhook': typeof ApiPaddleWebhookRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/admin/companies/$slug': typeof AuthenticatedAdminCompaniesSlugRoute
   '/admin/platform/$orgId': typeof AuthenticatedAdminPlatformOrgIdRoute
@@ -245,11 +294,17 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/pricing': typeof PricingRoute
+  '/privacy': typeof PrivacyRoute
+  '/refund': typeof RefundRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/terms': typeof TermsRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/c/$slug': typeof CSlugRoute
   '/demo/studio': typeof DemoStudioRoute
   '/fr/pricing': typeof FrPricingRoute
+  '/fr/privacy': typeof FrPrivacyRoute
+  '/fr/refund': typeof FrRefundRoute
+  '/fr/terms': typeof FrTermsRoute
   '/join/$token': typeof JoinTokenRoute
   '/fr': typeof FrIndexRoute
   '/admin/billing': typeof AuthenticatedAdminBillingRoute
@@ -265,6 +320,7 @@ export interface FileRoutesByTo {
   '/report/$slug': typeof AuthenticatedReportSlugRoute
   '/api/composio/webhook': typeof ApiComposioWebhookRoute
   '/api/cron/publish': typeof ApiCronPublishRoute
+  '/api/paddle/webhook': typeof ApiPaddleWebhookRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/admin/companies/$slug': typeof AuthenticatedAdminCompaniesSlugRoute
   '/admin/platform/$orgId': typeof AuthenticatedAdminPlatformOrgIdRoute
@@ -278,12 +334,18 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/pricing': typeof PricingRoute
+  '/privacy': typeof PrivacyRoute
+  '/refund': typeof RefundRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/terms': typeof TermsRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
   '/c/$slug': typeof CSlugRoute
   '/demo/studio': typeof DemoStudioRoute
   '/fr/pricing': typeof FrPricingRoute
+  '/fr/privacy': typeof FrPrivacyRoute
+  '/fr/refund': typeof FrRefundRoute
+  '/fr/terms': typeof FrTermsRoute
   '/join/$token': typeof JoinTokenRoute
   '/fr/': typeof FrIndexRoute
   '/_authenticated/admin/billing': typeof AuthenticatedAdminBillingRoute
@@ -299,6 +361,7 @@ export interface FileRoutesById {
   '/_authenticated/report/$slug': typeof AuthenticatedReportSlugRoute
   '/api/composio/webhook': typeof ApiComposioWebhookRoute
   '/api/cron/publish': typeof ApiCronPublishRoute
+  '/api/paddle/webhook': typeof ApiPaddleWebhookRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/admin/companies/$slug': typeof AuthenticatedAdminCompaniesSlugRoute
   '/_authenticated/admin/platform/$orgId': typeof AuthenticatedAdminPlatformOrgIdRoute
@@ -312,12 +375,18 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/pricing'
+    | '/privacy'
+    | '/refund'
     | '/reset-password'
+    | '/terms'
     | '/admin'
     | '/onboarding'
     | '/c/$slug'
     | '/demo/studio'
     | '/fr/pricing'
+    | '/fr/privacy'
+    | '/fr/refund'
+    | '/fr/terms'
     | '/join/$token'
     | '/fr/'
     | '/admin/billing'
@@ -333,6 +402,7 @@ export interface FileRouteTypes {
     | '/report/$slug'
     | '/api/composio/webhook'
     | '/api/cron/publish'
+    | '/api/paddle/webhook'
     | '/admin/'
     | '/admin/companies/$slug'
     | '/admin/platform/$orgId'
@@ -344,11 +414,17 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/pricing'
+    | '/privacy'
+    | '/refund'
     | '/reset-password'
+    | '/terms'
     | '/onboarding'
     | '/c/$slug'
     | '/demo/studio'
     | '/fr/pricing'
+    | '/fr/privacy'
+    | '/fr/refund'
+    | '/fr/terms'
     | '/join/$token'
     | '/fr'
     | '/admin/billing'
@@ -364,6 +440,7 @@ export interface FileRouteTypes {
     | '/report/$slug'
     | '/api/composio/webhook'
     | '/api/cron/publish'
+    | '/api/paddle/webhook'
     | '/admin'
     | '/admin/companies/$slug'
     | '/admin/platform/$orgId'
@@ -376,12 +453,18 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/auth'
     | '/pricing'
+    | '/privacy'
+    | '/refund'
     | '/reset-password'
+    | '/terms'
     | '/_authenticated/admin'
     | '/_authenticated/onboarding'
     | '/c/$slug'
     | '/demo/studio'
     | '/fr/pricing'
+    | '/fr/privacy'
+    | '/fr/refund'
+    | '/fr/terms'
     | '/join/$token'
     | '/fr/'
     | '/_authenticated/admin/billing'
@@ -397,6 +480,7 @@ export interface FileRouteTypes {
     | '/_authenticated/report/$slug'
     | '/api/composio/webhook'
     | '/api/cron/publish'
+    | '/api/paddle/webhook'
     | '/_authenticated/admin/'
     | '/_authenticated/admin/companies/$slug'
     | '/_authenticated/admin/platform/$orgId'
@@ -410,14 +494,21 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   PricingRoute: typeof PricingRoute
+  PrivacyRoute: typeof PrivacyRoute
+  RefundRoute: typeof RefundRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  TermsRoute: typeof TermsRoute
   CSlugRoute: typeof CSlugRoute
   DemoStudioRoute: typeof DemoStudioRoute
   FrPricingRoute: typeof FrPricingRoute
+  FrPrivacyRoute: typeof FrPrivacyRoute
+  FrRefundRoute: typeof FrRefundRoute
+  FrTermsRoute: typeof FrTermsRoute
   JoinTokenRoute: typeof JoinTokenRoute
   FrIndexRoute: typeof FrIndexRoute
   ApiComposioWebhookRoute: typeof ApiComposioWebhookRoute
   ApiCronPublishRoute: typeof ApiCronPublishRoute
+  ApiPaddleWebhookRoute: typeof ApiPaddleWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -450,11 +541,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PricingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/refund': {
+      id: '/refund'
+      path: '/refund'
+      fullPath: '/refund'
+      preLoaderRoute: typeof RefundRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reset-password': {
       id: '/reset-password'
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin': {
@@ -497,6 +609,27 @@ declare module '@tanstack/react-router' {
       path: '/fr/pricing'
       fullPath: '/fr/pricing'
       preLoaderRoute: typeof FrPricingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/fr/privacy': {
+      id: '/fr/privacy'
+      path: '/fr/privacy'
+      fullPath: '/fr/privacy'
+      preLoaderRoute: typeof FrPrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/fr/refund': {
+      id: '/fr/refund'
+      path: '/fr/refund'
+      fullPath: '/fr/refund'
+      preLoaderRoute: typeof FrRefundRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/fr/terms': {
+      id: '/fr/terms'
+      path: '/fr/terms'
+      fullPath: '/fr/terms'
+      preLoaderRoute: typeof FrTermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/join/$token': {
@@ -604,6 +737,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCronPublishRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/paddle/webhook': {
+      id: '/api/paddle/webhook'
+      path: '/api/paddle/webhook'
+      fullPath: '/api/paddle/webhook'
+      preLoaderRoute: typeof ApiPaddleWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/admin/companies/$slug': {
       id: '/_authenticated/admin/companies/$slug'
       path: '/companies/$slug'
@@ -704,14 +844,21 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   PricingRoute: PricingRoute,
+  PrivacyRoute: PrivacyRoute,
+  RefundRoute: RefundRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  TermsRoute: TermsRoute,
   CSlugRoute: CSlugRoute,
   DemoStudioRoute: DemoStudioRoute,
   FrPricingRoute: FrPricingRoute,
+  FrPrivacyRoute: FrPrivacyRoute,
+  FrRefundRoute: FrRefundRoute,
+  FrTermsRoute: FrTermsRoute,
   JoinTokenRoute: JoinTokenRoute,
   FrIndexRoute: FrIndexRoute,
   ApiComposioWebhookRoute: ApiComposioWebhookRoute,
   ApiCronPublishRoute: ApiCronPublishRoute,
+  ApiPaddleWebhookRoute: ApiPaddleWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

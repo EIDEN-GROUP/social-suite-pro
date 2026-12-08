@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /api
+Disallow: /c/
+Disallow: /join/
+Disallow: /reset-password
+Disallow: /invoice/
+
+Sitemap: https://twino.eiden-group.com/sitemap.xml

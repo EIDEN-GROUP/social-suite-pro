@@ -23,10 +23,43 @@ const COPY: Record<string, Record<Locale, { title: string; desc: string }>> = {
       desc: "Des formules par espace client pour les agences et les freelances. Commencez gratuitement, essayez Studio 14 jours. Prix en MAD ou en euros, HT.",
     },
   },
+  "/terms": {
+    en: {
+      title: "Terms of service - Twino",
+      desc: "The terms that govern Twino accounts, plans and payments.",
+    },
+    fr: {
+      title: "Conditions d’utilisation - Twino",
+      desc: "Les conditions qui encadrent les comptes, formules et paiements Twino.",
+    },
+  },
+  "/privacy": {
+    en: {
+      title: "Privacy policy - Twino",
+      desc: "How EIDEN GROUP handles personal data for Twino.",
+    },
+    fr: {
+      title: "Politique de confidentialité - Twino",
+      desc: "Comment EIDEN GROUP traite les données personnelles de Twino.",
+    },
+  },
+  "/refund": {
+    en: {
+      title: "Refund policy - Twino",
+      desc: "Refund and cancellation rules for Twino plans paid by card.",
+    },
+    fr: {
+      title: "Politique de remboursement - Twino",
+      desc: "Les règles de remboursement et d’annulation des formules Twino payées par carte.",
+    },
+  },
 };
 
 /** Title, description and hreflang links for a marketing page in one language. */
-export function marketingHead(locale: Locale, path: "/" | "/pricing") {
+export function marketingHead(
+  locale: Locale,
+  path: "/" | "/pricing" | "/terms" | "/privacy" | "/refund",
+) {
   const { title, desc } = COPY[path]![locale];
   const en = `${SITE}${path}`;
   const fr = `${SITE}/fr${path === "/" ? "" : path}`;

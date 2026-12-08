@@ -550,6 +550,10 @@ export type Database = {
           internal: boolean;
           logo_url: string | null;
           name: string;
+          paddle_customer_id: string | null;
+          paddle_price_id: string | null;
+          paddle_subscription_id: string | null;
+          paddle_subscription_status: string | null;
           phone: string | null;
           plan_code: string;
           slug: string;
@@ -577,6 +581,10 @@ export type Database = {
           internal?: boolean;
           logo_url?: string | null;
           name: string;
+          paddle_customer_id?: string | null;
+          paddle_price_id?: string | null;
+          paddle_subscription_id?: string | null;
+          paddle_subscription_status?: string | null;
           phone?: string | null;
           plan_code?: string;
           slug: string;
@@ -603,6 +611,10 @@ export type Database = {
           internal?: boolean;
           logo_url?: string | null;
           name?: string;
+          paddle_customer_id?: string | null;
+          paddle_price_id?: string | null;
+          paddle_subscription_id?: string | null;
+          paddle_subscription_status?: string | null;
           phone?: string | null;
           plan_code?: string;
           slug?: string;
@@ -1292,6 +1304,115 @@ export type Database = {
           },
         ];
       };
+      paddle_webhook_events: {
+        Row: {
+          event_id: string;
+          event_type: string | null;
+          processed_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          event_id: string;
+          event_type?: string | null;
+          processed_at?: string;
+        };
+        Update: {
+          event_id?: string;
+          event_type?: string | null;
+          processed_at?: string;
+        };
+        Relationships: [];
+      };
+      paddle_subscriptions: {
+        Row: {
+          created_at: string;
+          current_period_end: string | null;
+          customer_id: string;
+          last_event_at: string;
+          organization_id: string | null;
+          paddle_status: string;
+          plan_code: string | null;
+          price_id: string | null;
+          scheduled_change_action: string | null;
+          scheduled_change_effective_at: string | null;
+          status: string;
+          subscription_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          current_period_end?: string | null;
+          customer_id: string;
+          last_event_at: string;
+          organization_id?: string | null;
+          paddle_status: string;
+          plan_code?: string | null;
+          price_id?: string | null;
+          scheduled_change_action?: string | null;
+          scheduled_change_effective_at?: string | null;
+          status: string;
+          subscription_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          current_period_end?: string | null;
+          customer_id?: string;
+          last_event_at?: string;
+          organization_id?: string | null;
+          paddle_status?: string;
+          plan_code?: string | null;
+          price_id?: string | null;
+          scheduled_change_action?: string | null;
+          scheduled_change_effective_at?: string | null;
+          status?: string;
+          subscription_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "paddle_subscriptions_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      paddle_prepaid_grants: {
+        Row: {
+          days: number;
+          granted_at: string;
+          organization_id: string;
+          plan_code: string;
+          transaction_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          days: number;
+          granted_at?: string;
+          organization_id: string;
+          plan_code: string;
+          transaction_id: string;
+        };
+        Update: {
+          days?: number;
+          granted_at?: string;
+          organization_id?: string;
+          plan_code?: string;
+          transaction_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "paddle_prepaid_grants_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       user_roles: {
         Row: {
           company_id: string | null;
@@ -1394,6 +1515,34 @@ export type Database = {
       my_org_role: { Args: Record<PropertyKey, never>; Returns: string };
       my_org_usage: { Args: Record<PropertyKey, never>; Returns: Json };
       next_invoice_number: { Args: Record<PropertyKey, never>; Returns: string };
+      paddle_grant_prepaid: {
+        Args: {
+          p_customer_id?: string | null;
+          p_days: number;
+          p_event_at: string;
+          p_organization_id: string;
+          p_plan_code: string;
+          p_transaction_id: string;
+        };
+        Returns: undefined;
+      };
+      paddle_upsert_subscription: {
+        Args: {
+          p_billing_cycle: string;
+          p_customer_id: string;
+          p_current_period_end?: string | null;
+          p_custom_data?: Json;
+          p_event_at: string;
+          p_organization_id: string;
+          p_plan_code: string;
+          p_price_id?: string | null;
+          p_scheduled_change_action?: string | null;
+          p_scheduled_change_effective_at?: string | null;
+          p_status: string;
+          p_subscription_id: string;
+        };
+        Returns: undefined;
+      };
       org_effective_plan: { Args: { _org: string }; Returns: string };
       org_room_limit: { Args: { _org: string }; Returns: number };
       org_storage_bytes: { Args: { _org: string }; Returns: number };

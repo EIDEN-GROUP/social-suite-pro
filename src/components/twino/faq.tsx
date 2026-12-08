@@ -32,9 +32,9 @@ export const FAQ_ITEMS: FaqItem[] = [
   },
   {
     q: "How do I pay?",
-    a: "You get an invoice with VAT from Twino and pay by bank transfer or another method listed on the invoice. Prices shown exclude VAT.",
+    a: "Pay by card at checkout through Paddle, or ask Twino for an invoice in MAD to pay by bank transfer, cash or cheque. Prices shown exclude VAT.",
     qFr: "Comment payer ?",
-    aFr: "Twino vous envoie une facture avec TVA, à régler par virement bancaire ou par un autre moyen indiqué sur la facture. Les prix affichés sont HT.",
+    aFr: "Payez par carte lors de la commande via Paddle, ou demandez une facture en MAD à Twino à régler par virement, espèces ou chèque. Les prix affichés sont HT.",
   },
   {
     q: "Can my team work together?",

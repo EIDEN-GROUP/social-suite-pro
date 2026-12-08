@@ -22,7 +22,8 @@ export function PricingPage({ data }: { data: PublicPricing }) {
   const locale = useLocale();
   useSmoothScroll();
   const [yearly, setYearly] = useState(false);
-  const [cur, setCur] = useState<Currency>("MAD");
+  // EUR is what Paddle actually charges; MAD is shown as an estimate only.
+  const [cur, setCur] = useState<Currency>("EUR");
   const grid = plans.filter((p) => p.code !== "network");
   const network = plans.find((p) => p.code === "network");
   const price = (p: Plan) => (cur === "MAD" ? p.price_mad : p.price_eur);
@@ -58,8 +59,8 @@ export function PricingPage({ data }: { data: PublicPricing }) {
             <Toggle
               value={cur}
               options={[
-                ["MAD", "MAD"],
-                ["EUR", "EUR"],
+                ["EUR", "EUR (Paddle)"],
+                ["MAD", "MAD (estimate)"],
               ]}
               onChange={(v) => setCur(v as Currency)}
             />

@@ -7,6 +7,16 @@
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
 export default defineConfig({
+  // Allow the Tailscale Funnel hostname to reach the local dev server so
+  // Paddle sandbox checkout and webhook delivery work over public HTTPS.
+  vite: {
+    server: {
+      allowedHosts: [
+        "macbook-pro-m5-max.tail17d4b9.ts.net",
+        "marouanes-macbook-pro.tail17d4b9.ts.net",
+      ],
+    },
+  },
   tanstackStart: {
     server: { entry: "server" },
   },

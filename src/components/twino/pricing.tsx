@@ -167,7 +167,7 @@ export function Pricing({ pricing }: { pricing: PublicPricing | null }) {
   const network = plans.find((p) => p.code === "network");
   if (!grid.length) return null;
   const trial = pricing?.settings?.trial_days ?? 14;
-  const extraRoom = pricing?.settings?.extra_room_mad ?? 79;
+  const extraRoom = pricing?.settings?.extra_room_eur ?? 7;
 
   return (
     <section id="pricing" aria-labelledby="pricing-title" className="py-10 sm:py-16">
@@ -244,12 +244,12 @@ export function Pricing({ pricing }: { pricing: PublicPricing | null }) {
               <p className="mt-1 text-[14px] text-ink-2">
                 {network &&
                   L(
-                    `From ${num(network.price_mad)} MAD a month. `,
-                    `À partir de ${num(network.price_mad)} MAD par mois. `,
+                    `From €${num(network.price_eur)} a month (≈ ${num(network.price_mad)} MAD). `,
+                    `À partir de ${num(network.price_eur)} € par mois (≈ ${num(network.price_mad)} MAD). `,
                   )}
                 {L(
-                  `Extra rooms are ${extraRoom} MAD a month each on Solo and above. Prices exclude VAT.`,
-                  `Espace supplémentaire : ${extraRoom} MAD par mois, dès Solo. Prix HT.`,
+                  `Extra rooms are €${extraRoom} a month each on Solo and above. Prices exclude VAT; MAD shown is an estimate.`,
+                  `Espace supplémentaire : ${extraRoom} € par mois, dès Solo. Prix HT ; le MAD affiché est une estimation.`,
                 )}
               </p>
             </div>
@@ -327,7 +327,9 @@ function PlanCard({
     blurbFr: "",
   };
   const paid = p.price_mad > 0;
-  const perMonth = yearly && paid ? (p.price_mad * 10) / 12 : p.price_mad;
+  // Paddle charges EUR (MAD is not a Paddle currency); MAD stays as an estimate.
+  const perMonth = yearly && paid ? (p.price_eur * 10) / 12 : p.price_eur;
+  const madEstimate = yearly && paid ? (p.price_mad * 10) / 12 : p.price_mad;
   // Yearly = 10 months for 12, so the saving is 2/12 ≈ 17%.
   const tabLabel = hot && yearly ? L("Save 17%", "2 mois offerts") : L(meta.tab, meta.tabFr);
   const shown = useTween(perMonth);
@@ -378,7 +380,7 @@ function PlanCard({
                   hot ? "text-white/30" : "text-ink/25",
                 )}
               >
-                {num(p.price_mad)}
+                {num(p.price_eur)} €
               </span>
             )}
             <span
@@ -387,7 +389,7 @@ function PlanCard({
                 hot && "text-coral",
               )}
             >
-              {num(shown)}
+              {paid ? `€${num(shown)}` : "0"}
             </span>
             <span
               className={cn(
@@ -395,16 +397,23 @@ function PlanCard({
                 hot ? "text-white/60" : "text-slate",
               )}
             >
-              {L("MAD / month", "MAD / mois")} ·{" "}
+              {L("EUR / month via Paddle", "EUR / mois via Paddle")} ·{" "}
               {paid
                 ? yearly
                   ? L(
-                      `${num(p.price_mad * 10)} billed yearly`,
-                      `${num(p.price_mad * 10)} facturés à l’année`,
+                      `€${num(p.price_eur * 10)} billed yearly`,
+                      `${num(p.price_eur * 10)} € facturés à l’année`,
                     )
                   : L("billed monthly", "facturé au mois")
                 : L("no card needed", "sans carte bancaire")}
             </span>
+            {paid && (
+              <span
+                className={cn("basis-full text-[12px]", hot ? "text-white/45" : "text-slate/70")}
+              >
+                {L(`≈ ${num(madEstimate)} MAD / month`, `≈ ${num(madEstimate)} MAD / mois`)}
+              </span>
+            )}
           </div>
 
           <p

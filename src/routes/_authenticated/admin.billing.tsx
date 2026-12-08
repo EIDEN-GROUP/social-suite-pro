@@ -1,6 +1,16 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowRight, Check, FileText, Minus, Plus, Send } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  CreditCard,
+  FileText,
+  Minus,
+  Plus,
+  Send,
+  ShieldCheck,
+} from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
@@ -12,8 +22,19 @@ import artPlans from "@/assets/twino/art/billing-plans.webp";
 import artRooms from "@/assets/twino/art/billing-rooms.webp";
 import artInvoices from "@/assets/twino/art/billing-invoices.webp";
 import artTransfer from "@/assets/twino/art/billing-transfer.webp";
-import { formatBytes, mad, type Plan, useWorkspace } from "@/lib/workspace";
+import { formatBytes, mad, refreshWorkspace, type Plan, useWorkspace } from "@/lib/workspace";
 import { planFeatures } from "@/lib/plans";
+import {
+  PADDLE_ENVIRONMENT,
+  PADDLE_ONETIME_SOLO,
+  PADDLE_SOLO_DISCOUNT,
+  eurPrice,
+  isPaidPlanCode,
+  paddlePriceId,
+} from "@/lib/paddle/catalog";
+import type { CheckoutCycle } from "@/lib/paddle/checkout";
+import { openPaddleCheckout } from "@/lib/paddle/checkout";
+import { paddlePortalUrl } from "@/lib/paddle/billing.functions";
 import type { Database } from "@/integrations/supabase/types";
 import { intlTag, readLangCookie, useL, useLocale } from "@/lib/i18n";
 
@@ -68,6 +89,9 @@ function BillingPage() {
   const [requests, setRequests] = useState<PlanRequest[]>([]);
   const [cycle, setCycle] = useState<"monthly" | "yearly">("monthly");
   const [ask, setAsk] = useState<{ plan?: Plan; rooms?: number } | null>(null);
+  const [checkout, setCheckout] = useState<{ plan: Plan; cycle: CheckoutCycle } | null>(null);
+  const [paying, setPaying] = useState(false);
+  const portal = useServerFn(paddlePortalUrl);
 
   const load = useCallback(async () => {
     const [{ data: inv }, { data: pay }, { data: req }] = await Promise.all([
@@ -82,7 +106,17 @@ function BillingPage() {
 
   useEffect(() => {
     void load();
-  }, [load]);
+    if (new URLSearchParams(window.location.search).get("checkout") === "success") {
+      toast.success(
+        L(
+          "Payment received. Your plan will update as soon as Paddle confirms it.",
+          "Paiement reçu. Votre abonnement sera mis à jour dès confirmation de Paddle.",
+        ),
+      );
+      void refreshWorkspace();
+      void load();
+    }
+  }, [load, L]);
 
   if (!ws) return null;
   const { org, plan, usage, plans, billing } = ws;
@@ -99,6 +133,36 @@ function BillingPage() {
 
   const publicPlans = plans.filter((p) => p.public && p.code !== "network");
   const network = plans.find((p) => p.code === "network");
+
+  async function manageSubscription() {
+    try {
+      const result = await portal();
+      if (result.error) return toastError(result.error);
+      if (result.url) window.location.href = result.url;
+    } catch (error) {
+      toastError(error);
+    }
+  }
+
+  async function confirmCheckout() {
+    if (!checkout || !isPaidPlanCode(checkout.plan.code)) return;
+    setPaying(true);
+    try {
+      const { data } = await supabase.auth.getSession();
+      await openPaddleCheckout({
+        plan: checkout.plan.code,
+        cycle: checkout.cycle,
+        organizationId: org.id,
+        userId: ws!.userId,
+        email: data.session?.user.email,
+      });
+      setCheckout(null);
+    } catch (error) {
+      toastError(error);
+    } finally {
+      setPaying(false);
+    }
+  }
   const vat = Number(billing?.vat_rate ?? 20);
   const planLine =
     org.status === "trialing" && ws.trialDaysLeft
@@ -115,10 +179,10 @@ function BillingPage() {
               "Every feature is on and nothing is billed.",
               "Toutes les fonctionnalités sont actives, rien n’est facturé.",
             )
-          : plan.price_mad
+          : plan.price_eur
             ? fr
-              ? `${mad(plan.price_mad)} par mois${org.billing_cycle === "yearly" ? ", facturé à l’année" : ""}${org.extra_rooms ? ` + ${org.extra_rooms} ${org.extra_rooms === 1 ? "espace client supplémentaire" : "espaces clients supplémentaires"}` : ""}${org.current_period_end ? ` · renouvellement le ${day(org.current_period_end)}` : ""}`
-              : `${mad(plan.price_mad)} a month${org.billing_cycle === "yearly" ? ", billed yearly" : ""}${org.extra_rooms ? ` + ${org.extra_rooms} extra room${org.extra_rooms === 1 ? "" : "s"}` : ""}${org.current_period_end ? ` · renews ${day(org.current_period_end)}` : ""}`
+              ? `${plan.price_eur} € par mois${org.billing_cycle === "yearly" ? ", facturé à l’année" : ""}${org.extra_rooms ? ` + ${org.extra_rooms} ${org.extra_rooms === 1 ? "espace client supplémentaire" : "espaces clients supplémentaires"}` : ""}${org.current_period_end ? ` · renouvellement le ${day(org.current_period_end)}` : ""}`
+              : `€${plan.price_eur} a month${org.billing_cycle === "yearly" ? ", billed yearly" : ""}${org.extra_rooms ? ` + ${org.extra_rooms} extra room${org.extra_rooms === 1 ? "" : "s"}` : ""}${org.current_period_end ? ` · renews ${day(org.current_period_end)}` : ""}`
             : L(
                 "Free forever. Upgrade any time.",
                 "Gratuit pour toujours. Changez d’abonnement quand vous voulez.",
@@ -159,6 +223,15 @@ function BillingPage() {
               {org.internal ? org.name : plan.name}
             </h1>
             <p className="mt-3 max-w-[460px] text-[15px] leading-relaxed text-ink-2">{planLine}</p>
+            {!org.internal && ws.isAdmin && org.paddle_customer_id && (
+              <button
+                type="button"
+                onClick={() => void manageSubscription()}
+                className="mt-4 inline-flex h-11 items-center rounded-full border border-ink/15 bg-white px-5 text-[14px] font-medium text-ink shadow-[0_1px_3px_rgba(34,34,34,0.08)] hover:border-ink"
+              >
+                {L("Manage subscription (Paddle)", "Gérer l’abonnement (Paddle)")}
+              </button>
+            )}
             {balance > 0 && (
               <p className="mt-5 inline-flex items-center gap-3 rounded-full bg-white px-5 py-2.5 text-[14px] text-ink shadow-[0_1px_3px_rgba(34,34,34,0.08)]">
                 <span className="h-2 w-2 rounded-full bg-pending" />
@@ -168,7 +241,10 @@ function BillingPage() {
             )}
             {!org.internal && (
               <p className="mt-4 text-[12px] text-slate">
-                {L(`Prices in MAD, excluding VAT (${vat}%).`, `Prix en MAD, HT (TVA ${vat} %).`)}
+                {L(
+                  "Card payments are in EUR via Paddle; VAT is calculated at checkout. Manual invoices stay in MAD.",
+                  "Les paiements par carte sont en EUR via Paddle ; la TVA est calculée au paiement. Les factures manuelles restent en MAD.",
+                )}
               </p>
             )}
           </div>
@@ -309,7 +385,8 @@ function BillingPage() {
                   const meta = PLAN_META[p.code];
                   const dark = p.code === "studio";
                   const current = p.code === plan.code && org.status !== "trialing";
-                  const monthly = cycle === "yearly" ? (p.price_mad * 10) / 12 : p.price_mad;
+                  const monthly = cycle === "yearly" ? (p.price_eur * 10) / 12 : p.price_eur;
+                  const madEstimate = cycle === "yearly" ? (p.price_mad * 10) / 12 : p.price_mad;
                   return (
                     <article
                       key={p.code}
@@ -350,22 +427,22 @@ function BillingPage() {
                             dark && "text-coral",
                           )}
                         >
-                          {p.price_mad ? mad(monthly).replace(" MAD", "") : "0"}
+                          {p.price_eur ? `€${Math.round(monthly)}` : "0"}
                         </span>
                         <span className={cn("text-[13px]", dark ? "text-white/60" : "text-slate")}>
-                          {L("MAD / month", "MAD / mois")}
+                          {L("EUR / month via Paddle", "EUR / mois via Paddle")}
                         </span>
                       </p>
                       <p className={cn("mt-1 text-[12px]", dark ? "text-white/60" : "text-slate")}>
-                        {p.price_mad
+                        {p.price_eur
                           ? cycle === "yearly"
                             ? L(
-                                `${mad(p.price_mad * 10)} billed yearly`,
-                                `${mad(p.price_mad * 10)} facturés à l’année`,
+                                `€${p.price_eur * 10} billed yearly · ≈ ${Math.round(madEstimate)} MAD/month`,
+                                `${p.price_eur * 10} € facturés à l’année · ≈ ${Math.round(madEstimate)} MAD/mois`,
                               )
                             : L(
-                                `about ${Math.round(p.price_mad / (p.rooms ?? 1))} MAD per client room`,
-                                `environ ${mad(p.price_mad / (p.rooms ?? 1))} par espace client`,
+                                `≈ ${Math.round(madEstimate)} MAD / month estimate`,
+                                `≈ ${Math.round(madEstimate)} MAD / mois (estimation)`,
                               )
                           : L("No card needed", "Sans carte bancaire")}
                       </p>
@@ -401,16 +478,39 @@ function BillingPage() {
                           )}
                         </p>
                       ) : ws.isAdmin ? (
-                        <button
-                          type="button"
-                          onClick={() => setAsk({ plan: p })}
-                          className="tw-plan-cta mt-6"
-                        >
-                          <span>{L(`Choose ${p.name}`, `Choisir ${p.name}`)}</span>
-                          <span className="tw-plan-knob" aria-hidden>
-                            <ArrowRight className="h-4 w-4" strokeWidth={2.25} />
-                          </span>
-                        </button>
+                        <div className="mt-6 space-y-2">
+                          {isPaidPlanCode(p.code) && paddlePriceId(p.code, cycle) && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setCheckout({
+                                  plan: p,
+                                  cycle:
+                                    PADDLE_ONETIME_SOLO && p.code === "solo" ? "onetime" : cycle,
+                                })
+                              }
+                              className="tw-plan-cta tw-cta-solid tw-cta-auto w-full"
+                              style={{
+                                ["--accent" as string]: meta?.accent ?? "var(--color-ink)",
+                              }}
+                            >
+                              <span>{L("Pay by card", "Payer par carte")}</span>
+                              <span className="tw-plan-knob" aria-hidden>
+                                <ArrowRight className="h-4 w-4" strokeWidth={2.25} />
+                              </span>
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setAsk({ plan: p })}
+                            className="tw-plan-cta w-full"
+                          >
+                            <span>{L("Ask for an invoice", "Demander une facture")}</span>
+                            <span className="tw-plan-knob" aria-hidden>
+                              <Send className="h-4 w-4" strokeWidth={2.25} />
+                            </span>
+                          </button>
+                        </div>
                       ) : (
                         <p
                           className={cn(
@@ -598,8 +698,169 @@ function BillingPage() {
         )}
       </div>
 
+      {checkout && (
+        <CheckoutModal
+          plan={checkout.plan}
+          cycle={checkout.cycle}
+          paying={paying}
+          onCycle={(next) => setCheckout({ ...checkout, cycle: next })}
+          onClose={() => setCheckout(null)}
+          onPay={confirmCheckout}
+        />
+      )}
       {ask && <RequestModal ask={ask} cycle={cycle} onClose={() => setAsk(null)} onSent={load} />}
     </main>
+  );
+}
+
+/** Review the exact EUR amount before Paddle's overlay opens. */
+function CheckoutModal({
+  plan,
+  cycle,
+  paying,
+  onCycle,
+  onClose,
+  onPay,
+}: {
+  plan: Plan;
+  cycle: CheckoutCycle;
+  paying: boolean;
+  onCycle: (cycle: CheckoutCycle) => void;
+  onClose: () => void;
+  onPay: () => Promise<void>;
+}) {
+  const L = useL();
+  const locale = useLocale();
+  const code = isPaidPlanCode(plan.code) ? plan.code : null;
+  if (!code) return null;
+  const onetime = cycle === "onetime";
+  const monthly = eurPrice(code, "monthly");
+  const perMonth = cycle === "yearly" ? (monthly * 10) / 12 : monthly;
+  const list = planFeatures(plan, locale).slice(0, 4);
+
+  return (
+    <Modal
+      onClose={onClose}
+      title={
+        onetime
+          ? L(`One month of ${plan.name}`, `Un mois de ${plan.name}`)
+          : L(`Subscribe to ${plan.name}`, `S’abonner à ${plan.name}`)
+      }
+      eyebrow={
+        onetime
+          ? L("One-time payment", "Paiement unique")
+          : L("Secure card payment", "Paiement sécurisé par carte")
+      }
+      icon={CreditCard}
+      locked={paying}
+      footer={
+        <>
+          <button onClick={onClose} disabled={paying} className={cn(M_SOFT, "flex-1")}>
+            {L("Cancel", "Annuler")}
+          </button>
+          <button
+            onClick={() => void onPay()}
+            disabled={paying}
+            className={pillClass("coral", "md", "flex-1")}
+          >
+            <span className="tw-pill-label relative">
+              {paying
+                ? L("Opening checkout…", "Ouverture du paiement…")
+                : onetime
+                  ? L(`Pay €${monthly} once`, `Payer ${monthly} € une fois`)
+                  : L(`Pay €${perMonth.toFixed(0)}`, `Payer ${perMonth.toFixed(0)} €`)}
+            </span>
+            <PillKnob tone="coral" size="md" icon={CreditCard} busy={paying} />
+          </button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        {!onetime && (
+          <div className="grid grid-cols-2 gap-2">
+            {(["monthly", "yearly"] as const).map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => onCycle(c)}
+                aria-pressed={cycle === c}
+                disabled={paying}
+                className={cn(
+                  "h-11 rounded-full border text-[14px] font-semibold",
+                  cycle === c ? "border-ink bg-ink text-white" : "border-mist text-ink",
+                )}
+              >
+                {c === "monthly"
+                  ? L("Monthly", "Mensuel")
+                  : L("Yearly · 2 months free", "Annuel · 2 mois offerts")}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="rounded-[20px] bg-canvas p-5">
+          <div className="flex items-end justify-between gap-3">
+            <div>
+              <p className="text-[13px] text-ink-2">
+                {onetime
+                  ? L("One month, prepaid", "Un mois, prépayé")
+                  : L(`${plan.name} · per month`, `${plan.name} · par mois`)}
+              </p>
+              <p className="mt-1 font-display text-[2.5rem] leading-none tracking-[-0.04em] text-ink tabular-nums">
+                €{onetime ? monthly : perMonth.toFixed(0)}
+              </p>
+            </div>
+            <span className="rounded-full bg-white px-3 py-1 text-[12px] font-medium text-ink-2">
+              {onetime
+                ? L("one-time charge", "paiement unique")
+                : cycle === "yearly"
+                  ? L(`€${monthly} billed yearly`, `${monthly} € facturés à l’année`)
+                  : L("billed monthly", "facturé au mois")}
+            </span>
+          </div>
+          <ul className="mt-4 space-y-2 text-[13px] text-ink-2">
+            {list.map((feature) => (
+              <li key={feature} className="flex items-center gap-2">
+                <span className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-success text-white">
+                  <Check className="h-2.5 w-2.5" strokeWidth={3} />
+                </span>
+                {feature}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        {onetime && (
+          <div className="rounded-[16px] bg-success-soft px-4 py-3 text-[12px] leading-relaxed text-success-ink">
+            {L(
+              "One charge, one month of Solo. Nothing renews automatically and no card is stored for future payments.",
+              "Un seul paiement, un mois de Solo. Aucun renouvellement automatique et aucune carte conservée pour des paiements futurs.",
+            )}
+            {PADDLE_SOLO_DISCOUNT && (
+              <span className="mt-1 block font-semibold">
+                {L(
+                  `Discount code ${PADDLE_SOLO_DISCOUNT} is applied at checkout.`,
+                  `Le code ${PADDLE_SOLO_DISCOUNT} est appliqué au paiement.`,
+                )}
+              </span>
+            )}
+          </div>
+        )}
+
+        <p className="flex items-start gap-2 text-[12px] leading-relaxed text-slate">
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
+          {L(
+            "Paddle is the merchant of record: card details never touch Twino, and VAT is calculated at checkout. Cancel or change your card from Manage subscription.",
+            "Paddle est le marchand officiel : vos données bancaires ne passent jamais par Twino et la TVA est calculée au paiement. Vous pouvez annuler ou changer de carte depuis Gérer l’abonnement.",
+          )}
+        </p>
+        {PADDLE_ENVIRONMENT === "sandbox" && (
+          <p className="rounded-full bg-pending-soft px-3 py-1.5 text-center text-[12px] font-medium text-pending-ink">
+            {L("Sandbox mode — no real money", "Mode test — aucun paiement réel")}
+          </p>
+        )}
+      </div>
+    </Modal>
   );
 }
 
@@ -818,8 +1079,8 @@ function RequestModal({
         )}
         <p className="text-[12px] leading-relaxed text-slate">
           {L(
-            "Billing is handled by Twino directly for now: you get an invoice, pay by transfer, cash or cheque, and the plan switches on when the payment is recorded.",
-            "Pour l’instant, Twino gère la facturation en direct : vous recevez une facture, vous payez par virement bancaire, en espèces ou par chèque, et l’abonnement s’active dès que le paiement est enregistré.",
+            "Card payments are handled by Paddle. If you ask for an invoice instead, Twino sends it in MAD and activates the plan when the payment is recorded.",
+            "Les paiements par carte sont traités par Paddle. Si vous demandez une facture, Twino l’envoie en MAD et active l’abonnement dès réception du paiement.",
           )}
         </p>
       </div>

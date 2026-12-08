@@ -1,0 +1,16 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "paddle-sandbox": {
+        "type": "local",
+        "cwd": ".",
+        "command": ["./scripts/paddle-mcp-sandbox.sh"]
+      },
+      "paddle-live": {
+        "type": "remote",
+        "url": "https://mcp.paddle.com/mcp"
+      }
+    }
+  }
+}
