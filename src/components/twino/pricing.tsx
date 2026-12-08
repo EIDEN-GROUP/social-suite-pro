@@ -288,9 +288,10 @@ function useTween(target: number, ms = 520) {
       return;
     }
     let raf = 0;
-    const t0 = performance.now();
+    let t0: number | null = null;
     const step = (t: number) => {
-      const k = Math.min(1, (t - t0) / ms);
+      if (t0 === null) t0 = t;
+      const k = Math.max(0, Math.min(1, (t - t0) / ms));
       const e = 1 - Math.pow(1 - k, 3);
       const cur = start + (target - start) * e;
       from.current = cur;

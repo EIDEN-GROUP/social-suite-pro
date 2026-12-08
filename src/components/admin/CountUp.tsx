@@ -13,11 +13,14 @@ export function CountUp({ value, suffix = "" }: { value: number; suffix?: string
       return;
     }
     let raf = 0;
-    const start = performance.now();
+    // Start from the first frame's own timestamp: rAF time and performance.now()
+    // can disagree (iframes, background tabs), which made progress hugely negative.
+    let start: number | null = null;
     const a = from.current;
     const dur = 1100;
     const tick = (t: number) => {
-      const p = Math.min(1, (t - start) / dur);
+      if (start === null) start = t;
+      const p = Math.max(0, Math.min(1, (t - start) / dur));
       const e = 1 - Math.pow(1 - p, 3);
       setShown(Math.round(a + (value - a) * e));
       if (p < 1) raf = requestAnimationFrame(tick);
