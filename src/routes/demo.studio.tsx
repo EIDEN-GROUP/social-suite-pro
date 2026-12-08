@@ -159,7 +159,7 @@ function DemoStudio() {
                   {avatar && <img src={avatar} alt="" className="h-full w-full object-cover" />}
                 </span>
                 <div className="leading-tight">
-                  <p className="text-[17px] font-semibold text-ink">Karim Zaki</p>
+                  <p className="text-[17px] font-semibold text-ink">Kenza Zaki</p>
                   <p className="text-[13px] text-slate">Social media manager</p>
                 </div>
               </div>

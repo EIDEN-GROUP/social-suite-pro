@@ -52,7 +52,7 @@ const CAPTIONS = [
   "Every frame starts as a sketch. Swipe to see it come alive.",
   "Out on the coast this weekend. Where are you wearing yours?",
   "Our studio, in one quiet minute.",
-  "Tea, light and the new Atlas line.",
+  "Amber tints and the new Ambre line.",
   "Last call for the summer edition.",
   "Customer story: Salma's first pair.",
 ];
@@ -63,7 +63,7 @@ const CAPTIONS_FR = [
   "Chaque monture commence par un croquis. Faites défiler pour la voir prendre vie.",
   "Sur la côte ce week-end. Et vous, où portez-vous les vôtres ?",
   "Notre atelier, en une minute de calme.",
-  "Thé, lumière et la nouvelle ligne Atlas.",
+  "Verres ambrés et la nouvelle ligne Ambre.",
   "Dernier appel pour l’édition d’été.",
   "Histoire de cliente : la première paire de Salma.",
 ];
