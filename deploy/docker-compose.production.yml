@@ -8,6 +8,8 @@ services:
     image: ${TWINO_IMAGE:-ghcr.io/eiden-group/social-suite-pro:latest}
     container_name: twino-app
     restart: unless-stopped
+    init: true
+    read_only: true
     env_file:
       - .env.production
     ports:

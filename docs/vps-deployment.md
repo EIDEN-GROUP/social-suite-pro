@@ -22,7 +22,8 @@ flowchart LR
 - **eiden-nginx container (:443)** terminates TLS and proxies
   `twino.eiden-group.com` to `127.0.0.1:3100`. It is host-networked and already
   serves the other eiden-group sites; the Twino config is an additive file.
-- **twino-app** is one Node 22 container, non-root, capped at 768 MB / 0.75 CPU.
+- **twino-app** is one Node 22 container, non-root, **read-only root filesystem**,
+  init-process reaping, capped at 768 MB / 0.75 CPU.
 - **No local Postgres/Redis for Twino** - Supabase provides database, auth and
   storage. Adding local copies would waste RAM and duplicate the source of truth.
 - **Publishing cron** hits `http://127.0.0.1:3100/api/cron/publish` with
@@ -47,7 +48,10 @@ Grafana, Loki or ELK on this VPS.
 - Idle container: **~49 MB RAM**, **0% CPU**.
 - `/api/health`: **2.3-2.7 ms** locally.
 - `/pricing` SSR through the container: **115-178 ms** with a warm Node process.
-- Disk after image build: **25 GB used / 48 GB**, ~24 GB free.
+- Disk after image build: **23 GB used / 48 GB**, ~25 GB free.
+- Old image/build-cache cleanup is automatic: every deploy prunes old Twino
+  images (keeping current + rollback target) and cache older than 7 days; a
+  weekly cron at Sunday 04:30 runs the same cleanup.
 - Host RAM after deploy: ~1.1 GB used, ~2.8 GB available (plus 2 GB swap).
 - Publishing cron: `{"reaped":0,"processed":0,"results":[]}`; health cron OK.
 
@@ -154,6 +158,10 @@ Implemented:
   existing deploy user (see gaps).
 - Nginx security headers + report-only CSP; HSTS.
 - Rate limits on `/api/` and `/api/auth/`; cron path is localhost-only.
+- CI runs `bun audit --prod` (report only) and a gitleaks secret scan on every
+  push.
+- Docker image/build-cache cleanup on every deploy plus a weekly cron, so
+  repeated deploys cannot fill the disk.
 
 Gaps / risks to review:
 

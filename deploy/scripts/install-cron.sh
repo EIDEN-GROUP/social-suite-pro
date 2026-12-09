@@ -13,6 +13,7 @@ cat >> "$TMP" <<EOF
 15 2 * * * cd $DIR && ./scripts/backup-supabase.sh >> backups/backup.log 2>&1
 */5 * * * * cd $DIR && ./scripts/healthcheck.sh >> healthcheck.log 2>&1
 0 3 * * * cd $DIR && ./scripts/cron-publish.sh >> cron-publish.log 2>&1
+30 4 * * 0 cd $DIR && ./scripts/cleanup-images.sh >> cleanup.log 2>&1
 EOF
 
 crontab "$TMP"

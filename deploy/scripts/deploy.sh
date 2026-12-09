@@ -46,7 +46,20 @@ done
 
 if [ "$healthy" = "1" ]; then
   echo "Deploy OK: $IMAGE"
+  # Keep only the running image and the rollback target; everything else for
+  # Twino is pruned so repeated deploys cannot fill the 48 GB disk.
+  previous="$(cat "$PREVIOUS_FILE" 2>/dev/null || true)"
+  docker images --format '{{.Repository}}:{{.Tag}}' \
+    | grep '^ghcr.io/eiden-group/social-suite-pro:' | while read -r ref; do
+    if [ "$ref" = "$IMAGE" ] || { [ -n "$previous" ] && [ "$ref" = "$previous" ]; }; then
+      continue
+    fi
+    echo "Removing old image $ref"
+    docker image rm "$ref" >/dev/null 2>&1 || true
+  done
+  docker image rm twino:local >/dev/null 2>&1 || true
   docker image prune -f >/dev/null 2>&1 || true
+  docker builder prune -f --filter until=168h >/dev/null 2>&1 || true
   exit 0
 fi
 
