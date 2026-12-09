@@ -165,10 +165,16 @@ Implemented:
 
 Gaps / risks to review:
 
-- **SSH password login is still enabled.** Once key access is confirmed, set
-  `PasswordAuthentication no` and keep the password as break-glass only.
-- UFW exposes **3389** and the BMS **3001/3002** ports publicly. Review whether
-  they are needed; Twino does not use them.
+- **SSH password login is still enabled** (`PasswordAuthentication yes`), while
+  public-key auth is enabled and 4 keys are installed. Once the owner's key is
+  confirmed working, set `PasswordAuthentication no`.
+- `unattended-upgrades` is enabled and active (good).
+- fail2ban is active but only has the `sshd` jail.
+- UFW exposes **3389/Anywhere**; the BMS containers publish **3001** and **3002**
+  on `0.0.0.0`; `8081` is public for eiden-reach. Twino uses none of these.
+  Review before removing, as BMS/Windows access may need them.
+- These were deliberately not changed to avoid locking out the owner or breaking
+  BMS/eiden-reach.
 - `PADDLE_API_KEY` is missing in the local `.env.live` used to build the VPS
   runtime env. Checkout/webhooks work without it; the customer portal does not.
   Add the live key to `.env.production` on the VPS.
