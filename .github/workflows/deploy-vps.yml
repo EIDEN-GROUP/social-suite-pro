@@ -66,33 +66,43 @@ jobs:
             VITE_PADDLE_SOLO_DISCOUNT=${{ vars.VITE_PADDLE_SOLO_DISCOUNT }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      - name: Make the GHCR package public (best effort)
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Export image for the VPS
         run: |
-          gh api --method PATCH \
-            /orgs/EIDEN-GROUP/packages/container/social-suite-pro/visibility \
-            -f visibility=public || true
+          docker pull "${{ env.IMAGE_NAME }}:${{ github.sha }}"
+          docker save "${{ env.IMAGE_NAME }}:${{ github.sha }}" | gzip -1 > twino-image.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: twino-image
+          path: twino-image.tar.gz
+          retention-days: 1
 
   deploy:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - name: Deploy over SSH
+      - uses: actions/download-artifact@v4
+        with:
+          name: twino-image
+      - name: Copy image to VPS
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          source: twino-image.tar.gz
+          target: /home/deploy/twino
+      - name: Load and deploy over SSH
         uses: appleboy/ssh-action@v1.2.0
         env:
-          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
-          GHCR_USER: ${{ github.actor }}
           IMAGE: ${{ env.IMAGE_NAME }}:${{ github.sha }}
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
-          envs: GHCR_TOKEN,GHCR_USER,IMAGE
+          envs: IMAGE
           script: |
             set -e
-            if [ -n "$GHCR_TOKEN" ]; then
-              echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
-            fi
             cd /home/deploy/twino
+            gunzip -c twino-image.tar.gz | docker load
+            rm -f twino-image.tar.gz
             ./deploy.sh "$IMAGE"
