@@ -9,7 +9,8 @@ if [ -z "$IMAGE" ]; then
   exit 2
 fi
 
-cd "$(dirname "$0")/.."
+# The script can live either in /home/deploy/twino or in its scripts/ directory.
+cd "${TWINO_DIR:-/home/deploy/twino}"
 
 COMPOSE="docker compose -f docker-compose.production.yml"
 PREVIOUS_FILE=".previous-image"
@@ -19,8 +20,12 @@ if docker inspect twino-app >/dev/null 2>&1; then
   docker inspect -f '{{.Config.Image}}' twino-app > "$PREVIOUS_FILE" || true
 fi
 
-echo "Pulling $IMAGE ..."
-TWINO_IMAGE="$IMAGE" $COMPOSE pull
+if docker image inspect "$IMAGE" >/dev/null 2>&1; then
+  echo "Using local image $IMAGE"
+else
+  echo "Pulling $IMAGE ..."
+  TWINO_IMAGE="$IMAGE" $COMPOSE pull
+fi
 
 echo "Starting $IMAGE ..."
 TWINO_IMAGE="$IMAGE" $COMPOSE up -d --remove-orphans
