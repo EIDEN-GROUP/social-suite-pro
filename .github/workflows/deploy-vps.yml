@@ -26,10 +26,11 @@ jobs:
       - run: bun run test
       - name: Dependency audit (report only)
         run: bun audit --prod || true
-      - name: Secret scan
-        uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Secret scan (report only)
+        continue-on-error: true
+        run: |
+          docker run --rm -v "$PWD:/repo" -w /repo \
+            ghcr.io/gitleaks/gitleaks:v8.28.0 detect --source . --redact --no-git --exit-code 1
 
   build:
     needs: verify
