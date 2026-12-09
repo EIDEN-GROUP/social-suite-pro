@@ -1,0 +1,73 @@
+# syntax=docker/dockerfile:1.7
+# Twino production image. Builds the TanStack Start/Nitro app for Node and runs
+# it as a non-root user. VITE_* values are public and needed at build time;
+# runtime secrets come from env_file and are never baked into the image.
+
+FROM oven/bun:1.4.5-alpine AS deps
+WORKDIR /app
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
+
+FROM oven/bun:1.4.5-alpine AS prod-deps
+WORKDIR /app
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile --production
+
+FROM deps AS build
+WORKDIR /app
+COPY . .
+
+ARG VITE_SUPABASE_PROJECT_ID=""
+ARG VITE_SUPABASE_URL=""
+ARG VITE_SUPABASE_PUBLISHABLE_KEY=""
+ARG VITE_PADDLE_CLIENT_TOKEN=""
+ARG VITE_PADDLE_ENV="production"
+ARG VITE_PADDLE_PRICE_SOLO_MONTHLY=""
+ARG VITE_PADDLE_PRICE_SOLO_YEARLY=""
+ARG VITE_PADDLE_PRICE_SOLO_ONETIME=""
+ARG VITE_PADDLE_PRICE_STUDIO_MONTHLY=""
+ARG VITE_PADDLE_PRICE_STUDIO_YEARLY=""
+ARG VITE_PADDLE_PRICE_AGENCY_MONTHLY=""
+ARG VITE_PADDLE_PRICE_AGENCY_YEARLY=""
+ARG VITE_PADDLE_PRICE_NETWORK_MONTHLY=""
+ARG VITE_PADDLE_PRICE_NETWORK_YEARLY=""
+ARG VITE_PADDLE_ONETIME_SOLO="0"
+ARG VITE_PADDLE_SOLO_DISCOUNT=""
+
+ENV VITE_SUPABASE_PROJECT_ID=$VITE_SUPABASE_PROJECT_ID \
+    VITE_SUPABASE_URL=$VITE_SUPABASE_URL \
+    VITE_SUPABASE_PUBLISHABLE_KEY=$VITE_SUPABASE_PUBLISHABLE_KEY \
+    VITE_PADDLE_CLIENT_TOKEN=$VITE_PADDLE_CLIENT_TOKEN \
+    VITE_PADDLE_ENV=$VITE_PADDLE_ENV \
+    VITE_PADDLE_PRICE_SOLO_MONTHLY=$VITE_PADDLE_PRICE_SOLO_MONTHLY \
+    VITE_PADDLE_PRICE_SOLO_YEARLY=$VITE_PADDLE_PRICE_SOLO_YEARLY \
+    VITE_PADDLE_PRICE_SOLO_ONETIME=$VITE_PADDLE_PRICE_SOLO_ONETIME \
+    VITE_PADDLE_PRICE_STUDIO_MONTHLY=$VITE_PADDLE_PRICE_STUDIO_MONTHLY \
+    VITE_PADDLE_PRICE_STUDIO_YEARLY=$VITE_PADDLE_PRICE_STUDIO_YEARLY \
+    VITE_PADDLE_PRICE_AGENCY_MONTHLY=$VITE_PADDLE_PRICE_AGENCY_MONTHLY \
+    VITE_PADDLE_PRICE_AGENCY_YEARLY=$VITE_PADDLE_PRICE_AGENCY_YEARLY \
+    VITE_PADDLE_PRICE_NETWORK_MONTHLY=$VITE_PADDLE_PRICE_NETWORK_MONTHLY \
+    VITE_PADDLE_PRICE_NETWORK_YEARLY=$VITE_PADDLE_PRICE_NETWORK_YEARLY \
+    VITE_PADDLE_ONETIME_SOLO=$VITE_PADDLE_ONETIME_SOLO \
+    VITE_PADDLE_SOLO_DISCOUNT=$VITE_PADDLE_SOLO_DISCOUNT \
+    NITRO_PRESET=node-server
+RUN bun run build
+
+FROM node:22.12.0-alpine3.20 AS runtime
+WORKDIR /app
+
+ENV NODE_ENV=production \
+    HOST=0.0.0.0 \
+    PORT=3000
+
+RUN addgroup -S app && adduser -S app -G app
+COPY --from=prod-deps --chown=app:app /app/node_modules ./node_modules
+COPY --from=build --chown=app:app /app/.output ./.output
+
+USER app
+EXPOSE 3000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+
+CMD ["node", ".output/server/index.mjs"]

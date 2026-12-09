@@ -1,0 +1,180 @@
+# Twino on the VPS (1 vCPU / 4 GB)
+
+Production deployment for `twino.eiden-group.com` on the existing EIDEN VPS.
+Supabase stays managed and external; the VPS runs only the Twino web container
+and reuses the existing Nginx/Postgres stack where needed.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  U[Browser] -->|HTTPS 443| N[eiden-nginx container]
+  N -->|127.0.0.1:3100| T[twino-app container]
+  T -->|HTTPS| S[(Supabase: Auth, Postgres, Storage)]
+  T -->|HTTPS| P[Paddle Billing]
+  T -->|HTTPS| C[Composio]
+  H[Host Nginx :80] -->|ACME + redirect| U
+  GH[GitHub Actions] -->|image| R[(GHCR)]
+  R -->|pull| T
+```
+
+- **Host Nginx (:80)** handles ACME challenges and redirects to HTTPS.
+- **eiden-nginx container (:443)** terminates TLS and proxies
+  `twino.eiden-group.com` to `127.0.0.1:3100`. It is host-networked and already
+  serves the other eiden-group sites; the Twino config is an additive file.
+- **twino-app** is one Node 22 container, non-root, capped at 768 MB / 0.75 CPU.
+- **No local Postgres/Redis for Twino** - Supabase provides database, auth and
+  storage. Adding local copies would waste RAM and duplicate the source of truth.
+- **Publishing cron** hits `http://127.0.0.1:3100/api/cron/publish` with
+  `CRON_SECRET`, replacing the former Vercel cron.
+
+## Resource plan (measured)
+
+| Component                     | Limit / usage                                           |
+| ----------------------------- | ------------------------------------------------------- |
+| Twino container               | 768 MB limit, 256 MB reservation, 0.75 CPU; ~80 MB idle |
+| Nginx (existing)              | shared, already running                                 |
+| Postgres/Redis (existing BMS) | untouched                                               |
+| Swap                          | 2 GB existing                                           |
+| Build cache                   | prune after deploys; keep < 3 GB                        |
+| Disk headroom                 | 26 GB free before build, monitor > 20% free             |
+
+One app container + existing Nginx is the whole Twino footprint. No Prometheus,
+Grafana, Loki or ELK on this VPS.
+
+## Measured results (2026-12-09, VPS)
+
+- Idle container: **~49 MB RAM**, **0% CPU**.
+- `/api/health`: **2.3-2.7 ms** locally.
+- `/pricing` SSR through the container: **115-178 ms** with a warm Node process.
+- Disk after image build: **25 GB used / 48 GB**, ~24 GB free.
+- Host RAM after deploy: ~1.1 GB used, ~2.8 GB available (plus 2 GB swap).
+- Publishing cron: `{"reaped":0,"processed":0,"results":[]}`; health cron OK.
+
+These are single-request measurements, not a load test. Add real load testing
+(k6/autocannon) before promising a concurrency number.
+
+## Current state (2026-12-09)
+
+- Image built on the VPS as `twino:local`; container `twino-app` is healthy on
+  `127.0.0.1:3100`.
+- `/api/health` returns `{"ok":true}`; `/`, `/pricing`, `/terms` return 200
+  through the container with `Host: twino.eiden-group.com`.
+- Live Paddle IDs/client token are baked into the image.
+- Host Nginx port-80 ACME/redirect block is installed.
+- **DNS still points to Vercel.** `twino.eiden-group.com` must become an A record
+  to `76.13.58.6` before the certificate can be issued.
+- 443 site is intentionally not installed until the certificate exists.
+
+## Cutover (one external step)
+
+1. At Hostinger DNS, change `twino.eiden-group.com` from Vercel to:
+   `A 76.13.58.6` (TTL low, e.g. 300).
+2. Confirm: `dig +short twino.eiden-group.com A` returns `76.13.58.6`.
+3. On the VPS as root:
+   ```sh
+   /home/deploy/twino/scripts/cutover.sh
+   ```
+   It verifies DNS, installs the port-80 block, issues the Let's Encrypt cert,
+   installs the 443 site into `eiden-nginx`, reloads it and checks
+   `https://twino.eiden-group.com/api/health`.
+4. Keep the Vercel deployment until HTTPS is verified, then it can be retired.
+
+## Deploy / rollback
+
+CI: `.github/workflows/deploy-vps.yml` runs typecheck, lint, tests, builds an
+amd64 image, pushes `ghcr.io/eiden-group/social-suite-pro:<sha>`, then runs
+`/home/deploy/twino/deploy.sh <image>` over SSH.
+
+Manual deploy:
+
+```sh
+cd /home/deploy/twino
+./deploy.sh ghcr.io/eiden-group/social-suite-pro:<sha>
+```
+
+`deploy.sh` records the previous image in `.previous-image`, waits for Docker
+health, and automatically rolls back if the new container is unhealthy.
+
+Rollback by hand:
+
+```sh
+cd /home/deploy/twino
+TWINO_IMAGE=<previous-image> docker compose -f docker-compose.production.yml up -d
+```
+
+Required GitHub repository settings:
+
+- Secrets: `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`,
+  `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_PADDLE_CLIENT_TOKEN`, optional
+  `GHCR_TOKEN` (only if the GHCR package is private).
+- Variables: `VITE_SUPABASE_PROJECT_ID`, `VITE_SUPABASE_URL`, all
+  `VITE_PADDLE_PRICE_*`, `VITE_PADDLE_ONETIME_SOLO`, `VITE_PADDLE_SOLO_DISCOUNT`.
+
+The current image can also be rebuilt on the VPS:
+
+```sh
+cd /home/deploy/twino
+TWINO_LOCAL_IMAGE=twino:local docker compose -f docker-compose.build.yml --env-file build.env build
+TWINO_IMAGE=twino:local docker compose -f docker-compose.production.yml up -d
+```
+
+## Backups
+
+Twino's database is Supabase, so there is no local Postgres volume to back up.
+`scripts/backup-supabase.sh` uses `pg_dump` through a throwaway container when
+`SUPABASE_DB_URL` is set in `.env.production`; it keeps 14 daily files and
+refuses to silently accept an empty dump. `scripts/restore-supabase.sh` is
+interactive and destructive.
+
+Cron entries (`scripts/install-cron.sh`):
+
+- 02:15 daily database dump
+- every 5 minutes `/api/health`
+- 03:00 daily publishing runner
+
+Copy backups off the VPS (Cloudflare R2/S3 or another host). A same-VPS backup
+does not survive disk loss.
+
+## Security checklist
+
+Implemented:
+
+- UFW active; 22/80/443 allowed (3389 and 8081 already existed).
+- fail2ban active.
+- Docker containers run as non-root with `no-new-privileges`, dropped
+  capabilities, memory/CPU/PID limits, JSON log rotation.
+- Postgres/Redis not exposed by Twino (Supabase external).
+- Secrets only in `/home/deploy/twino/.env.production` (mode 600), never Git.
+- SSH key for GitHub Actions added; password login is still enabled for the
+  existing deploy user (see gaps).
+- Nginx security headers + report-only CSP; HSTS.
+- Rate limits on `/api/` and `/api/auth/`; cron path is localhost-only.
+
+Gaps / risks to review:
+
+- **SSH password login is still enabled.** Once key access is confirmed, set
+  `PasswordAuthentication no` and keep the password as break-glass only.
+- UFW exposes **3389** and the BMS **3001/3002** ports publicly. Review whether
+  they are needed; Twino does not use them.
+- `PADDLE_API_KEY` is missing in the local `.env.live` used to build the VPS
+  runtime env. Checkout/webhooks work without it; the customer portal does not.
+  Add the live key to `.env.production` on the VPS.
+- `SUPABASE_DB_URL` is missing, so DB backups currently skip.
+- CSP is report-only until the browser console is checked on production.
+- eiden-nginx is owned by the BMS stack. Twino's 443 site is additive, but if
+  the BMS stack is removed/recreated, eiden-nginx (and Twino TLS) must be kept.
+- The existing BMS stack still owns Postgres/Redis; do not delete its volumes.
+- No Cloudflare zone exists for `eiden-group.com` (nameservers are Hostinger),
+  so Cloudflare MCP cannot manage this domain yet. Cloudflare WAF/proxy would
+  require moving nameservers or adding a proxied zone.
+
+## Future scaling
+
+- Move Twino to its own Nginx (or keep host Nginx on 443) when BMS is retired.
+- Increase container memory/CPU first; a 2 vCPU / 8 GB VPS is the next step.
+- Move Supabase to a paid tier or a dedicated Postgres before adding workers.
+- Add a dedicated worker container for publishing if cron duration grows.
+- Add Cloudflare in front for WAF/rate limiting once DNS is on Cloudflare.
+- Only then consider multiple app instances/load balancer; currently one
+  container is correct for the workload.

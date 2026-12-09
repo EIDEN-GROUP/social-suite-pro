@@ -35,6 +35,9 @@ dist-ssr
 # Local env secrets
 .env
 .env.live
+.env.production
+deploy/build.env
+deploy/.env*
 
 .playwright-images
 .playwright-mcp

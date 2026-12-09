@@ -1,0 +1,98 @@
+name: Deploy to VPS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: vps-production
+  cancel-in-progress: false
+
+env:
+  IMAGE_NAME: ghcr.io/eiden-group/social-suite-pro
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - run: bun run typecheck
+      - run: bun run lint
+      - run: bun run test
+
+  build:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ env.IMAGE_NAME }}:${{ github.sha }}
+            ${{ env.IMAGE_NAME }}:latest
+          build-args: |
+            VITE_SUPABASE_PROJECT_ID=${{ vars.VITE_SUPABASE_PROJECT_ID }}
+            VITE_SUPABASE_URL=${{ vars.VITE_SUPABASE_URL }}
+            VITE_SUPABASE_PUBLISHABLE_KEY=${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+            VITE_PADDLE_CLIENT_TOKEN=${{ secrets.VITE_PADDLE_CLIENT_TOKEN }}
+            VITE_PADDLE_ENV=production
+            VITE_PADDLE_PRICE_SOLO_MONTHLY=${{ vars.VITE_PADDLE_PRICE_SOLO_MONTHLY }}
+            VITE_PADDLE_PRICE_SOLO_YEARLY=${{ vars.VITE_PADDLE_PRICE_SOLO_YEARLY }}
+            VITE_PADDLE_PRICE_SOLO_ONETIME=${{ vars.VITE_PADDLE_PRICE_SOLO_ONETIME }}
+            VITE_PADDLE_PRICE_STUDIO_MONTHLY=${{ vars.VITE_PADDLE_PRICE_STUDIO_MONTHLY }}
+            VITE_PADDLE_PRICE_STUDIO_YEARLY=${{ vars.VITE_PADDLE_PRICE_STUDIO_YEARLY }}
+            VITE_PADDLE_PRICE_AGENCY_MONTHLY=${{ vars.VITE_PADDLE_PRICE_AGENCY_MONTHLY }}
+            VITE_PADDLE_PRICE_AGENCY_YEARLY=${{ vars.VITE_PADDLE_PRICE_AGENCY_YEARLY }}
+            VITE_PADDLE_PRICE_NETWORK_MONTHLY=${{ vars.VITE_PADDLE_PRICE_NETWORK_MONTHLY }}
+            VITE_PADDLE_PRICE_NETWORK_YEARLY=${{ vars.VITE_PADDLE_PRICE_NETWORK_YEARLY }}
+            VITE_PADDLE_ONETIME_SOLO=${{ vars.VITE_PADDLE_ONETIME_SOLO }}
+            VITE_PADDLE_SOLO_DISCOUNT=${{ vars.VITE_PADDLE_SOLO_DISCOUNT }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Make the GHCR package public (best effort)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api --method PATCH \
+            /orgs/EIDEN-GROUP/packages/container/social-suite-pro/visibility \
+            -f visibility=public || true
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy over SSH
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+          IMAGE: ${{ env.IMAGE_NAME }}:${{ github.sha }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          envs: GHCR_TOKEN,GHCR_USER,IMAGE
+          script: |
+            set -e
+            if [ -n "$GHCR_TOKEN" ]; then
+              echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+            fi
+            cd /home/deploy/twino
+            ./deploy.sh "$IMAGE"

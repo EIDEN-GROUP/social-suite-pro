@@ -19,6 +19,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
+import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as CSlugRouteImport } from './routes/c.$slug'
 import { Route as DemoStudioRouteImport } from './routes/demo.studio'
 import { Route as FrIndexRouteImport } from './routes/fr.index'
@@ -96,6 +97,11 @@ const AuthenticatedOnboardingRoute = AuthenticatedOnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
   getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const ApiHealthRoute = ApiHealthRouteImport.update({
+  id: '/api/health',
+  path: '/api/health',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const CSlugRoute = CSlugRouteImport.update({
   id: '/c/$slug',
@@ -261,6 +267,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/onboarding': typeof AuthenticatedOnboardingRoute
+  '/api/health': typeof ApiHealthRoute
   '/c/$slug': typeof CSlugRoute
   '/demo/studio': typeof DemoStudioRoute
   '/fr/pricing': typeof FrPricingRoute
@@ -299,6 +306,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
+  '/api/health': typeof ApiHealthRoute
   '/c/$slug': typeof CSlugRoute
   '/demo/studio': typeof DemoStudioRoute
   '/fr/pricing': typeof FrPricingRoute
@@ -340,6 +348,7 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
+  '/api/health': typeof ApiHealthRoute
   '/c/$slug': typeof CSlugRoute
   '/demo/studio': typeof DemoStudioRoute
   '/fr/pricing': typeof FrPricingRoute
@@ -381,6 +390,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/admin'
     | '/onboarding'
+    | '/api/health'
     | '/c/$slug'
     | '/demo/studio'
     | '/fr/pricing'
@@ -419,6 +429,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/terms'
     | '/onboarding'
+    | '/api/health'
     | '/c/$slug'
     | '/demo/studio'
     | '/fr/pricing'
@@ -459,6 +470,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/_authenticated/admin'
     | '/_authenticated/onboarding'
+    | '/api/health'
     | '/c/$slug'
     | '/demo/studio'
     | '/fr/pricing'
@@ -498,6 +510,7 @@ export interface RootRouteChildren {
   RefundRoute: typeof RefundRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   TermsRoute: typeof TermsRoute
+  ApiHealthRoute: typeof ApiHealthRoute
   CSlugRoute: typeof CSlugRoute
   DemoStudioRoute: typeof DemoStudioRoute
   FrPricingRoute: typeof FrPricingRoute
@@ -582,6 +595,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/onboarding'
       preLoaderRoute: typeof AuthenticatedOnboardingRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/health': {
+      id: '/api/health'
+      path: '/api/health'
+      fullPath: '/api/health'
+      preLoaderRoute: typeof ApiHealthRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/c/$slug': {
       id: '/c/$slug'
@@ -848,6 +868,7 @@ const rootRouteChildren: RootRouteChildren = {
   RefundRoute: RefundRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   TermsRoute: TermsRoute,
+  ApiHealthRoute: ApiHealthRoute,
   CSlugRoute: CSlugRoute,
   DemoStudioRoute: DemoStudioRoute,
   FrPricingRoute: FrPricingRoute,

@@ -1,0 +1,42 @@
+# Twino on the 1 vCPU / 4 GB VPS. One app container, no local database or
+# Redis: Supabase remains the managed database/auth/storage backend.
+#
+# Usage from /home/deploy/twino:
+#   TWINO_IMAGE=ghcr.io/eiden-group/social-suite-pro:<tag> docker compose -f docker-compose.production.yml up -d
+services:
+  twino:
+    image: ${TWINO_IMAGE:-ghcr.io/eiden-group/social-suite-pro:latest}
+    container_name: twino-app
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    ports:
+      - "127.0.0.1:3100:3000"
+    mem_limit: 768m
+    mem_reservation: 256m
+    cpus: 0.75
+    pids_limit: 256
+    stop_grace_period: 20s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp:size=64m
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

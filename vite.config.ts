@@ -6,6 +6,10 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+/** Vercel stays the default; the VPS Docker image sets NITRO_PRESET=node-server. */
+const nitroPreset = process.env.NITRO_PRESET || "vercel";
+const isVercel = nitroPreset === "vercel";
+
 export default defineConfig({
   // Allow the Tailscale Funnel hostname to reach the local dev server so
   // Paddle sandbox checkout and webhook delivery work over public HTTPS.
@@ -20,16 +24,21 @@ export default defineConfig({
   tanstackStart: {
     server: { entry: "server" },
   },
-  nitro: {
-    preset: "vercel",
-    // 'vercel' is a valid Nitro preset option but isn't declared in the
-    // wrapper's published types yet; it's still passed through at build time.
-    // @ts-expect-error - known gap in @lovable.dev/vite-tanstack-config types
-    vercel: { entryFormat: "node" },
-    output: {
-      dir: ".vercel/output",
-      serverDir: ".vercel/output/functions/__server.func",
-      publicDir: ".vercel/output/static",
-    },
-  },
+  nitro: isVercel
+    ? {
+        preset: "vercel",
+        // 'vercel' is a valid Nitro preset option but isn't declared in the
+        // wrapper's published types yet; it's still passed through at build time.
+        // @ts-expect-error - known gap in @lovable.dev/vite-tanstack-config types
+        vercel: { entryFormat: "node" },
+        output: {
+          dir: ".vercel/output",
+          serverDir: ".vercel/output/functions/__server.func",
+          publicDir: ".vercel/output/static",
+        },
+      }
+    : {
+        preset: nitroPreset,
+        output: { dir: ".output" },
+      },
 });
