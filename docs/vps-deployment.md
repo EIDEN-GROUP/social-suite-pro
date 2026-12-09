@@ -56,15 +56,19 @@ These are single-request measurements, not a load test. Add real load testing
 
 ## Current state (2026-12-09)
 
-- Image built on the VPS as `twino:local`; container `twino-app` is healthy on
-  `127.0.0.1:3100`.
-- `/api/health` returns `{"ok":true}`; `/`, `/pricing`, `/terms` return 200
-  through the container with `Host: twino.eiden-group.com`.
-- Live Paddle IDs/client token are baked into the image.
+- CI/CD is green: `.github/workflows/deploy-vps.yml` builds, tests, exports the
+  image, copies it to the VPS and deploys it. The running image is
+  `ghcr.io/eiden-group/social-suite-pro:2302f10...` (CI-built).
+- Container `twino-app` is healthy on `127.0.0.1:3100`; `/api/health`,
+  `/`, `/pricing` and `/terms` return 200 through it.
+- Live Paddle IDs/client token are baked into the image; the production webhook
+  secret and Supabase server keys are in `/home/deploy/twino/.env.production`.
 - Host Nginx port-80 ACME/redirect block is installed.
 - **DNS still points to Vercel.** `twino.eiden-group.com` must become an A record
   to `76.13.58.6` before the certificate can be issued.
 - 443 site is intentionally not installed until the certificate exists.
+- The GHCR package is private, so the workflow deploys the exported image
+  artifact rather than pulling from GHCR. `GHCR_TOKEN` is not required.
 
 ## Cutover (one external step)
 
