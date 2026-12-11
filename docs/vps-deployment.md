@@ -60,46 +60,33 @@ These are single-request measurements, not a load test. Add real load testing
 
 ## Current state (2026-12-11)
 
+- **`https://twino.digital` is live on the VPS** (apex + `www`), with a valid
+  Let's Encrypt certificate (expires 2027-03-11, auto-renew).
 - CI/CD is green: `.github/workflows/deploy-vps.yml` builds, tests, exports the
   image, copies it to the VPS and deploys it with health check + rollback.
-- Container `twino-app` is healthy on `127.0.0.1:3100`; `/api/health`,
-  `/`, `/pricing` and `/terms` return 200 through it.
+- Container `twino-app` is healthy on `127.0.0.1:3100`.
 - The app, canonical URLs, sitemap/robots/llms, legal pages and email templates
-  now use **`twino.digital`**.
-- VPS runtime `APP_BASE_URL` is `https://twino.digital`.
-- Live Paddle IDs/client token are baked into the image; Paddle secrets and
-  Supabase server keys are in `/home/deploy/twino/.env.production`.
-- Host Nginx port-80 ACME/redirect block is installed for `twino.digital`.
-- **DNS currently resolves `twino.digital` to `2.57.91.91`, not the VPS.**
-  Change the A record to `76.13.58.6` before issuing the certificate.
-- 443 site is intentionally not installed until the certificate exists.
+  use **`twino.digital`**; VPS runtime `APP_BASE_URL` is `https://twino.digital`.
+- The Paddle live webhook destination now points at
+  `https://twino.digital/api/paddle/webhook`; a signed test event verified the
+  signature on the new domain.
+- Old `twino.eiden-group.com` is still up and untouched.
 - The GHCR package is private, so the workflow deploys the exported image
   artifact rather than pulling from GHCR. `GHCR_TOKEN` is not required.
+- Note: the 443 config must NOT include a `listen 80` server block — the
+  `eiden-nginx` container shares the host network and :80 belongs to host Nginx.
+  A duplicate :80 bind makes reload fail silently and keeps the old config.
 
-## Cutover (external steps)
+## Remaining external steps
 
-1. At Hostinger DNS, change `twino.digital` to:
-   `A 76.13.58.6` (TTL low, e.g. 300).
-2. Confirm: `dig +short twino.digital A` returns `76.13.58.6`.
-3. In Paddle live, submit `twino.digital` under **My account > Settings >
-   Website approval**. Paddle currently has only `twino.eiden-group.com`
-   approved. Do not change the default payment link until `twino.digital` is
-   approved.
-4. In Supabase **Authentication > URL Configuration**, add
-   `https://twino.digital` and `https://twino.digital/**` as redirect URLs,
-   and make it the Site URL. Otherwise auth emails still return to the old
-   domain.
-5. On the VPS as root:
-   ```sh
-   /home/deploy/twino/scripts/cutover.sh
-   ```
-   It verifies DNS, installs the port-80 block, issues the Let's Encrypt cert,
-   installs the 443 site into `eiden-nginx`, reloads it and checks
-   `https://twino.digital/api/health`.
-6. After Paddle approves the domain, update the live default payment link to
-   `https://twino.digital` and switch the Paddle webhook destination to
-   `https://twino.digital/api/paddle/webhook`.
-7. Keep the old deployment until HTTPS and a test checkout are verified.
+1. **Paddle live website approval:** submit `twino.digital` under
+   **My account > Settings > Website approval**. Paddle currently has only
+   `twino.eiden-group.com` approved. Once approved, switch the live default
+   payment link to `https://twino.digital` (`PATCH /settings/checkout-url`).
+2. **Supabase Auth URL Configuration:** add `https://twino.digital` and
+   `https://twino.digital/**` as redirect URLs and set it as the Site URL.
+3. Verify a real checkout once Paddle approval lands, then retire the old
+   `twino.eiden-group.com` deployment.
 
 ## Deploy / rollback
 

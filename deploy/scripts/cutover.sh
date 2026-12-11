@@ -24,7 +24,7 @@ fi
 
 if [ ! -f "/etc/letsencrypt/live/$DOMAIN/fullchain.pem" ]; then
   echo "Requesting Let's Encrypt certificate for $DOMAIN ..."
-  certbot certonly --webroot -w /var/www/certbot -d "$DOMAIN" \
+  certbot certonly --webroot -w /var/www/certbot -d "$DOMAIN" -d "www.$DOMAIN" \
     --non-interactive --agree-tos -m "$EMAIL"
 fi
 

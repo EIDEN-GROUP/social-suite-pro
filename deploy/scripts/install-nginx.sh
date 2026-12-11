@@ -22,7 +22,7 @@ systemctl reload nginx
 if [ ! -f /etc/letsencrypt/live/twino.digital/fullchain.pem ]; then
   echo "TLS certificate missing; port 443 site not installed yet."
   echo "After DNS points here, run:"
-  echo "  certbot certonly --webroot -w /var/www/certbot -d twino.digital \\"
+  echo "  certbot certonly --webroot -w /var/www/certbot -d twino.digital -d www.twino.digital \\"
   echo "    --non-interactive --agree-tos -m ${NOTIFY_EMAIL:-contact@eiden-group.com}"
   echo "  $0"
   exit 0
