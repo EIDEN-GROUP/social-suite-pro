@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Run as root after changing the Hostinger DNS A record for twino.eiden-group.com
+# Run as root after changing the Hostinger DNS A record for twino.digital
 # to 76.13.58.6. Issues the certificate and enables the 443 site.
 set -euo pipefail
 
-DOMAIN="${DOMAIN:-twino.eiden-group.com}"
+DOMAIN="${DOMAIN:-twino.digital}"
 EXPECTED_IP="${EXPECTED_IP:-76.13.58.6}"
 EMAIL="${NOTIFY_EMAIL:-contact@eiden-group.com}"
 DIR="$(cd "$(dirname "$0")/.." && pwd)"

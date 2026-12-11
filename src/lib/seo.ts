@@ -9,7 +9,7 @@ import {
   webPageSchema,
 } from "./schema";
 
-const SITE = "https://twino.eiden-group.com";
+const SITE = "https://twino.digital";
 
 const COPY: Record<string, Record<Locale, { title: string; desc: string }>> = {
   "/": {

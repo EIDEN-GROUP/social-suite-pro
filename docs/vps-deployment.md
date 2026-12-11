@@ -1,6 +1,6 @@
 # Twino on the VPS (1 vCPU / 4 GB)
 
-Production deployment for `twino.eiden-group.com` on the existing EIDEN VPS.
+Production deployment for `twino.digital` on the existing EIDEN VPS.
 Supabase stays managed and external; the VPS runs only the Twino web container
 and reuses the existing Nginx/Postgres stack where needed.
 
@@ -20,7 +20,7 @@ flowchart LR
 
 - **Host Nginx (:80)** handles ACME challenges and redirects to HTTPS.
 - **eiden-nginx container (:443)** terminates TLS and proxies
-  `twino.eiden-group.com` to `127.0.0.1:3100`. It is host-networked and already
+  `twino.digital` to `127.0.0.1:3100`. It is host-networked and already
   serves the other eiden-group sites; the Twino config is an additive file.
 - **twino-app** is one Node 22 container, non-root, **read-only root filesystem**,
   init-process reaping, capped at 768 MB / 0.75 CPU.
@@ -58,35 +58,48 @@ Grafana, Loki or ELK on this VPS.
 These are single-request measurements, not a load test. Add real load testing
 (k6/autocannon) before promising a concurrency number.
 
-## Current state (2026-12-09)
+## Current state (2026-12-11)
 
 - CI/CD is green: `.github/workflows/deploy-vps.yml` builds, tests, exports the
-  image, copies it to the VPS and deploys it. The running image is
-  `ghcr.io/eiden-group/social-suite-pro:2302f10...` (CI-built).
+  image, copies it to the VPS and deploys it with health check + rollback.
 - Container `twino-app` is healthy on `127.0.0.1:3100`; `/api/health`,
   `/`, `/pricing` and `/terms` return 200 through it.
-- Live Paddle IDs/client token are baked into the image; the production webhook
-  secret and Supabase server keys are in `/home/deploy/twino/.env.production`.
-- Host Nginx port-80 ACME/redirect block is installed.
-- **DNS still points to Vercel.** `twino.eiden-group.com` must become an A record
-  to `76.13.58.6` before the certificate can be issued.
+- The app, canonical URLs, sitemap/robots/llms, legal pages and email templates
+  now use **`twino.digital`**.
+- VPS runtime `APP_BASE_URL` is `https://twino.digital`.
+- Live Paddle IDs/client token are baked into the image; Paddle secrets and
+  Supabase server keys are in `/home/deploy/twino/.env.production`.
+- Host Nginx port-80 ACME/redirect block is installed for `twino.digital`.
+- **DNS currently resolves `twino.digital` to `2.57.91.91`, not the VPS.**
+  Change the A record to `76.13.58.6` before issuing the certificate.
 - 443 site is intentionally not installed until the certificate exists.
 - The GHCR package is private, so the workflow deploys the exported image
   artifact rather than pulling from GHCR. `GHCR_TOKEN` is not required.
 
-## Cutover (one external step)
+## Cutover (external steps)
 
-1. At Hostinger DNS, change `twino.eiden-group.com` from Vercel to:
+1. At Hostinger DNS, change `twino.digital` to:
    `A 76.13.58.6` (TTL low, e.g. 300).
-2. Confirm: `dig +short twino.eiden-group.com A` returns `76.13.58.6`.
-3. On the VPS as root:
+2. Confirm: `dig +short twino.digital A` returns `76.13.58.6`.
+3. In Paddle live, submit `twino.digital` under **My account > Settings >
+   Website approval**. Paddle currently has only `twino.eiden-group.com`
+   approved. Do not change the default payment link until `twino.digital` is
+   approved.
+4. In Supabase **Authentication > URL Configuration**, add
+   `https://twino.digital` and `https://twino.digital/**` as redirect URLs,
+   and make it the Site URL. Otherwise auth emails still return to the old
+   domain.
+5. On the VPS as root:
    ```sh
    /home/deploy/twino/scripts/cutover.sh
    ```
    It verifies DNS, installs the port-80 block, issues the Let's Encrypt cert,
    installs the 443 site into `eiden-nginx`, reloads it and checks
-   `https://twino.eiden-group.com/api/health`.
-4. Keep the Vercel deployment until HTTPS is verified, then it can be retired.
+   `https://twino.digital/api/health`.
+6. After Paddle approves the domain, update the live default payment link to
+   `https://twino.digital` and switch the Paddle webhook destination to
+   `https://twino.digital/api/paddle/webhook`.
+7. Keep the old deployment until HTTPS and a test checkout are verified.
 
 ## Deploy / rollback
 

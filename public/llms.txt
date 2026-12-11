@@ -2,7 +2,7 @@
 
 > Twino is a social media review and approval studio for agencies and freelancers. It presents social campaigns exactly as they will appear, lets clients comment and approve from one link without an account, and can schedule or publish approved posts.
 
-- Canonical site: https://twino.eiden-group.com
+- Canonical site: https://twino.digital
 - Operator: EIDEN GROUP, Agadir Bay, Technopole 1, Bloc B101, Agadir 80000, Morocco
 - Contact: contact@eiden-group.com | +212 777 777 428
 - Languages: English (/), French (/fr)
@@ -12,13 +12,13 @@
 
 ## Key pages
 
-- [Home](https://twino.eiden-group.com/): product overview, how it works, features, pricing and FAQ.
-- [Pricing](https://twino.eiden-group.com/pricing): plans per client room, EUR card prices via Paddle and MAD estimates.
-- [French home](https://twino.eiden-group.com/fr): version française.
-- [French pricing](https://twino.eiden-group.com/fr/pricing): tarifs en français.
-- [Terms](https://twino.eiden-group.com/terms): terms of service.
-- [Privacy](https://twino.eiden-group.com/privacy): privacy policy (Moroccan law 09-08).
-- [Refunds](https://twino.eiden-group.com/refund): refund and cancellation policy.
+- [Home](https://twino.digital/): product overview, how it works, features, pricing and FAQ.
+- [Pricing](https://twino.digital/pricing): plans per client room, EUR card prices via Paddle and MAD estimates.
+- [French home](https://twino.digital/fr): version française.
+- [French pricing](https://twino.digital/fr/pricing): tarifs en français.
+- [Terms](https://twino.digital/terms): terms of service.
+- [Privacy](https://twino.digital/privacy): privacy policy (Moroccan law 09-08).
+- [Refunds](https://twino.digital/refund): refund and cancellation policy.
 
 ## Pricing facts
 
@@ -41,6 +41,6 @@
 
 ## Machine-readable
 
-- Sitemap: https://twino.eiden-group.com/sitemap.xml
-- Robots: https://twino.eiden-group.com/robots.txt
+- Sitemap: https://twino.digital/sitemap.xml
+- Robots: https://twino.digital/robots.txt
 - Structured data: Organization, WebSite, SoftwareApplication, Product/Offer and FAQPage JSON-LD on the public pages.

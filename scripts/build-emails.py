@@ -5,7 +5,7 @@ import pathlib, sys
 OUT = pathlib.Path(sys.argv[1])
 OUT.mkdir(parents=True, exist_ok=True)
 
-SITE = "https://twino.eiden-group.com"
+SITE = "https://twino.digital"
 INK, MUTED, LINE, PAGE = "#222222", "#6b6862", "#e5e3dd", "#f6f4f0"
 CORAL, CORAL_TEXT = "#d43d1a", "#c2380f"
 FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"

@@ -2,79 +2,79 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
-    <loc>https://twino.eiden-group.com/</loc>
+    <loc>https://twino.digital/</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
-    <xhtml:link rel="alternate" hreflang="en" href="https://twino.eiden-group.com/" />
-    <xhtml:link rel="alternate" hreflang="fr" href="https://twino.eiden-group.com/fr" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://twino.eiden-group.com/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://twino.digital/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://twino.digital/fr" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://twino.digital/" />
   </url>
   <url>
-    <loc>https://twino.eiden-group.com/pricing</loc>
+    <loc>https://twino.digital/pricing</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
-    <xhtml:link rel="alternate" hreflang="en" href="https://twino.eiden-group.com/pricing" />
-    <xhtml:link rel="alternate" hreflang="fr" href="https://twino.eiden-group.com/fr/pricing" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://twino.eiden-group.com/pricing" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://twino.digital/pricing" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://twino.digital/fr/pricing" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://twino.digital/pricing" />
   </url>
   <url>
-    <loc>https://twino.eiden-group.com/fr</loc>
+    <loc>https://twino.digital/fr</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="en" href="https://twino.eiden-group.com/" />
-    <xhtml:link rel="alternate" hreflang="fr" href="https://twino.eiden-group.com/fr" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://twino.digital/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://twino.digital/fr" />
   </url>
   <url>
-    <loc>https://twino.eiden-group.com/fr/pricing</loc>
+    <loc>https://twino.digital/fr/pricing</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="en" href="https://twino.eiden-group.com/pricing" />
-    <xhtml:link rel="alternate" hreflang="fr" href="https://twino.eiden-group.com/fr/pricing" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://twino.digital/pricing" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://twino.digital/fr/pricing" />
   </url>
   <url>
-    <loc>https://twino.eiden-group.com/terms</loc>
+    <loc>https://twino.digital/terms</loc>
     <lastmod>2026-12-08</lastmod>
     <priority>0.3</priority>
-    <xhtml:link rel="alternate" hreflang="en" href="https://twino.eiden-group.com/terms" />
-    <xhtml:link rel="alternate" hreflang="fr" href="https://twino.eiden-group.com/fr/terms" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://twino.digital/terms" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://twino.digital/fr/terms" />
   </url>
   <url>
-    <loc>https://twino.eiden-group.com/privacy</loc>
+    <loc>https://twino.digital/privacy</loc>
     <lastmod>2026-12-08</lastmod>
     <priority>0.3</priority>
-    <xhtml:link rel="alternate" hreflang="en" href="https://twino.eiden-group.com/privacy" />
-    <xhtml:link rel="alternate" hreflang="fr" href="https://twino.eiden-group.com/fr/privacy" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://twino.digital/privacy" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://twino.digital/fr/privacy" />
   </url>
   <url>
-    <loc>https://twino.eiden-group.com/refund</loc>
+    <loc>https://twino.digital/refund</loc>
     <lastmod>2026-12-08</lastmod>
     <priority>0.3</priority>
-    <xhtml:link rel="alternate" hreflang="en" href="https://twino.eiden-group.com/refund" />
-    <xhtml:link rel="alternate" hreflang="fr" href="https://twino.eiden-group.com/fr/refund" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://twino.digital/refund" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://twino.digital/fr/refund" />
   </url>
   <url>
-    <loc>https://twino.eiden-group.com/fr/terms</loc>
+    <loc>https://twino.digital/fr/terms</loc>
     <lastmod>2026-12-08</lastmod>
     <priority>0.2</priority>
-    <xhtml:link rel="alternate" hreflang="en" href="https://twino.eiden-group.com/terms" />
-    <xhtml:link rel="alternate" hreflang="fr" href="https://twino.eiden-group.com/fr/terms" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://twino.digital/terms" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://twino.digital/fr/terms" />
   </url>
   <url>
-    <loc>https://twino.eiden-group.com/fr/privacy</loc>
+    <loc>https://twino.digital/fr/privacy</loc>
     <lastmod>2026-12-08</lastmod>
     <priority>0.2</priority>
-    <xhtml:link rel="alternate" hreflang="en" href="https://twino.eiden-group.com/privacy" />
-    <xhtml:link rel="alternate" hreflang="fr" href="https://twino.eiden-group.com/fr/privacy" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://twino.digital/privacy" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://twino.digital/fr/privacy" />
   </url>
   <url>
-    <loc>https://twino.eiden-group.com/fr/refund</loc>
+    <loc>https://twino.digital/fr/refund</loc>
     <lastmod>2026-12-08</lastmod>
     <priority>0.2</priority>
-    <xhtml:link rel="alternate" hreflang="en" href="https://twino.eiden-group.com/refund" />
-    <xhtml:link rel="alternate" hreflang="fr" href="https://twino.eiden-group.com/fr/refund" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://twino.digital/refund" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://twino.digital/fr/refund" />
   </url>
 </urlset>

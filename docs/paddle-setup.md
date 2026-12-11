@@ -5,7 +5,7 @@ the existing Vercel deployment is untouched.
 
 ## 1. What was found
 
-- The live app at `http://twino.eiden-group.com/` is a TanStack Start app
+- The live app at `http://twino.digital/` is a TanStack Start app
   (Vite + Nitro, React 19, Supabase Auth/Postgres), with manual MAD invoicing:
   `plans`, `invoices`, `payments`, `plan_requests` and EIDEN's platform admin
   record payments by hand. There was no payment provider and no billing webhook.
@@ -163,7 +163,7 @@ session. Verify with `opencode mcp list`.
 ## 5a. Current live account state (audited through `paddle-live`)
 
 - Onboarding verification: **pending**.
-- Approved checkout domains: **none** (submit `twino.eiden-group.com` under
+- Approved checkout domains: **none** (submit `twino.digital` under
   **Paddle > My account > Settings > Website approval**; this is dashboard-only).
 - Live catalog: **empty**.
 - Live client token: **none**.
@@ -206,7 +206,7 @@ these are the external steps:
    yourself (gitignored). Live and sandbox catalogs are separate.
 2. **Add the legal pages.** Public `/terms`, `/privacy` and `/refund` pages with
    your real legal details; prices on the site must match the Paddle catalog.
-3. **Approve the domain.** Submit `twino.eiden-group.com` under **Paddle > My
+3. **Approve the domain.** Submit `twino.digital` under **Paddle > My
    account > Settings > Website approval** and wait for `approved`.
 4. **Complete verification.** `GET /verifications?verification_type=onboarding`
    must be `completed`, and payouts must be configured.

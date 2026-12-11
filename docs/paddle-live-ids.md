@@ -20,7 +20,7 @@ charge **€1.00** (verified in sandbox).
 ## Paddle objects
 
 - Live client token: written to `.env.live`.
-- Live webhook destination: `https://twino.eiden-group.com/api/paddle/webhook`
+- Live webhook destination: `https://twino.digital/api/paddle/webhook`
   (`ntfset_01m9b200heptp76s28bfxnswqz`), secret written to `.env.live`.
 - Live default payment link: **not set** - requires an approved domain.
 - Live API key: **still required** in `.env.live` for the customer portal
@@ -31,7 +31,7 @@ charge **€1.00** (verified in sandbox).
 1. **Supabase migration** - run
    `supabase/migrations/20261208010000_paddle_prepaid.sql` so the one-time
    `transaction.completed` webhook can grant Solo for 30 days.
-2. **Website approval** - submit `twino.eiden-group.com` under
+2. **Website approval** - submit `twino.digital` under
    **Paddle > My account > Settings > Website approval**. It is not in the
    checkout-domains list yet.
 3. **Onboarding verification** - live status is still `pending`; complete KYC/KYB
@@ -40,6 +40,6 @@ charge **€1.00** (verified in sandbox).
    approved domain. Live checkout will not run on localhost or Tailscale.
 5. **Live API key** - add it to `.env.live` yourself and to the deployment env.
 6. **Set default payment link** - after approval, set it to
-   `https://twino.eiden-group.com` (I can do this through `paddle-live`).
+   `https://twino.digital` (I can do this through `paddle-live`).
 7. **€1 test** - then pay once with the real card. The card is charged €1.00 and
    the workspace gets Solo for 30 days, with no subscription and no renewal.

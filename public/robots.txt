@@ -101,5 +101,5 @@ Disallow: /onboarding
 Disallow: /reset-password
 Disallow: /invoice/
 
-Sitemap: https://twino.eiden-group.com/sitemap.xml
-# AI summary: https://twino.eiden-group.com/llms.txt
+Sitemap: https://twino.digital/sitemap.xml
+# AI summary: https://twino.digital/llms.txt

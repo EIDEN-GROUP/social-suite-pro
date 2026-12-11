@@ -6,7 +6,7 @@ import type { Locale } from "@/lib/i18n";
  * derived from what the pages already say; nothing here changes the visible UI.
  */
 
-export const SITE = "https://twino.eiden-group.com";
+export const SITE = "https://twino.digital";
 export const OG_IMAGE = `${SITE}/og/twino.jpg`;
 
 const ORG_ID = `${SITE}/#organization`;
